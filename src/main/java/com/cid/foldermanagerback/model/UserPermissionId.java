@@ -1,4 +1,31 @@
 package com.cid.foldermanagerback.model;
 
-public class UserPermissionId {
+import java.io.Serializable;
+import java.util.Objects;
+
+public class UserPermissionId implements Serializable {
+    private Long rootFolder; // Corresponds to Folder's id
+    private Long user;       // Corresponds to User's id
+
+    public UserPermissionId() {}
+
+    public UserPermissionId(Long rootFolder, Long user) {
+        this.rootFolder = rootFolder;
+        this.user = user;
+    }
+
+    // Getters, Setters, equals() and hashCode() implementations
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof UserPermissionId)) return false;
+        UserPermissionId that = (UserPermissionId) o;
+        return Objects.equals(rootFolder, that.rootFolder) &&
+                Objects.equals(user, that.user);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(rootFolder, user);
+    }
 }

@@ -1,4 +1,8 @@
 package com.cid.foldermanagerback.service;
 
-public class FileStorageService {
+import org.springframework.web.multipart.MultipartFile;
+
+public interface FileStorageService {
+    String storeFile(MultipartFile file, Long folderId);
+    byte[] loadFileAsResource(String filePath);
 }

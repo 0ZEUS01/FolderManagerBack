@@ -1,4 +1,23 @@
 package com.cid.foldermanagerback.model;
 
+import jakarta.persistence.*;
+import lombok.*;
+
+@jakarta.persistence.Entity
+@Getter @Setter
+@NoArgsConstructor @AllArgsConstructor
+@Table(name = "users")
 public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String username;
+    private String email;
+    private String password;
+
+    @ManyToOne
+    @JoinColumn(name = "entity_id", nullable = false)
+    private Entity entity;
 }
