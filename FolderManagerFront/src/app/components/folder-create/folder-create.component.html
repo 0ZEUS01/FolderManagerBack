@@ -1,0 +1,51 @@
+<div class="folder-create">
+  <form [formGroup]="folderForm" (ngSubmit)="onSubmit()">
+    <div class="form-header">
+      <h2>Create New Folder</h2>
+      <button type="button" class="close-button" (click)="onCancel()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="form-content">
+      <div class="form-group">
+        <label for="folderName">Folder Name</label>
+        <input
+          type="text"
+          id="folderName"
+          formControlName="name"
+          placeholder="Enter folder name"
+          [class.error]="folderForm.get('name')?.invalid && folderForm.get('name')?.touched"
+          autofocus
+        />
+        
+        <div class="error-message" *ngIf="folderForm.get('name')?.invalid && folderForm.get('name')?.touched">
+          <span *ngIf="folderForm.get('name')?.errors?.['required']">
+            Folder name is required
+          </span>
+          <span *ngIf="folderForm.get('name')?.errors?.['maxlength']">
+            Folder name cannot exceed 255 characters
+          </span>
+        </div>
+      </div>
+
+      <div class="error-message" *ngIf="error">
+        {{ error }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="cancel-button" (click)="onCancel()">
+        Cancel
+      </button>
+      <button 
+        type="submit" 
+        class="create-button" 
+        [disabled]="folderForm.invalid || isSubmitting"
+      >
+        <i class="fas fa-spinner fa-spin" *ngIf="isSubmitting"></i>
+        <span>{{ isSubmitting ? 'Creating...' : 'Create' }}</span>
+      </button>
+    </div>
+  </form>
+</div>

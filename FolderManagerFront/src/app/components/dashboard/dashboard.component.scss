@@ -1,0 +1,378 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #fff;
+}
+
+// Header
+.header {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background-color: #fff;
+  border-bottom: 1px solid #dadce0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    margin-right: 2rem;
+
+    i {
+      font-size: 1.5rem;
+      color: #1a73e8;
+    }
+
+    span {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #3c4043;
+    }
+  }
+
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background-color: #f1f3f4;
+    border-radius: 8px;
+    flex: 1;
+    max-width: 720px;
+
+    i {
+      color: #5f6368;
+    }
+
+    input {
+      border: none;
+      background: none;
+      outline: none;
+      width: 100%;
+      color: #3c4043;
+      font-size: 0.875rem;
+
+      &::placeholder {
+        color: #80868b;
+      }
+    }
+  }
+}
+
+// Main Content
+.main-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+// Sidebar
+.sidebar {
+  width: 260px;
+  padding: 1rem;
+  background-color: #fff;
+  border-right: 1px solid #dadce0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .new-button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    background-color: #fff;
+    border: 1px solid #dadce0;
+    border-radius: 999px;
+    color: #3c4043;
+    font-weight: 500;
+    cursor: pointer;
+    transition: box-shadow 0.2s;
+
+    &:hover {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    i {
+      font-size: 1rem;
+    }
+  }
+
+  .nav-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 999px;
+      color: #3c4043;
+      cursor: pointer;
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: #f1f3f4;
+      }
+
+      &.active {
+        background-color: #e8f0fe;
+        color: #1a73e8;
+      }
+
+      i {
+        font-size: 1rem;
+      }
+    }
+  }
+
+  .storage-info {
+    margin-top: auto;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    display: flex;
+    gap: 1rem;
+
+    i {
+      font-size: 1.25rem;
+      color: #5f6368;
+    }
+
+    .storage-details {
+      flex: 1;
+
+      .storage-bar {
+        height: 4px;
+        background-color: #e8eaed;
+        border-radius: 2px;
+        margin-bottom: 0.5rem;
+        overflow: hidden;
+
+        .storage-used {
+          height: 100%;
+          background-color: #1a73e8;
+        }
+      }
+
+      span {
+        font-size: 0.75rem;
+        color: #5f6368;
+      }
+    }
+  }
+}
+
+// Content Area
+.content {
+  flex: 1;
+  padding: 1rem 2rem;
+  overflow-y: auto;
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+
+    .breadcrumb-item {
+      color: #5f6368;
+      cursor: pointer;
+      font-size: 0.875rem;
+
+      &:hover {
+        color: #1a73e8;
+      }
+
+      &.active {
+        color: #3c4043;
+        cursor: default;
+      }
+    }
+
+    i {
+      font-size: 0.75rem;
+      color: #5f6368;
+    }
+  }
+
+  .actions-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    .action-button {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background-color: #f8f9fa;
+      border: none;
+      border-radius: 4px;
+      color: #3c4043;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: #f1f3f4;
+      }
+
+      i {
+        font-size: 1rem;
+      }
+    }
+  }
+
+  .error-message {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    background-color: #fce8e6;
+    border-radius: 4px;
+    color: #d93025;
+    margin-bottom: 1rem;
+
+    i {
+      font-size: 1rem;
+    }
+  }
+
+  .loading-spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2rem;
+    color: #5f6368;
+
+    i {
+      font-size: 1.5rem;
+    }
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 4rem 2rem;
+    text-align: center;
+    color: #5f6368;
+
+    i {
+      font-size: 3rem;
+    }
+
+    h3 {
+      margin: 0;
+      color: #3c4043;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+  }
+
+  .content-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+
+    .grid-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem;
+      background-color: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: #f8f9fa;
+
+        .delete-button {
+          opacity: 1;
+        }
+      }
+
+      &.folder {
+        i {
+          color: #5f6368;
+        }
+      }
+
+      &.file {
+        i {
+          color: #1a73e8;
+        }
+      }
+
+      i {
+        font-size: 1.5rem;
+      }
+
+      .name {
+        font-size: 0.875rem;
+        color: #3c4043;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .size {
+        font-size: 0.75rem;
+        color: #5f6368;
+      }
+
+      .delete-button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        padding: 0.5rem;
+        background: none;
+        border: none;
+        color: #5f6368;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.2s, background-color 0.2s;
+        border-radius: 50%;
+
+        &:hover {
+          background-color: #e8eaed;
+        }
+
+        i {
+          font-size: 1rem;
+        }
+      }
+    }
+  }
+}
+
+// Animations
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fa-spin {
+  animation: spin 1s linear infinite;
+}

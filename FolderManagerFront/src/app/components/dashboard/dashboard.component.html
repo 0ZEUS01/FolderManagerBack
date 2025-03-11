@@ -1,0 +1,140 @@
+<div class="dashboard">
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <i class="fas fa-folder"></i>
+      <span>Folder Manager</span>
+    </div>
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="Search in Drive" />
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <button class="new-button" (click)="showUploadModal = true">
+        <i class="fas fa-plus"></i>
+        <span>New</span>
+      </button>
+      
+      <div class="nav-items">
+        <a class="nav-item active">
+          <i class="fas fa-hdd"></i>
+          <span>My Drive</span>
+        </a>
+        <a class="nav-item">
+          <i class="fas fa-clock"></i>
+          <span>Recent</span>
+        </a>
+        <a class="nav-item">
+          <i class="fas fa-star"></i>
+          <span>Starred</span>
+        </a>
+        <a class="nav-item">
+          <i class="fas fa-trash"></i>
+          <span>Trash</span>
+        </a>
+      </div>
+
+      <div class="storage-info">
+        <i class="fas fa-cloud"></i>
+        <div class="storage-details">
+          <div class="storage-bar">
+            <div class="storage-used" style="width: 15%"></div>
+          </div>
+          <span>2.5 GB of 15 GB used</span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Content Area -->
+    <div class="content">
+      <!-- Breadcrumb -->
+      <div class="breadcrumb">
+        <ng-container *ngFor="let item of breadcrumbs; let last = last">
+          <a 
+            class="breadcrumb-item" 
+            [class.active]="last"
+            (click)="navigateToFolder(item.id)"
+          >
+            {{ item.name }}
+          </a>
+          <i class="fas fa-chevron-right" *ngIf="!last"></i>
+        </ng-container>
+      </div>
+
+      <!-- Actions Bar -->
+      <div class="actions-bar">
+        <button class="action-button" (click)="showCreateFolderModal = true">
+          <i class="fas fa-folder-plus"></i>
+          <span>New Folder</span>
+        </button>
+        <button class="action-button" (click)="showUploadModal = true">
+          <i class="fas fa-file-upload"></i>
+          <span>Upload Files</span>
+        </button>
+      </div>
+
+      <!-- Error Message -->
+      <div class="error-message" *ngIf="error">
+        <i class="fas fa-exclamation-circle"></i>
+        {{ error }}
+      </div>
+
+      <!-- Loading Spinner -->
+      <div class="loading-spinner" *ngIf="isLoading">
+        <i class="fas fa-spinner fa-spin"></i>
+        <span>Loading...</span>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="!isLoading && folders.length === 0 && files.length === 0">
+        <i class="fas fa-folder-open"></i>
+        <h3>This folder is empty</h3>
+        <p>Drag and drop files here or use the New button to add content</p>
+      </div>
+
+      <!-- Content Grid -->
+      <div class="content-grid" *ngIf="!isLoading && (folders.length > 0 || files.length > 0)">
+        <!-- Folders -->
+        <div class="grid-item folder" *ngFor="let folder of folders" (click)="navigateToFolder(folder.id)">
+          <i class="fas fa-folder"></i>
+          <span class="name">{{ folder.name }}</span>
+          <button class="delete-button" (click)="deleteFolder(folder.id); $event.stopPropagation()">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+
+        <!-- Files -->
+        <div class="grid-item file" *ngFor="let file of files">
+          <i class="fas fa-file"></i>
+          <span class="name">{{ file.name }}</span>
+          <span class="size">{{ file.size | fileSize }}</span>
+          <button class="delete-button" (click)="deleteFile(file.id)">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Upload Modal -->
+  <app-modal *ngIf="showUploadModal">
+    <app-file-upload
+      [currentFolderId]="currentFolderId"
+      (uploadComplete)="onFileUploadComplete()"
+    ></app-file-upload>
+  </app-modal>
+
+  <!-- Create Folder Modal -->
+  <app-modal *ngIf="showCreateFolderModal">
+    <app-folder-create
+      [parentFolderId]="currentFolderId"
+      (created)="onFolderCreated()"
+      (cancel)="showCreateFolderModal = false"
+    ></app-folder-create>
+  </app-modal>
+</div>

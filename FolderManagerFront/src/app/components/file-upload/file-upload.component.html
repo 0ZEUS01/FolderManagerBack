@@ -1,0 +1,38 @@
+<div class="upload-container" 
+     [class.dragging]="isDragging"
+     (dragover)="onDragOver($event)"
+     (dragleave)="onDragLeave($event)"
+     (drop)="onDrop($event)">
+  
+  <!-- Upload Area -->
+  <div class="upload-area" *ngIf="files.length === 0">
+    <i class="fas fa-cloud-upload-alt"></i>
+    <h3>Drag and drop files here</h3>
+    <p>or</p>
+    <label class="upload-button">
+      <input type="file" multiple (change)="onFileSelect($event)" />
+      Choose Files
+    </label>
+  </div>
+
+  <!-- File List -->
+  <div class="file-list" *ngIf="files.length > 0">
+    <div class="file-item" *ngFor="let file of files; let i = index">
+      <div class="file-info">
+        <i class="fas fa-file"></i>
+        <span class="file-name">{{ file.name }}</span>
+        <span class="file-size">{{ file.size | fileSize }}</span>
+      </div>
+      
+      <!-- Progress Bar -->
+      <div class="progress-bar">
+        <div class="progress" [style.width]="getProgressWidth(file.name)"></div>
+      </div>
+      
+      <!-- Remove Button -->
+      <button class="remove-button" (click)="removeFile(i)">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+</div>
