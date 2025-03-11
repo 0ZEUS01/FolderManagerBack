@@ -1,11 +1,14 @@
 package com.cid.foldermanagerback.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.nio.file.*;
 
 @Service
@@ -42,6 +45,34 @@ public class FileStorageServiceImpl implements FileStorageService {
             return Files.readAllBytes(path);
         } catch (IOException ex) {
             throw new RuntimeException("File not found " + filePath, ex);
+        }
+    }
+    
+    @Override
+    public Resource getFileAsResource(String filePath) {
+        try {
+            Path path = Paths.get(filePath);
+            Resource resource = new UrlResource(path.toUri());
+            
+            if (resource.exists() && resource.isReadable()) {
+                return resource;
+            } else {
+                throw new RuntimeException("File is not readable or does not exist: " + filePath);
+            }
+        } catch (MalformedURLException ex) {
+            throw new RuntimeException("Malformed URL for file: " + filePath, ex);
+        }
+    }
+    
+    @Override
+    public boolean deleteFile(String filePath) {
+        try {
+            Path path = Paths.get(filePath);
+            return Files.deleteIfExists(path);
+        } catch (IOException ex) {
+            // Log the error
+            System.err.println("Error deleting file: " + ex.getMessage());
+            return false;
         }
     }
 }

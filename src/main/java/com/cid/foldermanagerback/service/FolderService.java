@@ -1,13 +1,16 @@
 package com.cid.foldermanagerback.service;
 
 import com.cid.foldermanagerback.model.Folder;
+import com.cid.foldermanagerback.model.User;
+
 import java.util.List;
 import java.util.Optional;
 
 public interface FolderService {
-    Folder createFolder(Folder folder);
-    Optional<Folder> getFolder(Long id);
+    Folder createFolder(Folder folder, User user);
+    Optional<Folder> getFolder(Long id, User user);
     List<Folder> getAllFolders();
-    Folder updateFolder(Folder folder);
-    void deleteFolder(Long id);
+    List<Folder> getFoldersByParent(Long parentId, User user);
+    Folder updateFolder(Folder folder, User user);
+    boolean deleteFolder(Long id, User user);
 }

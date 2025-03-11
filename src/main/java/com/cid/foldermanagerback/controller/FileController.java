@@ -1,0 +1,115 @@
+package com.cid.foldermanagerback.controller;
+
+import com.cid.foldermanagerback.dto.FileDTO;
+import com.cid.foldermanagerback.mapper.FileMapper;
+import com.cid.foldermanagerback.model.File;
+import com.cid.foldermanagerback.model.Folder;
+import com.cid.foldermanagerback.model.User;
+import com.cid.foldermanagerback.repository.UserRepository;
+import com.cid.foldermanagerback.service.FileService;
+import com.cid.foldermanagerback.exception.SecurityException;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/api/files")
+@CrossOrigin(origins = "*") // For development - restrict in production
+public class FileController {
+
+    private final FileService fileService;
+    private final UserRepository userRepository;
+    private final FileMapper fileMapper;
+
+    public FileController(FileService fileService, UserRepository userRepository, FileMapper fileMapper) {
+        this.fileService = fileService;
+        this.userRepository = userRepository;
+        this.fileMapper = fileMapper;
+    }
+
+    private User getCurrentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new SecurityException("User not found"));
+    }
+
+    @PostMapping("/upload")
+    public ResponseEntity<FileDTO> uploadFile(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("folderId") Long folderId) {
+        User currentUser = getCurrentUser();
+        
+        // Create a dummy folder object with just the ID for the service
+        Folder folder = new Folder();
+        folder.setId(folderId);
+        
+        // Upload the file
+        File savedFile = fileService.uploadFile(file, folder, currentUser);
+        
+        // Convert to DTO and return
+        FileDTO fileDTO = fileMapper.toDTO(savedFile);
+        
+        return ResponseEntity.ok(fileDTO);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Resource> getFile(@PathVariable Long id) {
+        User currentUser = getCurrentUser();
+        
+        Resource fileResource = fileService.getFile(id, currentUser);
+        File file = fileService.getFileMetadata(id, currentUser);
+        
+        String contentType = file.getContentType() != null ? 
+            file.getContentType() : "application/octet-stream";
+            
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.getName() + "\"")
+                .body(fileResource);
+    }
+
+    @GetMapping("/metadata/{id}")
+    public ResponseEntity<FileDTO> getFileMetadata(@PathVariable Long id) {
+        User currentUser = getCurrentUser();
+        
+        File file = fileService.getFileMetadata(id, currentUser);
+        FileDTO fileDTO = fileMapper.toDTO(file);
+        
+        return ResponseEntity.ok(fileDTO);
+    }
+
+    @GetMapping("/folder/{folderId}")
+    public ResponseEntity<List<FileDTO>> getFilesByFolder(@PathVariable Long folderId) {
+        User currentUser = getCurrentUser();
+        
+        List<File> files = fileService.getFilesByFolder(folderId, currentUser);
+        List<FileDTO> fileDTOs = files.stream()
+                .map(fileMapper::toDTO)
+                .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(fileDTOs);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteFile(@PathVariable Long id) {
+        User currentUser = getCurrentUser();
+        
+        boolean deleted = fileService.deleteFile(id, currentUser);
+        
+        if (deleted) {
+            return ResponseEntity.noContent().build();
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+}

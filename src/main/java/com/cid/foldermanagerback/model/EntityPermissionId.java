@@ -14,7 +14,22 @@ public class EntityPermissionId implements Serializable {
         this.entity = entity;
     }
 
-    // Getters, Setters, equals() and hashCode() implementations
+    public Long getRootFolder() {
+        return rootFolder;
+    }
+
+    public void setRootFolder(Long rootFolder) {
+        this.rootFolder = rootFolder;
+    }
+
+    public Long getEntity() {
+        return entity;
+    }
+
+    public void setEntity(Long entity) {
+        this.entity = entity;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

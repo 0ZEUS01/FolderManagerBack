@@ -1,43 +1,135 @@
 package com.cid.foldermanagerback.service;
 
 import com.cid.foldermanagerback.model.Folder;
+import com.cid.foldermanagerback.model.PermissionType;
+import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.repository.FolderRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class FolderServiceImpl implements FolderService {
 
     private final FolderRepository folderRepository;
+    private final PermissionService permissionService;
 
-    public FolderServiceImpl(FolderRepository folderRepository) {
+    public FolderServiceImpl(FolderRepository folderRepository, PermissionService permissionService) {
         this.folderRepository = folderRepository;
+        this.permissionService = permissionService;
     }
 
     @Override
-    public Folder createFolder(Folder folder) {
+    public Folder createFolder(Folder folder, User user) {
+        // Check parent folder permissions if it exists
+        if (folder.getParentFolder() != null) {
+            Long parentId = folder.getParentFolder().getId();
+            Optional<Folder> parentFolder = folderRepository.findById(parentId);
+            
+            if (parentFolder.isPresent()) {
+                if (!permissionService.hasPermission(user, parentFolder.get(), PermissionType.CREATE)) {
+                    throw new SecurityException("User does not have CREATE permission for the parent folder");
+                }
+            } else {
+                throw new IllegalArgumentException("Parent folder not found");
+            }
+        }
+        
         return folderRepository.save(folder);
     }
 
     @Override
-    public Optional<Folder> getFolder(Long id) {
-        return folderRepository.findById(id);
+    public Optional<Folder> getFolder(Long id, User user) {
+        Optional<Folder> folderOpt = folderRepository.findById(id);
+        
+        if (folderOpt.isPresent()) {
+            Folder folder = folderOpt.get();
+            if (permissionService.hasPermission(user, folder, PermissionType.READ)) {
+                return Optional.of(folder);
+            } else {
+                // User does not have permission to read this folder
+                return Optional.empty();
+            }
+        }
+        
+        return Optional.empty();
     }
 
     @Override
     public List<Folder> getAllFolders() {
+        // This method should be restricted to admin users only
         return folderRepository.findAll();
     }
-
+    
     @Override
-    public Folder updateFolder(Folder folder) {
-        return folderRepository.save(folder);
+    public List<Folder> getFoldersByParent(Long parentId, User user) {
+        Optional<Folder> parentFolder = folderRepository.findById(parentId);
+        
+        if (parentFolder.isPresent()) {
+            Folder parent = parentFolder.get();
+            
+            // Check if user has read permission on parent folder
+            if (permissionService.hasPermission(user, parent, PermissionType.READ)) {
+                // Return only subfolders where user has READ permission
+                return parent.getSubFolders().stream()
+                    .filter(folder -> permissionService.hasPermission(user, folder, PermissionType.READ))
+                    .collect(Collectors.toList());
+            }
+        }
+        
+        return Collections.emptyList();
     }
 
     @Override
-    public void deleteFolder(Long id) {
-        folderRepository.deleteById(id);
+    public Folder updateFolder(Folder folder, User user) {
+        Optional<Folder> existingFolder = folderRepository.findById(folder.getId());
+        
+        if (existingFolder.isPresent()) {
+            if (permissionService.hasPermission(user, existingFolder.get(), PermissionType.UPDATE)) {
+                // Only update name and parentFolder, not the entire object to preserve relationships
+                Folder folderToUpdate = existingFolder.get();
+                folderToUpdate.setName(folder.getName());
+                
+                // If parent folder is being changed, check CREATE permission on new parent
+                if (folder.getParentFolder() != null && 
+                    (folderToUpdate.getParentFolder() == null || 
+                     !folderToUpdate.getParentFolder().getId().equals(folder.getParentFolder().getId()))) {
+                    
+                    Optional<Folder> newParentOpt = folderRepository.findById(folder.getParentFolder().getId());
+                    if (newParentOpt.isPresent() && 
+                        permissionService.hasPermission(user, newParentOpt.get(), PermissionType.CREATE)) {
+                        folderToUpdate.setParentFolder(newParentOpt.get());
+                    } else {
+                        throw new SecurityException("User does not have CREATE permission for the new parent folder");
+                    }
+                }
+                
+                return folderRepository.save(folderToUpdate);
+            } else {
+                throw new SecurityException("User does not have UPDATE permission for this folder");
+            }
+        }
+        
+        throw new IllegalArgumentException("Folder not found");
+    }
+
+    @Override
+    public boolean deleteFolder(Long id, User user) {
+        Optional<Folder> folderOpt = folderRepository.findById(id);
+        
+        if (folderOpt.isPresent()) {
+            Folder folder = folderOpt.get();
+            if (permissionService.hasPermission(user, folder, PermissionType.DELETE)) {
+                folderRepository.deleteById(id);
+                return true;
+            } else {
+                throw new SecurityException("User does not have DELETE permission for this folder");
+            }
+        }
+        
+        return false;
     }
 }

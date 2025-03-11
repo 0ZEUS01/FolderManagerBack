@@ -14,7 +14,22 @@ public class UserPermissionId implements Serializable {
         this.user = user;
     }
 
-    // Getters, Setters, equals() and hashCode() implementations
+    public Long getRootFolder() {
+        return rootFolder;
+    }
+
+    public void setRootFolder(Long rootFolder) {
+        this.rootFolder = rootFolder;
+    }
+
+    public Long getUser() {
+        return user;
+    }
+
+    public void setUser(Long user) {
+        this.user = user;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

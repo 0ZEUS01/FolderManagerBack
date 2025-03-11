@@ -14,6 +14,10 @@ public class File {
     private Long id;
 
     private String name;
+    
+    private String path;
+    
+    private String contentType;
 
     @ManyToOne
     @JoinColumn(name = "parent_folder_id", nullable = false)

@@ -15,6 +15,8 @@ public class Entity {
     private Long id;
 
     private String name;
+    
+    private String description;
 
     @ManyToOne
     @JoinColumn(name = "parent_entity_id")
@@ -22,4 +24,7 @@ public class Entity {
 
     @OneToMany(mappedBy = "parentEntity")
     private List<Entity> subEntities;
+    
+    @OneToMany(mappedBy = "entity")
+    private List<User> users;
 }
