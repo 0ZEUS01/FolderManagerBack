@@ -6,6 +6,7 @@ import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.repository.FolderRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -152,5 +153,32 @@ public class FolderServiceImpl implements FolderService {
         }
         
         return false;
+    }
+
+    @Override
+    public List<Folder> getFolderPath(Long folderId, User user) {
+        List<Folder> path = new ArrayList<>();
+        Optional<Folder> currentFolderOpt = folderRepository.findById(folderId);
+        
+        while (currentFolderOpt.isPresent()) {
+            Folder currentFolder = currentFolderOpt.get();
+            
+            // Check if user has read permission for this folder
+            if (!permissionService.hasPermission(user, currentFolder, PermissionType.READ)) {
+                break;
+            }
+            
+            // Add folder to the beginning of the path
+            path.add(0, currentFolder);
+            
+            // Move to parent folder
+            if (currentFolder.getParentFolder() != null) {
+                currentFolderOpt = Optional.of(currentFolder.getParentFolder());
+            } else {
+                break;
+            }
+        }
+        
+        return path;
     }
 }

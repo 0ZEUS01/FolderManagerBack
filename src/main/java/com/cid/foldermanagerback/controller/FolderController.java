@@ -192,4 +192,18 @@ public class FolderController {
         FolderContentsDTO contents = new FolderContentsDTO(subfolders, files);
         return ResponseEntity.ok(contents);
     }
+
+    @GetMapping("/{id}/path")
+    public ResponseEntity<List<FolderDTO>> getFolderPath(@PathVariable Long id) {
+        User currentUser = getCurrentUser();
+        
+        List<FolderDTO> path = folderService.getFolderPath(id, currentUser).stream()
+                .map(folder -> {
+                    PermissionResult permissions = permissionService.getUserPermissions(currentUser, folder);
+                    return folderMapper.toDTO(folder, permissions);
+                })
+                .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(path);
+    }
 }

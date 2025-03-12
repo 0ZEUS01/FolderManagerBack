@@ -14,4 +14,5 @@ public interface FolderService {
     List<Folder> getRootFolders(User user);
     Folder updateFolder(Folder folder, User user);
     boolean deleteFolder(Long id, User user);
+    List<Folder> getFolderPath(Long folderId, User user);
 }

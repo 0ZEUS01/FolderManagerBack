@@ -36,7 +36,7 @@ export class FileService {
 
   getFilesByFolder(folderId: number | null): Observable<FileDTO[]> {
     const url = folderId === null ? 
-      `${this.apiUrl}/api/files/root` : 
+      `${this.apiUrl}/api/files/folder/root` : 
       `${this.apiUrl}/api/files/folder/${folderId}`;
     return this.http.get<FileDTO[]>(url);
   }
