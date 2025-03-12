@@ -101,6 +101,11 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public List<File> getFilesByFolder(Long folderId, User user) {
+        if (folderId == null) {
+            // Return files without a parent folder
+            return fileRepository.findByParentFolderIsNull();
+        }
+        
         Optional<Folder> folderOpt = folderRepository.findById(folderId);
         
         if (folderOpt.isEmpty()) {

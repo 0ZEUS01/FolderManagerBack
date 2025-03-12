@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 interface Permission {
   userId?: number;
@@ -16,7 +17,7 @@ interface Permission {
   providedIn: 'root'
 })
 export class PermissionService {
-  private apiUrl = 'http://localhost:8080/api/permissions';
+  private apiUrl = `${environment.apiUrl}/api/permissions`;
 
   constructor(private http: HttpClient) { }
 

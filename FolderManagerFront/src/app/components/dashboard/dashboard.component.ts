@@ -1,141 +1,148 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { FolderService, Folder } from '../../services/folder.service';
-import { FileService, FileMetadata } from '../../services/file.service';
-import { ModalComponent } from '../modal/modal.component';
+import { Router } from '@angular/router';
+import { FolderService, FolderContents } from '../../services/folder.service';
+import { FileService } from '../../services/file.service';
+import { FolderDTO } from '../../shared/models/folder.dto';
+import { FileDTO } from '../../shared/models/file.dto';
 import { FileUploadComponent } from '../file-upload/file-upload.component';
-import { FolderCreateComponent } from '../folder-create/folder-create.component';
-import { FileSizePipe } from '../../pipes/file-size.pipe';
-
-interface BreadcrumbItem {
-  id: number | null;
-  name: string;
-}
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],
+  standalone: true,
   imports: [
     CommonModule,
-    ModalComponent,
-    FileUploadComponent,
-    FolderCreateComponent,
-    FileSizePipe
-  ],
-  standalone: true
+    FileUploadComponent
+  ]
 })
 export class DashboardComponent implements OnInit {
-  currentFolderId: number | null = null;
-  folders: Folder[] = [];
-  files: FileMetadata[] = [];
-  breadcrumbs: BreadcrumbItem[] = [{ id: null, name: 'My Drive' }];
-  isLoading = true;
-  showUploadModal = false;
-  showCreateFolderModal = false;
-  error: string | null = null;
+  rootFolders: FolderDTO[] = [];
+  currentFolderContents: FolderContents | null = null;
+  selectedFolderId: number | null = null;
+  breadcrumb: FolderDTO[] = [];
+  showUserMenu = false;
 
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
-    private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private authService: AuthService
   ) {}
 
   ngOnInit() {
-    this.route.params.subscribe(params => {
-      this.currentFolderId = params['folderId'] ? Number(params['folderId']) : null;
-      this.loadCurrentFolder();
+    this.loadRootFolders();
+  }
+
+  loadRootFolders() {
+    this.folderService.getFoldersByParent(null).subscribe({
+      next: (folders) => {
+        this.rootFolders = folders;
+      },
+      error: (error) => {
+        console.error('Error loading root folders:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
     });
   }
 
-  loadCurrentFolder() {
-    this.isLoading = true;
-    this.error = null;
-
-    this.folderService.getFolderContents(this.currentFolderId)
-      .subscribe({
-        next: (data) => {
-          this.folders = data.folders;
-          this.files = data.files;
-          this.updateBreadcrumbs();
-        },
-        error: (err) => {
-          console.error('Error loading folder contents:', err);
-          this.error = 'Failed to load folder contents. Please try again.';
-        },
-        complete: () => {
-          this.isLoading = false;
-        }
-      });
-  }
-
-  updateBreadcrumbs() {
-    if (!this.currentFolderId) {
-      this.breadcrumbs = [{ id: null, name: 'My Drive' }];
+  loadFolderContents(folderId: number | null) {
+    this.selectedFolderId = folderId;
+    
+    if (folderId === null) {
+      this.currentFolderContents = null;
+      this.breadcrumb = [];
       return;
     }
 
-    this.folderService.getFolderPath(this.currentFolderId)
-      .subscribe({
-        next: (folders) => {
-          this.breadcrumbs = [
-            { id: null, name: 'My Drive' },
-            ...folders.map(f => ({ id: f.id, name: f.name }))
-          ];
+    this.folderService.getFolderContents(folderId).subscribe({
+      next: (contents) => {
+        this.currentFolderContents = contents;
+        this.loadBreadcrumb(folderId);
+      },
+      error: (error) => {
+        console.error('Error loading folder contents:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
+    });
+  }
+
+  loadBreadcrumb(folderId: number) {
+    this.folderService.getFolderPath(folderId).subscribe({
+      next: (path) => {
+        this.breadcrumb = path;
+      },
+      error: (error) => {
+        console.error('Error loading breadcrumb:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
+    });
+  }
+
+  downloadFile(file: FileDTO) {
+    this.fileService.downloadFile(file.id).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: (error) => {
+        console.error('Error downloading file:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
+    });
+  }
+
+  deleteFile(file: FileDTO) {
+    if (confirm(`Are you sure you want to delete ${file.name}?`)) {
+      this.fileService.deleteFile(file.id).subscribe({
+        next: () => {
+          if (this.selectedFolderId !== null) {
+            this.loadFolderContents(this.selectedFolderId);
+          }
         },
-        error: (err) => {
-          console.error('Error loading breadcrumbs:', err);
+        error: (error) => {
+          console.error('Error deleting file:', error);
+          if (error.status === 401) {
+            this.authService.logout();
+          }
         }
       });
-  }
-
-  navigateToFolder(folderId: number | null) {
-    if (folderId) {
-      this.router.navigate(['/dashboard', folderId]);
-    } else {
-      this.router.navigate(['/dashboard']);
     }
   }
 
-  onFileUploadComplete() {
-    this.showUploadModal = false;
-    this.loadCurrentFolder();
-  }
-
-  onFolderCreated() {
-    this.showCreateFolderModal = false;
-    this.loadCurrentFolder();
-  }
-
-  deleteFile(fileId: number) {
-    if (confirm('Are you sure you want to delete this file?')) {
-      this.fileService.deleteFile(fileId)
-        .subscribe({
-          next: () => {
-            this.loadCurrentFolder();
-          },
-          error: (err) => {
-            console.error('Error deleting file:', err);
-            this.error = 'Failed to delete file. Please try again.';
-          }
-        });
+  onFileUploaded() {
+    if (this.selectedFolderId !== null) {
+      this.loadFolderContents(this.selectedFolderId);
     }
   }
 
-  deleteFolder(folderId: number) {
-    if (confirm('Are you sure you want to delete this folder and all its contents?')) {
-      this.folderService.deleteFolder(folderId)
-        .subscribe({
-          next: () => {
-            this.loadCurrentFolder();
-          },
-          error: (err) => {
-            console.error('Error deleting folder:', err);
-            this.error = 'Failed to delete folder. Please try again.';
-          }
-        });
-    }
+  toggleUserMenu() {
+    this.showUserMenu = !this.showUserMenu;
+  }
+
+  navigateToProfile() {
+    this.showUserMenu = false;
+    // Implement profile navigation
+  }
+
+  logout() {
+    this.showUserMenu = false;
+    this.authService.logout();
   }
 }

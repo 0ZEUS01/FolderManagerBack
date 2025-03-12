@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -41,30 +42,33 @@ export class LoginComponent implements OnInit {
       
       const { username, password } = this.loginForm.value;
       
-      this.authService.login(username, password).subscribe({
-        next: (response) => {
-          console.log('Login successful:', response);
-          this.router.navigate(['/dashboard']);
-        },
-        error: (err: HttpErrorResponse) => {
-          console.error('Login error:', err);
-          
-          if (err.status === 401) {
-            this.error = 'Invalid username or password';
-          } else if (err.status === 400) {
-            this.error = err.error?.message || 'Invalid login data';
-          } else if (err.status === 200) {
-            // Any 200 status means success, regardless of the response format
-            console.log('Login succeeded');
-            this.router.navigate(['/dashboard']);
-            return;
-          } else {
-            this.error = 'Login failed. Please try again later.';
+      this.authService.login(username, password)
+        .pipe(
+          finalize(() => {
+            this.isSubmitting = false;
+          })
+        )
+        .subscribe({
+          next: (response) => {
+            console.log('Login successful:', response);
+            if (response && response.id) {
+              this.error = null;
+            } else {
+              this.error = 'Invalid response from server';
+            }
+          },
+          error: (err: HttpErrorResponse) => {
+            console.error('Login error:', err);
+            
+            if (err.status === 401) {
+              this.error = 'Invalid username or password';
+            } else if (err.status === 400) {
+              this.error = err.error?.message || 'Invalid login data';
+            } else {
+              this.error = 'Login failed. Please try again later.';
+            }
           }
-          
-          this.isSubmitting = false;
-        }
-      });
+        });
     }
   }
 }

@@ -19,6 +19,17 @@
       border-color: #007bff;
       background-color: rgba(0, 123, 255, 0.05);
     }
+
+    i {
+      font-size: 2rem;
+      color: #5f6368;
+      margin-bottom: 1rem;
+    }
+
+    p {
+      margin: 0;
+      color: #5f6368;
+    }
   }
 
   .upload-area {
@@ -131,7 +142,7 @@
         transition: color 0.3s;
 
         &:hover {
-          color: darken(#dc3545, 10%);
+          color: color.adjust(#dc3545, $lightness: -10%);
         }
 
         &:disabled {
@@ -169,7 +180,7 @@
       }
 
       &:hover {
-        background-color: darken(#28a745, 10%);
+        background-color: color.adjust(#28a745, $lightness: -10%);
       }
 
       &:disabled {
@@ -177,5 +188,14 @@
         cursor: not-allowed;
       }
     }
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }

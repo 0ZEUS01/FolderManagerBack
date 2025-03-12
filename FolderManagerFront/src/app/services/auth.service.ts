@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, tap, finalize, catchError } from 'rxjs';
 import { User } from '../models/user.model';
 import { environment } from '../../environments/environment';
+import { Router } from '@angular/router';
 
 export interface RegisterRequest {
   username: string;
@@ -19,6 +19,13 @@ export interface RegisterResponse {
   entityId: number;
 }
 
+interface AuthResponse {
+  id: number;
+  username: string;
+  email: string;
+  entityId: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -26,8 +33,13 @@ export class AuthService {
   private readonly apiUrl = environment.apiUrl;
   private currentUserSubject: BehaviorSubject<User | null>;
   public currentUser$: Observable<User | null>;
+  private readonly TOKEN_KEY = 'auth_token';
+  private isAuthenticatedSubject = new BehaviorSubject<boolean>(this.hasValidToken());
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private router: Router
+  ) {
     console.log('Environment:', environment);
     console.log('API URL from environment:', this.apiUrl);
     console.log('Registration endpoint will be:', `${this.apiUrl}/auth/register`);
@@ -36,6 +48,11 @@ export class AuthService {
       this.getStoredUser()
     );
     this.currentUser$ = this.currentUserSubject.asObservable();
+
+    // Check if we have a valid token on startup
+    if (this.hasValidToken()) {
+      this.isAuthenticatedSubject.next(true);
+    }
   }
 
   private getStoredUser(): User | null {
@@ -50,41 +67,38 @@ export class AuthService {
     });
   }
 
-  login(username: string, password: string): Observable<any> {
+  login(username: string, password: string): Observable<AuthResponse> {
     const credentials = btoa(`${username}:${password}`);
     const headers = this.getHeaders().set('Authorization', `Basic ${credentials}`);
-    const url = `${this.apiUrl}/auth/login`;
-    console.log('Login URL:', url);
     
-    return this.http.post<any>(url, {}, { 
-      headers,
-      observe: 'response',
-      responseType: 'json' as 'json'
-    }).pipe(
-      tap(response => {
-        this.setAuthToken(credentials);
-        
-        // If we have a JSON response with user details
-        if (response.body && response.body.id) {
-          const user: User = {
-            id: response.body.id,
-            username: response.body.username,
-            email: response.body.email
-          };
-          localStorage.setItem('currentUser', JSON.stringify(user));
-          this.currentUserSubject.next(user);
-        } else {
-          // If we just have a successful login without user details
-          const user: User = {
-            id: 0,
-            username: username,
-            email: ''
-          };
-          localStorage.setItem('currentUser', JSON.stringify(user));
-          this.currentUserSubject.next(user);
-        }
-      })
-    );
+    return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, {}, { headers })
+      .pipe(
+        tap(response => {
+          if (response) {
+            // Store the credentials as token (since we're using Basic Auth)
+            localStorage.setItem(this.TOKEN_KEY, credentials);
+            this.isAuthenticatedSubject.next(true);
+            
+            // Store user info from response
+            const user: User = {
+              id: response.id,
+              username: response.username,
+              email: response.email
+            };
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            this.currentUserSubject.next(user);
+            
+            // Navigate to dashboard
+            this.router.navigate(['/dashboard']).then(() => {
+              console.log('Navigation to dashboard completed');
+            });
+          }
+        }),
+        catchError(error => {
+          console.error('Login error in service:', error);
+          throw error;
+        })
+      );
   }
 
   register(username: string, email: string, password: string): Observable<RegisterResponse> {
@@ -111,29 +125,28 @@ export class AuthService {
   }
 
   logout(): void {
-    this.removeAuthToken();
+    localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem('currentUser');
     this.currentUserSubject.next(null);
+    this.isAuthenticatedSubject.next(false);
+    this.router.navigate(['/login']);
   }
 
-  setAuthToken(token: string): void {
-    localStorage.setItem('auth_token', token);
-  }
-
-  getAuthToken(): string | null {
-    return localStorage.getItem('auth_token');
-  }
-
-  removeAuthToken(): void {
-    localStorage.removeItem('auth_token');
-  }
-
-  isLoggedIn(): boolean {
-    return !!this.getAuthToken();
+  getToken(): string | null {
+    return localStorage.getItem(this.TOKEN_KEY);
   }
 
   isAuthenticated(): boolean {
-    return this.isLoggedIn();
+    return this.hasValidToken();
+  }
+
+  isAuthenticated$(): Observable<boolean> {
+    return this.isAuthenticatedSubject.asObservable();
+  }
+
+  private hasValidToken(): boolean {
+    const token = this.getToken();
+    return !!token;
   }
 
   getCurrentUser(): User | null {

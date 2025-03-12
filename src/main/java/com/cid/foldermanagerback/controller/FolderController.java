@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/folders")
+@RequestMapping("/api/folders")
 @CrossOrigin(origins = "*") // For development - restrict in production
 public class FolderController {
 
@@ -86,12 +86,11 @@ public class FolderController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @GetMapping
-    public ResponseEntity<List<FolderDTO>> getAllFolders() {
+    @GetMapping("/root")
+    public ResponseEntity<List<FolderDTO>> getRootFolders() {
         User currentUser = getCurrentUser();
         
-        List<FolderDTO> folderDTOs = folderService.getAllFolders().stream()
-                .filter(folder -> permissionService.hasPermission(currentUser, folder, PermissionType.READ))
+        List<FolderDTO> folderDTOs = folderService.getRootFolders(currentUser).stream()
                 .map(folder -> {
                     PermissionResult permissions = permissionService.getUserPermissions(currentUser, folder);
                     return folderMapper.toDTO(folder, permissions);
@@ -100,7 +99,7 @@ public class FolderController {
         
         return ResponseEntity.ok(folderDTOs);
     }
-    
+
     @GetMapping("/parent/{parentId}")
     public ResponseEntity<List<FolderDTO>> getFoldersByParent(@PathVariable Long parentId) {
         User currentUser = getCurrentUser();

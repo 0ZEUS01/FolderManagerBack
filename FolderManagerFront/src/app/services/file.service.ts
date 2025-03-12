@@ -1,31 +1,21 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpEvent, HttpEventType, HttpRequest } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpRequest } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-
-export interface FileDTO {
-  id: number;
-  name: string;
-  contentType: string;
-  size: number;
-  folderId: number;
-}
-
-// Alias for backward compatibility
-export type FileMetadata = FileDTO;
+import { FileDTO } from '../shared/models/file.dto';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FileService {
-  private readonly apiUrl = environment.apiUrl;
+  private readonly apiUrl = `${environment.apiUrl}/api`;
 
   constructor(private http: HttpClient) { }
 
   uploadFile(file: File, folderId: number | null): Observable<HttpEvent<any>> {
     const formData = new FormData();
     formData.append('file', file);
-    if (folderId) {
+    if (folderId !== null) {
       formData.append('folderId', folderId.toString());
     }
 
@@ -36,19 +26,28 @@ export class FileService {
     return this.http.request(req);
   }
 
-  getFile(id: number): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/files/${id}`, { responseType: 'blob' });
+  getFile(id: number): Observable<FileDTO> {
+    return this.http.get<FileDTO>(`${this.apiUrl}/files/${id}`);
   }
 
   getFileMetadata(id: number): Observable<FileDTO> {
-    return this.http.get<FileDTO>(`${this.apiUrl}/files/metadata/${id}`);
+    return this.http.get<FileDTO>(`${this.apiUrl}/files/${id}/metadata`);
   }
 
-  getFilesByFolder(folderId: number): Observable<FileDTO[]> {
-    return this.http.get<FileDTO[]>(`${this.apiUrl}/files/folder/${folderId}`);
+  getFilesByFolder(folderId: number | null): Observable<FileDTO[]> {
+    const url = folderId === null ? 
+      `${this.apiUrl}/files/root` : 
+      `${this.apiUrl}/files/folder/${folderId}`;
+    return this.http.get<FileDTO[]>(url);
   }
 
-  deleteFile(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/files/${id}`);
+  deleteFile(fileId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/files/${fileId}`);
+  }
+
+  downloadFile(fileId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/files/${fileId}/download`, {
+      responseType: 'blob'
+    });
   }
 }

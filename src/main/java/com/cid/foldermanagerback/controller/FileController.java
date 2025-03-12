@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/files")
+@RequestMapping("/api/files")
 @CrossOrigin(origins = "*") // For development - restrict in production
 public class FileController {
 
@@ -46,12 +46,15 @@ public class FileController {
     @PostMapping("/upload")
     public ResponseEntity<FileDTO> uploadFile(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("folderId") Long folderId) {
+            @RequestParam(value = "folderId", required = false) Long folderId) {
         User currentUser = getCurrentUser();
         
         // Create a dummy folder object with just the ID for the service
-        Folder folder = new Folder();
-        folder.setId(folderId);
+        Folder folder = null;
+        if (folderId != null) {
+            folder = new Folder();
+            folder.setId(folderId);
+        }
         
         // Upload the file
         File savedFile = fileService.uploadFile(file, folder, currentUser);
@@ -86,6 +89,18 @@ public class FileController {
         FileDTO fileDTO = fileMapper.toDTO(file);
         
         return ResponseEntity.ok(fileDTO);
+    }
+
+    @GetMapping("/folder/root")
+    public ResponseEntity<List<FileDTO>> getRootFiles() {
+        User currentUser = getCurrentUser();
+        
+        List<File> files = fileService.getFilesByFolder(null, currentUser);
+        List<FileDTO> fileDTOs = files.stream()
+                .map(fileMapper::toDTO)
+                .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(fileDTOs);
     }
 
     @GetMapping("/folder/{folderId}")
