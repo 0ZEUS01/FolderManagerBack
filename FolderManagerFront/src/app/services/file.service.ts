@@ -8,7 +8,7 @@ import { FileDTO } from '../shared/models/file.dto';
   providedIn: 'root'
 })
 export class FileService {
-  private readonly apiUrl = `${environment.apiUrl}/api`;
+  private readonly apiUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
 
@@ -19,7 +19,7 @@ export class FileService {
       formData.append('folderId', folderId.toString());
     }
 
-    const req = new HttpRequest('POST', `${this.apiUrl}/files/upload`, formData, {
+    const req = new HttpRequest('POST', `${this.apiUrl}/api/files/upload`, formData, {
       reportProgress: true
     });
 
@@ -27,26 +27,26 @@ export class FileService {
   }
 
   getFile(id: number): Observable<FileDTO> {
-    return this.http.get<FileDTO>(`${this.apiUrl}/files/${id}`);
+    return this.http.get<FileDTO>(`${this.apiUrl}/api/files/${id}`);
   }
 
   getFileMetadata(id: number): Observable<FileDTO> {
-    return this.http.get<FileDTO>(`${this.apiUrl}/files/${id}/metadata`);
+    return this.http.get<FileDTO>(`${this.apiUrl}/api/files/${id}/metadata`);
   }
 
   getFilesByFolder(folderId: number | null): Observable<FileDTO[]> {
     const url = folderId === null ? 
-      `${this.apiUrl}/files/root` : 
-      `${this.apiUrl}/files/folder/${folderId}`;
+      `${this.apiUrl}/api/files/root` : 
+      `${this.apiUrl}/api/files/folder/${folderId}`;
     return this.http.get<FileDTO[]>(url);
   }
 
   deleteFile(fileId: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/files/${fileId}`);
+    return this.http.delete<void>(`${this.apiUrl}/api/files/${fileId}`);
   }
 
   downloadFile(fileId: number): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/files/${fileId}/download`, {
+    return this.http.get(`${this.apiUrl}/api/files/${fileId}/download`, {
       responseType: 'blob'
     });
   }

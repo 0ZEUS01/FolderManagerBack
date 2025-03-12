@@ -14,44 +14,44 @@ export interface FolderContents {
   providedIn: 'root'
 })
 export class FolderService {
-  private readonly apiUrl = `${environment.apiUrl}/api`;
+  private readonly apiUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
 
   createFolder(name: string, parentId: number | null): Observable<FolderDTO> {
-    return this.http.post<FolderDTO>(`${this.apiUrl}/folders`, { name, parentId });
+    return this.http.post<FolderDTO>(`${this.apiUrl}/api/folders`, { name, parentId });
   }
 
   getFolder(id: number): Observable<FolderDTO> {
-    return this.http.get<FolderDTO>(`${this.apiUrl}/folders/${id}`);
+    return this.http.get<FolderDTO>(`${this.apiUrl}/api/folders/${id}`);
   }
 
   getAllFolders(): Observable<FolderDTO[]> {
-    return this.http.get<FolderDTO[]>(`${this.apiUrl}/folders`);
+    return this.http.get<FolderDTO[]>(`${this.apiUrl}/api/folders`);
   }
 
   getFoldersByParent(parentId: number | null): Observable<FolderDTO[]> {
-    const url = parentId === null ? `${this.apiUrl}/folders/root` : `${this.apiUrl}/folders/${parentId}/children`;
+    const url = parentId === null ? `${this.apiUrl}/api/folders/root` : `${this.apiUrl}/api/folders/${parentId}/children`;
     return this.http.get<FolderDTO[]>(url);
   }
 
   updateFolder(folderId: number, name: string): Observable<FolderDTO> {
-    return this.http.put<FolderDTO>(`${this.apiUrl}/folders/${folderId}`, { name });
+    return this.http.put<FolderDTO>(`${this.apiUrl}/api/folders/${folderId}`, { name });
   }
 
   deleteFolder(folderId: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/folders/${folderId}`);
+    return this.http.delete<void>(`${this.apiUrl}/api/folders/${folderId}`);
   }
 
   getFolderContents(folderId: number): Observable<FolderContents> {
-    return this.http.get<FolderContents>(`${this.apiUrl}/folders/${folderId}/contents`);
+    return this.http.get<FolderContents>(`${this.apiUrl}/api/folders/${folderId}/contents`);
   }
 
   moveFolder(id: number, newParentId: number | null): Observable<FolderDTO> {
-    return this.http.put<FolderDTO>(`${this.apiUrl}/folders/${id}/move`, { parentId: newParentId });
+    return this.http.put<FolderDTO>(`${this.apiUrl}/api/folders/${id}/move`, { parentId: newParentId });
   }
 
   getFolderPath(folderId: number): Observable<FolderDTO[]> {
-    return this.http.get<FolderDTO[]>(`${this.apiUrl}/folders/${folderId}/path`);
+    return this.http.get<FolderDTO[]>(`${this.apiUrl}/api/folders/${folderId}/path`);
   }
 }

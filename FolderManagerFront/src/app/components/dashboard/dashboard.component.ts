@@ -20,6 +20,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class DashboardComponent implements OnInit {
   rootFolders: FolderDTO[] = [];
+  rootFiles: FileDTO[] = [];
   currentFolderContents: FolderContents | null = null;
   selectedFolderId: number | null = null;
   breadcrumb: FolderDTO[] = [];
@@ -34,6 +35,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
     this.loadRootFolders();
+    this.loadRootFiles();
   }
 
   loadRootFolders() {
@@ -43,6 +45,20 @@ export class DashboardComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading root folders:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
+    });
+  }
+
+  loadRootFiles() {
+    this.fileService.getFilesByFolder(null).subscribe({
+      next: (files) => {
+        this.rootFiles = files;
+      },
+      error: (error) => {
+        console.error('Error loading root files:', error);
         if (error.status === 401) {
           this.authService.logout();
         }
@@ -114,6 +130,8 @@ export class DashboardComponent implements OnInit {
         next: () => {
           if (this.selectedFolderId !== null) {
             this.loadFolderContents(this.selectedFolderId);
+          } else {
+            this.loadRootFiles(); // Reload root files if we're in root view
           }
         },
         error: (error) => {
@@ -129,6 +147,8 @@ export class DashboardComponent implements OnInit {
   onFileUploaded() {
     if (this.selectedFolderId !== null) {
       this.loadFolderContents(this.selectedFolderId);
+    } else {
+      this.loadRootFiles(); // Reload root files if we're in root view
     }
   }
 

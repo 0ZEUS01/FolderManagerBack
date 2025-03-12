@@ -162,72 +162,114 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     padding: 1.5rem;
 
-    .files-list {
-      margin-top: 2rem;
+    .section {
+      margin-bottom: 2rem;
 
-      .files-header {
-        margin-bottom: 1rem;
-
-        h3 {
-          margin: 0;
-          color: #333;
-        }
+      h3 {
+        margin: 0 0 1rem;
+        color: #333;
+        font-size: 1.25rem;
       }
 
-      .file-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-        gap: 1rem;
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
 
-        .file-item {
-          background-color: #f8f9fa;
-          border-radius: 4px;
-          padding: 1rem;
-          transition: transform 0.2s, box-shadow 0.2s;
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
 
-          &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      .folder-item {
+        background-color: #f8f9fa;
+        border-radius: 4px;
+        padding: 1rem;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .folder-icon {
+          text-align: center;
+          margin-bottom: 0.5rem;
+
+          i {
+            font-size: 2rem;
+            color: #ffd700;
           }
+        }
 
-          .file-icon {
+        .folder-info {
+          .folder-name {
+            display: block;
+            color: #333;
+            font-size: 0.875rem;
             text-align: center;
-            margin-bottom: 0.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+      }
+    }
 
-            i {
-              font-size: 2rem;
-              color: #1976d2;
-            }
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+
+      .file-item {
+        background-color: #f8f9fa;
+        border-radius: 4px;
+        padding: 1rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .file-icon {
+          text-align: center;
+          margin-bottom: 0.5rem;
+
+          i {
+            font-size: 2rem;
+            color: #1976d2;
+          }
+        }
+
+        .file-info {
+          .file-name {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-size: 0.875rem;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
 
-          .file-info {
-            .file-name {
-              display: block;
-              margin-bottom: 0.5rem;
-              color: #333;
-              font-size: 0.875rem;
-              text-align: center;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-            }
+          .file-actions {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
 
-            .file-actions {
-              display: flex;
-              justify-content: center;
-              gap: 0.5rem;
+            button {
+              background: none;
+              border: none;
+              color: #666;
+              cursor: pointer;
+              padding: 0.25rem;
+              transition: color 0.2s;
 
-              button {
-                background: none;
-                border: none;
-                color: #666;
-                cursor: pointer;
-                padding: 0.25rem;
-                transition: color 0.2s;
-
-                &:hover {
-                  color: #1976d2;
-                }
+              &:hover {
+                color: #1976d2;
               }
             }
           }

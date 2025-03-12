@@ -42,26 +42,71 @@
         </span>
       </nav>
 
-      <!-- Welcome Message -->
-      <div class="welcome-message" *ngIf="selectedFolderId === null">
-        <h2>Welcome to File Manager</h2>
-        <p>Select a folder from the sidebar to view its contents</p>
+      <!-- Root Folders and Files -->
+      <div class="folder-contents" *ngIf="selectedFolderId === null">
+        <div class="section">
+          <h3>Folders</h3>
+          <div class="folder-grid">
+            <div *ngFor="let folder of rootFolders" class="folder-item" (click)="loadFolderContents(folder.id)">
+              <div class="folder-icon">
+                <i class="fas fa-folder"></i>
+              </div>
+              <div class="folder-info">
+                <span class="folder-name">{{ folder.name }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" *ngIf="rootFiles && rootFiles.length > 0">
+          <h3>Files</h3>
+          <div class="file-grid">
+            <div *ngFor="let file of rootFiles" class="file-item">
+              <div class="file-icon">
+                <i class="fas fa-file"></i>
+              </div>
+              <div class="file-info">
+                <span class="file-name">{{ file.name }}</span>
+                <div class="file-actions">
+                  <button (click)="downloadFile(file)" title="Download">
+                    <i class="fas fa-download"></i>
+                  </button>
+                  <button (click)="deleteFile(file)" title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Folder Contents -->
-      <div class="folder-contents" *ngIf="selectedFolderId !== null">
+      <!-- Selected Folder Contents -->
+      <div class="folder-contents" *ngIf="selectedFolderId !== null && currentFolderContents">
         <!-- Upload Section -->
         <app-file-upload 
           [currentFolderId]="selectedFolderId"
           (fileUploaded)="onFileUploaded()">
         </app-file-upload>
 
-        <!-- Files List -->
-        <div class="files-list" *ngIf="currentFolderContents">
-          <div class="files-header">
-            <h3>Files</h3>
+        <!-- Subfolders -->
+        <div class="section" *ngIf="currentFolderContents.folders.length > 0">
+          <h3>Folders</h3>
+          <div class="folder-grid">
+            <div *ngFor="let folder of currentFolderContents.folders" class="folder-item" (click)="loadFolderContents(folder.id)">
+              <div class="folder-icon">
+                <i class="fas fa-folder"></i>
+              </div>
+              <div class="folder-info">
+                <span class="folder-name">{{ folder.name }}</span>
+              </div>
+            </div>
           </div>
-          
+        </div>
+
+        <!-- Files -->
+        <div class="section" *ngIf="currentFolderContents.files.length > 0">
+          <h3>Files</h3>
           <div class="file-grid">
             <div *ngFor="let file of currentFolderContents.files" class="file-item">
               <div class="file-icon">

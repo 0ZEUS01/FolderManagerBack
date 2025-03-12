@@ -1,12 +1,16 @@
 package com.cid.foldermanagerback.controller;
 
 import com.cid.foldermanagerback.dto.FolderDTO;
+import com.cid.foldermanagerback.dto.FileDTO;
+import com.cid.foldermanagerback.dto.FolderContentsDTO;
 import com.cid.foldermanagerback.mapper.FolderMapper;
+import com.cid.foldermanagerback.mapper.FileMapper;
 import com.cid.foldermanagerback.model.Folder;
 import com.cid.foldermanagerback.model.PermissionResult;
 import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.repository.UserRepository;
 import com.cid.foldermanagerback.service.FolderService;
+import com.cid.foldermanagerback.service.FileService;
 import com.cid.foldermanagerback.service.PermissionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -14,6 +18,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -22,18 +29,24 @@ import java.util.stream.Collectors;
 public class FolderController {
 
     private final FolderService folderService;
+    private final FileService fileService;
     private final UserRepository userRepository;
     private final PermissionService permissionService;
     private final FolderMapper folderMapper;
+    private final FileMapper fileMapper;
 
-    public FolderController(FolderService folderService, 
+    public FolderController(FolderService folderService,
+                           FileService fileService,
                            UserRepository userRepository,
                            PermissionService permissionService,
-                           FolderMapper folderMapper) {
+                           FolderMapper folderMapper,
+                           FileMapper fileMapper) {
         this.folderService = folderService;
+        this.fileService = fileService;
         this.userRepository = userRepository;
         this.permissionService = permissionService;
         this.folderMapper = folderMapper;
+        this.fileMapper = fileMapper;
     }
 
     private User getCurrentUser() {
@@ -150,5 +163,33 @@ public class FolderController {
         boolean deleted = folderService.deleteFolder(id, currentUser);
         
         return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/{id}/contents")
+    public ResponseEntity<FolderContentsDTO> getFolderContents(@PathVariable Long id) {
+        User currentUser = getCurrentUser();
+        
+        Optional<Folder> folderOpt = folderService.getFolder(id, currentUser);
+        if (folderOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        Folder folder = folderOpt.get();
+        
+        // Get subfolders
+        List<FolderDTO> subfolders = folderService.getFoldersByParent(id, currentUser).stream()
+                .map(subfolder -> {
+                    PermissionResult permissions = permissionService.getUserPermissions(currentUser, subfolder);
+                    return folderMapper.toDTO(subfolder, permissions);
+                })
+                .collect(Collectors.toList());
+        
+        // Get files
+        List<FileDTO> files = fileService.getFilesByFolder(id, currentUser).stream()
+                .map(fileMapper::toDTO)
+                .collect(Collectors.toList());
+        
+        FolderContentsDTO contents = new FolderContentsDTO(subfolders, files);
+        return ResponseEntity.ok(contents);
     }
 }
