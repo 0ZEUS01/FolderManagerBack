@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/entities")
+@RequestMapping("/entities")
 @CrossOrigin(origins = "*") // For development - restrict in production
 public class EntityController {
 

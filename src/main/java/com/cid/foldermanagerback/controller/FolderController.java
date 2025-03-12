@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/folders")
+@RequestMapping("/folders")
 @CrossOrigin(origins = "*") // For development - restrict in production
 public class FolderController {
 
@@ -88,10 +88,10 @@ public class FolderController {
 
     @GetMapping
     public ResponseEntity<List<FolderDTO>> getAllFolders() {
-        // This should be restricted to admins only in a real application
         User currentUser = getCurrentUser();
         
         List<FolderDTO> folderDTOs = folderService.getAllFolders().stream()
+                .filter(folder -> permissionService.hasPermission(currentUser, folder, PermissionType.READ))
                 .map(folder -> {
                     PermissionResult permissions = permissionService.getUserPermissions(currentUser, folder);
                     return folderMapper.toDTO(folder, permissions);

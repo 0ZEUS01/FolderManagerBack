@@ -11,8 +11,8 @@ import { FolderService } from '../../services/folder.service';
   standalone: true
 })
 export class FolderCreateComponent {
-  @Input() parentFolderId: string | null = null;
-  @Output() folderCreated = new EventEmitter<void>();
+  @Input() parentFolderId: number | null = null;
+  @Output() created = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
 
   folderForm: FormGroup;
@@ -36,7 +36,7 @@ export class FolderCreateComponent {
       this.folderService.createFolder(this.folderForm.value.name, this.parentFolderId)
         .subscribe({
           next: () => {
-            this.folderCreated.emit();
+            this.created.emit();
             this.folderForm.reset();
             this.isSubmitting = false;
           },

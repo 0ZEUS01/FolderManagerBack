@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/permissions")
+@RequestMapping("/permissions")
 @CrossOrigin(origins = "*") // For development - restrict in production
 public class PermissionController {
 

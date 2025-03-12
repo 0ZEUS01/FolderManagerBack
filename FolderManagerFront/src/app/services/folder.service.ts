@@ -1,20 +1,20 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map, forkJoin } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { FileDTO } from './file.service';
 
 export interface FolderDTO {
-  id: string;
+  id: number;
   name: string;
-  parentFolderId: string | null;
-  createdAt: string;
-  updatedAt: string;
+  parentFolderId: number | null;
+  subFolderIds: number[];
+  fileIds: number[];
   permissions: {
+    canCreate: boolean;
     canRead: boolean;
-    canWrite: boolean;
+    canUpdate: boolean;
     canDelete: boolean;
-    canShare: boolean;
   };
 }
 
@@ -34,11 +34,11 @@ export class FolderService {
 
   constructor(private http: HttpClient) { }
 
-  createFolder(name: string, parentId: string | null): Observable<FolderDTO> {
-    return this.http.post<FolderDTO>(`${this.apiUrl}/folders`, { name, parentId });
+  createFolder(name: string, parentId: number | null): Observable<FolderDTO> {
+    return this.http.post<FolderDTO>(`${this.apiUrl}/folders`, { name, parentFolderId: parentId });
   }
 
-  getFolder(id: string): Observable<FolderDTO> {
+  getFolder(id: number): Observable<FolderDTO> {
     return this.http.get<FolderDTO>(`${this.apiUrl}/folders/${id}`);
   }
 
@@ -46,28 +46,56 @@ export class FolderService {
     return this.http.get<FolderDTO[]>(`${this.apiUrl}/folders`);
   }
 
-  getFoldersByParent(parentId: string): Observable<FolderDTO[]> {
+  getFoldersByParent(parentId: number): Observable<FolderDTO[]> {
     return this.http.get<FolderDTO[]>(`${this.apiUrl}/folders/parent/${parentId}`);
   }
 
-  updateFolder(id: string, name: string): Observable<FolderDTO> {
+  updateFolder(id: number, name: string): Observable<FolderDTO> {
     return this.http.put<FolderDTO>(`${this.apiUrl}/folders/${id}`, { name });
   }
 
-  deleteFolder(id: string): Observable<void> {
+  deleteFolder(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/folders/${id}`);
   }
 
-  getFolderContents(id: string | null): Observable<FolderContents> {
-    const url = id ? `${this.apiUrl}/folders/${id}/contents` : `${this.apiUrl}/folders/root/contents`;
-    return this.http.get<FolderContents>(url);
+  getFolderContents(id: number | null): Observable<FolderContents> {
+    if (id === null) {
+      // For root folder, get all folders without a parent and their files
+      return this.getAllFolders().pipe(
+        map(folders => {
+          const rootFolders = folders.filter(f => f.parentFolderId === null);
+          return {
+            folders: rootFolders,
+            files: [] // Root level files are included in the folders' fileIds
+          };
+        })
+      );
+    } else {
+      // For a specific folder, get its subfolders and files
+      return forkJoin({
+        folders: this.getFoldersByParent(id),
+        files: this.http.get<FileDTO[]>(`${this.apiUrl}/files/folder/${id}`)
+      });
+    }
   }
 
   moveFolder(id: string, newParentId: string | null): Observable<FolderDTO> {
     return this.http.put<FolderDTO>(`${this.apiUrl}/folders/${id}/move`, { parentId: newParentId });
   }
 
-  getFolderPath(id: string): Observable<FolderDTO[]> {
-    return this.http.get<FolderDTO[]>(`${this.apiUrl}/folders/${id}/path`);
+  getFolderPath(id: number): Observable<FolderDTO[]> {
+    // Get the folder and its parent hierarchy
+    return this.getFolder(id).pipe(
+      map(folder => {
+        const path: FolderDTO[] = [folder];
+        let current = folder;
+        while (current.parentFolderId) {
+          // Add parent folders to the path
+          path.unshift(current);
+          current = { ...current, parentFolderId: current.parentFolderId };
+        }
+        return path;
+      })
+    );
   }
 }

@@ -60,8 +60,10 @@ public class FolderServiceImpl implements FolderService {
 
     @Override
     public List<Folder> getAllFolders() {
-        // This method should be restricted to admin users only
-        return folderRepository.findAll();
+        // Get all root folders (folders without a parent)
+        return folderRepository.findAll().stream()
+                .filter(folder -> folder.getParentFolder() == null)
+                .collect(Collectors.toList());
     }
     
     @Override

@@ -30,8 +30,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Configure endpoints access
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()  // Allow all auth endpoints without /api prefix
-                        .requestMatchers("/error").permitAll()        // Allow error endpoints
+                        .requestMatchers("/auth/**").permitAll()  // Allow all auth endpoints
+                        .requestMatchers("/error").permitAll()    // Allow error endpoints
                         .anyRequest().authenticated()
                 )
                 // Use default HTTP Basic authentication

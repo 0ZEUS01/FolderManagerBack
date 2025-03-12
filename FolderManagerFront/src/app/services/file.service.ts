@@ -4,13 +4,11 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface FileDTO {
-  id: string;
+  id: number;
   name: string;
   contentType: string;
   size: number;
-  folderId: string;
-  createdAt: string;
-  updatedAt: string;
+  folderId: number;
 }
 
 // Alias for backward compatibility
@@ -24,11 +22,11 @@ export class FileService {
 
   constructor(private http: HttpClient) { }
 
-  uploadFile(file: File, folderId: string | null): Observable<HttpEvent<any>> {
+  uploadFile(file: File, folderId: number | null): Observable<HttpEvent<any>> {
     const formData = new FormData();
     formData.append('file', file);
     if (folderId) {
-      formData.append('folderId', folderId);
+      formData.append('folderId', folderId.toString());
     }
 
     const req = new HttpRequest('POST', `${this.apiUrl}/files/upload`, formData, {
@@ -38,19 +36,19 @@ export class FileService {
     return this.http.request(req);
   }
 
-  getFile(id: string): Observable<Blob> {
+  getFile(id: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/files/${id}`, { responseType: 'blob' });
   }
 
-  getFileMetadata(id: string): Observable<FileDTO> {
+  getFileMetadata(id: number): Observable<FileDTO> {
     return this.http.get<FileDTO>(`${this.apiUrl}/files/metadata/${id}`);
   }
 
-  getFilesByFolder(folderId: string): Observable<FileDTO[]> {
+  getFilesByFolder(folderId: number): Observable<FileDTO[]> {
     return this.http.get<FileDTO[]>(`${this.apiUrl}/files/folder/${folderId}`);
   }
 
-  deleteFile(id: string): Observable<void> {
+  deleteFile(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/files/${id}`);
   }
 }

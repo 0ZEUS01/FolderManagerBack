@@ -9,7 +9,7 @@ import { FolderCreateComponent } from '../folder-create/folder-create.component'
 import { FileSizePipe } from '../../pipes/file-size.pipe';
 
 interface BreadcrumbItem {
-  id: string | null;
+  id: number | null;
   name: string;
 }
 
@@ -27,7 +27,7 @@ interface BreadcrumbItem {
   standalone: true
 })
 export class DashboardComponent implements OnInit {
-  currentFolderId: string | null = null;
+  currentFolderId: number | null = null;
   folders: Folder[] = [];
   files: FileMetadata[] = [];
   breadcrumbs: BreadcrumbItem[] = [{ id: null, name: 'My Drive' }];
@@ -45,7 +45,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
     this.route.params.subscribe(params => {
-      this.currentFolderId = params['folderId'] || null;
+      this.currentFolderId = params['folderId'] ? Number(params['folderId']) : null;
       this.loadCurrentFolder();
     });
   }
@@ -91,7 +91,7 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  navigateToFolder(folderId: string | null) {
+  navigateToFolder(folderId: number | null) {
     if (folderId) {
       this.router.navigate(['/dashboard', folderId]);
     } else {
@@ -109,7 +109,7 @@ export class DashboardComponent implements OnInit {
     this.loadCurrentFolder();
   }
 
-  deleteFile(fileId: string) {
+  deleteFile(fileId: number) {
     if (confirm('Are you sure you want to delete this file?')) {
       this.fileService.deleteFile(fileId)
         .subscribe({
@@ -124,7 +124,7 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  deleteFolder(folderId: string) {
+  deleteFolder(folderId: number) {
     if (confirm('Are you sure you want to delete this folder and all its contents?')) {
       this.folderService.deleteFolder(folderId)
         .subscribe({
