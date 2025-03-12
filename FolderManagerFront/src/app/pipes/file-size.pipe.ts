@@ -5,13 +5,13 @@ import { Pipe, PipeTransform } from '@angular/core';
   standalone: true
 })
 export class FileSizePipe implements PipeTransform {
-  transform(bytes: number | undefined): string {
-    if (bytes === undefined) return '0 B';
-    
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  transform(bytes: number): string {
     if (bytes === 0) return '0 B';
-    
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return `${parseFloat((bytes / Math.pow(1024, i)).toFixed(2))} ${sizes[i]}`;
+
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 }

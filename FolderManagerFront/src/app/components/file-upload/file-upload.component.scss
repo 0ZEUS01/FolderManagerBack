@@ -1,3 +1,5 @@
+@use "sass:color";
+
 .upload-container {
   padding: 2rem;
   border: 2px dashed #dadce0;
@@ -45,7 +47,7 @@
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: darken(#1a73e8, 5%);
+    background-color: color.adjust(#1a73e8, $lightness: -5%);
   }
 
   input[type="file"] {

@@ -1,3 +1,5 @@
+@use "sass:color";
+
 .folder-create {
   padding: 1rem;
   min-width: 400px;
@@ -127,7 +129,7 @@
     color: white;
 
     &:hover:not(:disabled) {
-      background-color: darken(#1a73e8, 5%);
+      background-color: color.adjust(#1a73e8, $lightness: -5%);
     }
 
     i {

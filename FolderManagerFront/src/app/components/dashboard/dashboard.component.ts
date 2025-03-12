@@ -1,7 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
 import { FolderService, Folder } from '../../services/folder.service';
 import { FileService, FileMetadata } from '../../services/file.service';
+import { ModalComponent } from '../modal/modal.component';
+import { FileUploadComponent } from '../file-upload/file-upload.component';
+import { FolderCreateComponent } from '../folder-create/folder-create.component';
+import { FileSizePipe } from '../../pipes/file-size.pipe';
 
 interface BreadcrumbItem {
   id: string | null;
@@ -11,7 +16,15 @@ interface BreadcrumbItem {
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.scss']
+  styleUrls: ['./dashboard.component.scss'],
+  imports: [
+    CommonModule,
+    ModalComponent,
+    FileUploadComponent,
+    FolderCreateComponent,
+    FileSizePipe
+  ],
+  standalone: true
 })
 export class DashboardComponent implements OnInit {
   currentFolderId: string | null = null;

@@ -30,10 +30,11 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Configure endpoints access
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll() // endpoints for authentication
+                        .requestMatchers("/auth/**").permitAll()  // Allow all auth endpoints without /api prefix
+                        .requestMatchers("/error").permitAll()        // Allow error endpoints
                         .anyRequest().authenticated()
                 )
-                // Use default HTTP Basic authentication for now (you can switch to JWT later)
+                // Use default HTTP Basic authentication
                 .httpBasic(Customizer.withDefaults());
         return http.build();
     }
@@ -46,10 +47,12 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("*")); // For development, in production specify your domain
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200")); // Angular dev server
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("authorization", "content-type", "x-auth-token"));
-        configuration.setExposedHeaders(Arrays.asList("x-auth-token"));
+        configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.setExposedHeaders(Arrays.asList("*"));
+        configuration.setAllowCredentials(false);
+        
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

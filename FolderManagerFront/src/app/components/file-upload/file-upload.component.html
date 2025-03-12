@@ -10,7 +10,7 @@
     <h3>Drag and drop files here</h3>
     <p>or</p>
     <label class="upload-button">
-      <input type="file" multiple (change)="onFileSelect($event)" />
+      <input type="file" multiple (change)="onFileSelected($event)" />
       Choose Files
     </label>
   </div>
@@ -26,13 +26,19 @@
       
       <!-- Progress Bar -->
       <div class="progress-bar">
-        <div class="progress" [style.width]="getProgressWidth(file.name)"></div>
+        <div class="progress" [style.width]="getProgressWidth(file)"></div>
       </div>
       
       <!-- Remove Button -->
-      <button class="remove-button" (click)="removeFile(i)">
+      <button class="remove-button" (click)="removeFile(i)" [disabled]="isUploading">
         <i class="fas fa-times"></i>
       </button>
     </div>
+
+    <!-- Upload Button -->
+    <button class="upload-button" (click)="uploadFiles()" [disabled]="isUploading">
+      <i class="fas fa-upload"></i>
+      {{ isUploading ? 'Uploading...' : 'Upload Files' }}
+    </button>
   </div>
 </div>

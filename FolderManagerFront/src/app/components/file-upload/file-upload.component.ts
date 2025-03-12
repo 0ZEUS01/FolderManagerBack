@@ -1,85 +1,105 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { HttpEventType, HttpEvent } from '@angular/common/http';
 import { FileService } from '../../services/file.service';
-import { HttpEventType } from '@angular/common/http';
+import { FileSizePipe } from '../../pipes/file-size.pipe';
+
+interface UploadFile {
+  file: File;
+  progress: number;
+  error?: string;
+  name: string;
+  size: number;
+}
 
 @Component({
   selector: 'app-file-upload',
   templateUrl: './file-upload.component.html',
-  styleUrls: ['./file-upload.component.scss']
+  styleUrls: ['./file-upload.component.scss'],
+  imports: [CommonModule, FileSizePipe],
+  standalone: true
 })
 export class FileUploadComponent {
   @Input() currentFolderId: string | null = null;
   @Output() uploadComplete = new EventEmitter<void>();
-  
+
+  files: UploadFile[] = [];
+  isUploading = false;
   isDragging = false;
-  files: { file: File; progress: number }[] = [];
 
   constructor(private fileService: FileService) {}
 
-  onDragOver(event: DragEvent) {
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files) {
+      Array.from(input.files).forEach(file => {
+        this.files.push({
+          file,
+          progress: 0,
+          name: file.name,
+          size: file.size
+        });
+      });
+    }
+  }
+
+  onDrop(event: DragEvent): void {
     event.preventDefault();
-    event.stopPropagation();
+    this.isDragging = false;
+    if (event.dataTransfer?.files) {
+      Array.from(event.dataTransfer.files).forEach(file => {
+        this.files.push({
+          file,
+          progress: 0,
+          name: file.name,
+          size: file.size
+        });
+      });
+    }
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
     this.isDragging = true;
   }
 
-  onDragLeave(event: DragEvent) {
+  onDragLeave(event: DragEvent): void {
     event.preventDefault();
-    event.stopPropagation();
     this.isDragging = false;
   }
 
-  onDrop(event: DragEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging = false;
-
-    const files = event.dataTransfer?.files;
-    if (files) {
-      this.handleFiles(Array.from(files));
-    }
+  removeFile(index: number): void {
+    this.files.splice(index, 1);
   }
 
-  onFileSelect(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files) {
-      this.handleFiles(Array.from(input.files));
-    }
+  getProgressWidth(file: UploadFile): string {
+    return `${file.progress}%`;
   }
 
-  handleFiles(newFiles: File[]) {
-    const filesToAdd = newFiles.map(file => ({ file, progress: 0 }));
-    this.files = [...this.files, ...filesToAdd];
-    
-    filesToAdd.forEach(fileObj => {
-      this.uploadFile(fileObj);
-    });
-  }
+  uploadFiles(): void {
+    this.isUploading = true;
+    let completedUploads = 0;
 
-  uploadFile(fileObj: { file: File; progress: number }) {
-    this.fileService.uploadFile(fileObj.file, this.currentFolderId)
-      .subscribe({
-        next: (event) => {
+    this.files.forEach((fileObj) => {
+      this.fileService.uploadFile(fileObj.file, this.currentFolderId).subscribe({
+        next: (event: HttpEvent<any>) => {
           if (event.type === HttpEventType.UploadProgress && event.total) {
             fileObj.progress = Math.round(100 * event.loaded / event.total);
           } else if (event.type === HttpEventType.Response) {
-            this.removeFile(this.files.indexOf(fileObj));
-            if (this.files.length === 0) {
+            completedUploads++;
+            if (completedUploads === this.files.length) {
               this.uploadComplete.emit();
+              this.files = [];
+              this.isUploading = false;
             }
           }
         },
         error: (error) => {
-          console.error(`Error uploading ${fileObj.file.name}:`, error);
-          this.removeFile(this.files.indexOf(fileObj));
+          fileObj.error = 'Upload failed';
+          this.isUploading = false;
+          console.error('Upload error:', error);
         }
       });
-  }
-
-  removeFile(index: number) {
-    this.files.splice(index, 1);
-  }
-
-  getProgressWidth(file: { progress: number }): string {
-    return `${file.progress}%`;
+    });
   }
 }

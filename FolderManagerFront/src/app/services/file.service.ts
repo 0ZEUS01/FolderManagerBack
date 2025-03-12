@@ -1,65 +1,56 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpEventType, HttpEvent } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType, HttpRequest } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-export interface FileMetadata {
+export interface FileDTO {
   id: string;
   name: string;
-  size: number;
   contentType: string;
+  size: number;
+  folderId: string;
   createdAt: string;
   updatedAt: string;
 }
+
+// Alias for backward compatibility
+export type FileMetadata = FileDTO;
 
 @Injectable({
   providedIn: 'root'
 })
 export class FileService {
-  private apiUrl = `${environment.apiUrl}/api/files`;
+  private readonly apiUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
 
-  getFiles(folderId: number): Observable<FileMetadata[]> {
-    return this.http.get<FileMetadata[]>(`${this.apiUrl}/folder/${folderId}`);
-  }
-
-  getFile(id: number): Observable<FileMetadata> {
-    return this.http.get<FileMetadata>(`${this.apiUrl}/${id}`);
-  }
-
-  uploadFile(file: Blob, folderId: string | null, onProgress?: (progress: number) => void): Observable<HttpEvent<any>> {
+  uploadFile(file: File, folderId: string | null): Observable<HttpEvent<any>> {
     const formData = new FormData();
     formData.append('file', file);
     if (folderId) {
       formData.append('folderId', folderId);
     }
 
-    return this.http.post<any>(this.apiUrl + '/upload', formData, {
-      reportProgress: true,
-      observe: 'events'
+    const req = new HttpRequest('POST', `${this.apiUrl}/files/upload`, formData, {
+      reportProgress: true
     });
+
+    return this.http.request(req);
   }
 
-  downloadFile(fileId: string): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/download/${fileId}`, {
-      responseType: 'blob'
-    });
+  getFile(id: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/files/${id}`, { responseType: 'blob' });
   }
 
-  deleteFile(fileId: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${fileId}`);
+  getFileMetadata(id: string): Observable<FileDTO> {
+    return this.http.get<FileDTO>(`${this.apiUrl}/files/metadata/${id}`);
   }
 
-  moveFile(id: number, newFolderId: number): Observable<FileMetadata> {
-    return this.http.put<FileMetadata>(`${this.apiUrl}/${id}/move/${newFolderId}`, {});
+  getFilesByFolder(folderId: string): Observable<FileDTO[]> {
+    return this.http.get<FileDTO[]>(`${this.apiUrl}/files/folder/${folderId}`);
   }
 
-  updateFile(id: number, file: FileMetadata): Observable<FileMetadata> {
-    return this.http.put<FileMetadata>(`${this.apiUrl}/${id}`, file);
-  }
-
-  getFileMetadata(fileId: string): Observable<FileMetadata> {
-    return this.http.get<FileMetadata>(`${this.apiUrl}/${fileId}`);
+  deleteFile(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/files/${id}`);
   }
 }

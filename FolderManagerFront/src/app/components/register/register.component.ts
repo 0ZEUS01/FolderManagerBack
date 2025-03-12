@@ -1,23 +1,29 @@
-import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html',
-  styleUrls: ['./register.component.scss']
+  styleUrls: ['./register.component.scss'],
+  imports: [CommonModule, ReactiveFormsModule],
+  standalone: true
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   registerForm: FormGroup;
-  error: string = '';
+  error: string | null = null;
+  fieldErrors: { [key: string]: string } = {};
+  isSubmitting = false;
 
   constructor(
-    private formBuilder: FormBuilder,
+    private fb: FormBuilder,
     private authService: AuthService,
     private router: Router
   ) {
-    this.registerForm = this.formBuilder.group({
+    this.registerForm = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
@@ -27,28 +33,51 @@ export class RegisterComponent {
     });
   }
 
-  passwordMatchValidator(form: FormGroup) {
-    const password = form.get('password');
-    const confirmPassword = form.get('confirmPassword');
-
-    if (password && confirmPassword && password.value !== confirmPassword.value) {
-      confirmPassword.setErrors({ passwordMismatch: true });
-    } else {
-      confirmPassword?.setErrors(null);
+  ngOnInit(): void {
+    if (this.authService.isAuthenticated()) {
+      this.router.navigate(['/dashboard']);
     }
   }
 
+  passwordMatchValidator(g: FormGroup) {
+    return g.get('password')?.value === g.get('confirmPassword')?.value
+      ? null
+      : { mismatch: true };
+  }
+
   onSubmit(): void {
-    if (this.registerForm.valid) {
+    if (this.registerForm.valid && !this.isSubmitting) {
+      this.isSubmitting = true;
+      this.error = null;
+      this.fieldErrors = {};
+      
       const { username, email, password } = this.registerForm.value;
-      this.authService.register({ username, email, password }).subscribe({
-        next: () => {
-          // After successful registration, navigate to login
+      
+      this.authService.register(username, email, password).subscribe({
+        next: (response) => {
+          console.log('Registration successful:', response);
           this.router.navigate(['/login']);
         },
-        error: (error) => {
-          this.error = error.error.message || 'Registration failed. Please try again.';
-          console.error('Registration error:', error);
+        error: (err: HttpErrorResponse) => {
+          console.error('Registration error:', err);
+          
+          if (err.status === 400) {
+            if (typeof err.error === 'object' && err.error !== null) {
+              // Handle field-specific errors
+              this.fieldErrors = err.error;
+              if (err.error.error) {
+                this.error = err.error.error;
+              }
+            } else {
+              this.error = 'Invalid registration data. Please check your input.';
+            }
+          } else if (err.status === 409) {
+            this.error = 'Username or email already exists.';
+          } else {
+            this.error = 'Registration failed. Please try again later.';
+          }
+          
+          this.isSubmitting = false;
         }
       });
     }

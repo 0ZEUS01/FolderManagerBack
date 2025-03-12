@@ -9,13 +9,17 @@
           id="username"
           formControlName="username"
           class="form-control"
+          [class.is-invalid]="registerForm.get('username')?.invalid && (registerForm.get('username')?.dirty || registerForm.get('username')?.touched) || fieldErrors['username']"
           placeholder="Choose a username"
         />
-        <div class="error-message" *ngIf="registerForm.get('username')?.errors?.['required'] && registerForm.get('username')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.get('username')?.errors?.['required'] && (registerForm.get('username')?.dirty || registerForm.get('username')?.touched)">
           Username is required
         </div>
-        <div class="error-message" *ngIf="registerForm.get('username')?.errors?.['minlength'] && registerForm.get('username')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.get('username')?.errors?.['minlength']">
           Username must be at least 3 characters
+        </div>
+        <div class="invalid-feedback" *ngIf="fieldErrors['username']">
+          {{ fieldErrors['username'] }}
         </div>
       </div>
 
@@ -26,13 +30,17 @@
           id="email"
           formControlName="email"
           class="form-control"
+          [class.is-invalid]="registerForm.get('email')?.invalid && (registerForm.get('email')?.dirty || registerForm.get('email')?.touched) || fieldErrors['email']"
           placeholder="Enter your email"
         />
-        <div class="error-message" *ngIf="registerForm.get('email')?.errors?.['required'] && registerForm.get('email')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.get('email')?.errors?.['required'] && (registerForm.get('email')?.dirty || registerForm.get('email')?.touched)">
           Email is required
         </div>
-        <div class="error-message" *ngIf="registerForm.get('email')?.errors?.['email'] && registerForm.get('email')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.get('email')?.errors?.['email']">
           Please enter a valid email address
+        </div>
+        <div class="invalid-feedback" *ngIf="fieldErrors['email']">
+          {{ fieldErrors['email'] }}
         </div>
       </div>
 
@@ -43,13 +51,17 @@
           id="password"
           formControlName="password"
           class="form-control"
+          [class.is-invalid]="registerForm.get('password')?.invalid && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched) || fieldErrors['password']"
           placeholder="Choose a password"
         />
-        <div class="error-message" *ngIf="registerForm.get('password')?.errors?.['required'] && registerForm.get('password')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['required'] && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched)">
           Password is required
         </div>
-        <div class="error-message" *ngIf="registerForm.get('password')?.errors?.['minlength'] && registerForm.get('password')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['minlength']">
           Password must be at least 6 characters
+        </div>
+        <div class="invalid-feedback" *ngIf="fieldErrors['password']">
+          {{ fieldErrors['password'] }}
         </div>
       </div>
 
@@ -60,12 +72,10 @@
           id="confirmPassword"
           formControlName="confirmPassword"
           class="form-control"
+          [class.is-invalid]="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched"
           placeholder="Confirm your password"
         />
-        <div class="error-message" *ngIf="registerForm.get('confirmPassword')?.errors?.['required'] && registerForm.get('confirmPassword')?.touched">
-          Please confirm your password
-        </div>
-        <div class="error-message" *ngIf="registerForm.get('confirmPassword')?.errors?.['passwordMismatch'] && registerForm.get('confirmPassword')?.touched">
+        <div class="invalid-feedback" *ngIf="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched">
           Passwords do not match
         </div>
       </div>
