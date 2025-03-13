@@ -16,9 +16,22 @@
         </button>
       </div>
       <ul class="folder-list">
-        <li *ngFor="let folder of rootFolders" (click)="onFolderClick(folder)">
-          <i class="fas fa-folder"></i>
-          {{ folder.name }}
+        <li *ngFor="let folder of rootFolders">
+          <div class="folder-item" (click)="onFolderClick(folder)">
+            <i class="fas fa-folder"></i>
+            {{ folder.name }}
+          </div>
+          <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
+            <i class="fas fa-ellipsis-v"></i>
+          </button>
+          <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
+            <button (click)="showEditFolderDialog(folder, $event)">
+              <i class="fas fa-edit"></i> Rename
+            </button>
+            <button (click)="deleteFolder(folder, $event)">
+              <i class="fas fa-trash"></i> Delete
+            </button>
+          </div>
         </li>
       </ul>
     </div>
@@ -72,7 +85,7 @@
               </button>
               <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
                 <button (click)="showEditFolderDialog(folder, $event)">
-                  <i class="fas fa-edit"></i> Edit
+                  <i class="fas fa-edit"></i> Rename
                 </button>
                 <button (click)="deleteFolder(folder, $event)">
                   <i class="fas fa-trash"></i> Delete
@@ -110,7 +123,7 @@
               </button>
               <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
                 <button (click)="showEditFolderDialog(folder, $event)">
-                  <i class="fas fa-edit"></i> Edit
+                  <i class="fas fa-edit"></i> Rename
                 </button>
                 <button (click)="deleteFolder(folder, $event)">
                   <i class="fas fa-trash"></i> Delete
@@ -207,11 +220,18 @@
 <!-- Edit Folder Modal -->
 <div class="modal" *ngIf="showEditFolderModal">
   <div class="modal-content">
-    <h2>Edit Folder</h2>
-    <input type="text" [(ngModel)]="editingFolderName" placeholder="Folder name">
-    <div class="modal-actions">
-      <button (click)="showEditFolderModal = false">Cancel</button>
-      <button (click)="updateFolder()">Save</button>
+    <div class="modal-header">
+      <h3>Rename Folder</h3>
+      <button class="close-button" (click)="showEditFolderModal = false">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="text" [(ngModel)]="editingFolderName" placeholder="Enter folder name">
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="showEditFolderModal = false">Cancel</button>
+      <button class="create-button" (click)="updateFolder()">Save</button>
     </div>
   </div>
 </div>
@@ -219,11 +239,18 @@
 <!-- Edit File Modal -->
 <div class="modal" *ngIf="showEditFileModal">
   <div class="modal-content">
-    <h2>Rename File</h2>
-    <input type="text" [(ngModel)]="editingFileName" placeholder="Enter file name">
-    <div class="modal-actions">
-      <button (click)="showEditFileModal = false">Cancel</button>
-      <button (click)="updateFile()">Save</button>
+    <div class="modal-header">
+      <h3>Rename File</h3>
+      <button class="close-button" (click)="showEditFileModal = false">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="text" [(ngModel)]="editingFileName" placeholder="Enter file name">
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="showEditFileModal = false">Cancel</button>
+      <button class="create-button" (click)="updateFile()">Save</button>
     </div>
   </div>
 </div>
