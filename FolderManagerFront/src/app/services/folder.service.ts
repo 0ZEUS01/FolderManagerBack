@@ -8,6 +8,7 @@ import { FolderDTO } from '../shared/models/folder.dto';
 export interface FolderContents {
   folders: FolderDTO[];
   files: FileDTO[];
+  currentFolder: FolderDTO;
 }
 
 @Injectable({
@@ -48,7 +49,16 @@ export class FolderService {
   }
 
   getFolderContents(folderId: number): Observable<FolderContents> {
-    return this.http.get<FolderContents>(`${this.apiUrl}/api/folders/${folderId}/contents`);
+    return forkJoin({
+      contents: this.http.get<FolderContents>(`${this.apiUrl}/api/folders/${folderId}/contents`),
+      folder: this.getFolder(folderId)
+    }).pipe(
+      map(result => ({
+        folders: result.contents.folders,
+        files: result.contents.files,
+        currentFolder: result.folder
+      }))
+    );
   }
 
   moveFolder(id: number, newParentId: number | null): Observable<FolderDTO> {

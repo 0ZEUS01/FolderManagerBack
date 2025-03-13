@@ -31,8 +31,8 @@
         </div>
       </div>
 
-      <!-- Quick Access - Only shown at root level -->
-      <div class="quick-access" *ngIf="selectedFolderId === null">
+      <!-- Quick Access - Only shown when no folder is selected -->
+      <div class="quick-access" *ngIf="!currentFolder">
         <section class="recent-folders" *ngIf="recentFolders.length > 0">
           <h2>Recent Folders</h2>
           <div class="grid-container">
@@ -54,8 +54,8 @@
         </section>
       </div>
 
-      <!-- Current Folder Contents -->
-      <div class="folder-contents">
+      <!-- Current Folder Contents - Only shown when a folder is selected -->
+      <div class="folder-contents" *ngIf="currentFolder">
         <section class="folders" *ngIf="currentFolderContents.folders.length > 0">
           <h2>Folders</h2>
           <div class="grid-container">

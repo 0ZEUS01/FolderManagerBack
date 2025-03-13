@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { FolderService } from '../../services/folder.service';
+import { FolderService, FolderContents } from '../../services/folder.service';
 import { FileService } from '../../services/file.service';
 import { AccessHistoryService, RecentAccessDTO } from '../../services/access-history.service';
 import { FolderDTO } from '../../models/folder.dto';
@@ -106,9 +106,12 @@ export class DashboardComponent implements OnInit {
     }
 
     this.folderService.getFolderContents(folderId).subscribe({
-      next: (contents: { folders: FolderDTO[], files: FileDTO[] }) => {
-        this.currentFolderContents = contents;
-        this.currentFolder = this.rootFolders.find(f => f.id === folderId) || null;
+      next: (contents: FolderContents) => {
+        this.currentFolderContents = {
+          folders: contents.folders,
+          files: contents.files
+        };
+        this.currentFolder = contents.currentFolder;
         this.loadBreadcrumb(folderId);
       },
       error: (error: any) => {
@@ -258,7 +261,16 @@ export class DashboardComponent implements OnInit {
 
   onRecentItemClick(item: RecentAccessDTO): void {
     if (item.type === 'FOLDER') {
-      this.loadFolderContents(item.itemId);
+      this.accessHistoryService.recordFolderAccess(item.itemId).subscribe({
+        next: () => {
+          this.loadFolderContents(item.itemId);
+          this.loadRecentAccess(); // Refresh recent items
+        },
+        error: (error) => {
+          console.error('Error recording folder access:', error);
+          this.loadFolderContents(item.itemId); // Still load contents even if recording fails
+        }
+      });
     } else {
       this.accessHistoryService.recordFileAccess(item.itemId, 'FILE_OPEN').subscribe({
         next: () => {

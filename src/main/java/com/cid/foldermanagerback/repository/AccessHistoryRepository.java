@@ -4,6 +4,8 @@ import com.cid.foldermanagerback.model.AccessHistory;
 import com.cid.foldermanagerback.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -11,12 +13,87 @@ import java.util.List;
 @Repository
 public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Long> {
     
-    @Query("SELECT ah FROM AccessHistory ah WHERE ah.user = ?1 ORDER BY ah.accessTime DESC")
-    List<AccessHistory> findRecentAccessByUser(User user);
+    @Query(nativeQuery = true,
+           value = "WITH RankedAccess AS (" +
+                  "  SELECT *, " +
+                  "    ROW_NUMBER() OVER (PARTITION BY CASE " +
+                  "      WHEN folder_id IS NOT NULL THEN CONCAT('F', folder_id) " +
+                  "      WHEN file_id IS NOT NULL THEN CONCAT('D', file_id) " +
+                  "    END ORDER BY access_time DESC) as rn " +
+                  "  FROM access_history " +
+                  "  WHERE user_id = :userId" +
+                  ") " +
+                  "SELECT * FROM RankedAccess WHERE rn = 1 " +
+                  "ORDER BY access_time DESC")
+    List<AccessHistory> findRecentAccessByUser(@Param("userId") Long userId);
     
-    @Query("SELECT ah FROM AccessHistory ah WHERE ah.user = ?1 AND ah.folder IS NOT NULL ORDER BY ah.accessTime DESC")
-    List<AccessHistory> findRecentFolderAccessByUser(User user);
+    @Query(nativeQuery = true,
+           value = "WITH RankedAccess AS (" +
+                  "  SELECT *, " +
+                  "    ROW_NUMBER() OVER (PARTITION BY folder_id ORDER BY access_time DESC) as rn " +
+                  "  FROM access_history " +
+                  "  WHERE user_id = :userId AND folder_id IS NOT NULL" +
+                  ") " +
+                  "SELECT * FROM RankedAccess WHERE rn = 1 " +
+                  "ORDER BY access_time DESC")
+    List<AccessHistory> findRecentFolderAccessByUser(@Param("userId") Long userId);
     
-    @Query("SELECT ah FROM AccessHistory ah WHERE ah.user = ?1 AND ah.file IS NOT NULL ORDER BY ah.accessTime DESC")
-    List<AccessHistory> findRecentFileAccessByUser(User user);
+    @Query(nativeQuery = true,
+           value = "WITH RankedAccess AS (" +
+                  "  SELECT *, " +
+                  "    ROW_NUMBER() OVER (PARTITION BY file_id ORDER BY access_time DESC) as rn " +
+                  "  FROM access_history " +
+                  "  WHERE user_id = :userId AND file_id IS NOT NULL" +
+                  ") " +
+                  "SELECT * FROM RankedAccess WHERE rn = 1 " +
+                  "ORDER BY access_time DESC")
+    List<AccessHistory> findRecentFileAccessByUser(@Param("userId") Long userId);
+
+    @Modifying
+    @Query(nativeQuery = true,
+           value = "DELETE FROM access_history " +
+                  "WHERE id NOT IN (" +
+                  "  SELECT id FROM (" +
+                  "    SELECT id, ROW_NUMBER() OVER (PARTITION BY " +
+                  "      CASE " +
+                  "        WHEN folder_id IS NOT NULL THEN CONCAT('F', folder_id) " +
+                  "        WHEN file_id IS NOT NULL THEN CONCAT('D', file_id) " +
+                  "      END " +
+                  "      ORDER BY access_time DESC" +
+                  "    ) as rn " +
+                  "    FROM access_history " +
+                  "    WHERE user_id = :userId" +
+                  "  ) ranked " +
+                  "  WHERE rn = 1" +
+                  ")")
+    void deleteOldAccessHistory(@Param("userId") Long userId);
+
+    @Modifying
+    @Query(nativeQuery = true,
+           value = "DELETE FROM access_history " +
+                  "WHERE folder_id = :folderId " +
+                  "AND user_id = :userId " +
+                  "AND id != :latestId")
+    void deleteOldFolderAccess(@Param("userId") Long userId, @Param("folderId") Long folderId, @Param("latestId") Long latestId);
+
+    @Modifying
+    @Query(nativeQuery = true,
+           value = "DELETE FROM access_history " +
+                  "WHERE file_id = :fileId " +
+                  "AND user_id = :userId " +
+                  "AND id != :latestId")
+    void deleteOldFileAccess(@Param("userId") Long userId, @Param("fileId") Long fileId, @Param("latestId") Long latestId);
+
+    // Helper methods that accept User object and delegate to the native query methods
+    default List<AccessHistory> findRecentAccessByUserObject(User user) {
+        return findRecentAccessByUser(user.getId());
+    }
+
+    default List<AccessHistory> findRecentFolderAccessByUserObject(User user) {
+        return findRecentFolderAccessByUser(user.getId());
+    }
+
+    default List<AccessHistory> findRecentFileAccessByUserObject(User user) {
+        return findRecentFileAccessByUser(user.getId());
+    }
 } 
