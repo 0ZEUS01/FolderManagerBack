@@ -4,6 +4,7 @@ import { Observable, map, forkJoin } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { FileDTO } from '../models/file.dto';
 import { FolderDTO } from '../models/folder.dto';
+import { RecentAccessDTO } from '../models/recent-access.dto';
 
 export interface FolderContents {
   folders: FolderDTO[];
@@ -67,5 +68,9 @@ export class FolderService {
 
   getFolderPath(folderId: number): Observable<FolderDTO[]> {
     return this.http.get<FolderDTO[]>(`${this.apiUrl}/api/folders/${folderId}/path`);
+  }
+
+  getRecentFolders(): Observable<RecentAccessDTO[]> {
+    return this.http.get<RecentAccessDTO[]>(`${this.apiUrl}/api/folders/recent`);
   }
 }

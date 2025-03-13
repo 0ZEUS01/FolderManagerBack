@@ -50,4 +50,9 @@ export class FileService {
       responseType: 'blob'
     });
   }
+
+  getFiles(folderId: number | null): Observable<FileDTO[]> {
+    const url = folderId ? `${this.apiUrl}/api/files/folder/${folderId}` : `${this.apiUrl}/api/files/folder/root`;
+    return this.http.get<FileDTO[]>(url);
+  }
 }
