@@ -28,6 +28,7 @@ export class DashboardComponent implements OnInit {
   breadcrumb: FolderDTO[] = [];
   showUserMenu = false;
   folderHistory: number[] = []; // Store folder navigation history
+  currentHistoryIndex: number = -1; // Track current position in history
 
   constructor(
     private folderService: FolderService,
@@ -90,11 +91,15 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  loadFolderContents(folderId: number | null): void {
-    if (folderId !== null) {
-      this.folderHistory.push(folderId); // Add current folder to history
-    } else {
-      this.folderHistory = []; // Clear history when going to root
+  loadFolderContents(folderId: number | null, addToHistory: boolean = true): void {
+    if (folderId !== null && addToHistory) {
+      // Remove any forward history when navigating to a new location
+      this.folderHistory = this.folderHistory.slice(0, this.currentHistoryIndex + 1);
+      this.folderHistory.push(folderId);
+      this.currentHistoryIndex = this.folderHistory.length - 1;
+    } else if (folderId === null && addToHistory) {
+      this.folderHistory = [];
+      this.currentHistoryIndex = -1;
     }
     
     this.selectedFolderId = folderId;
@@ -125,13 +130,27 @@ export class DashboardComponent implements OnInit {
   }
 
   goBack(): void {
-    if (this.folderHistory.length > 0) {
-      this.folderHistory.pop(); // Remove current folder
-      const previousFolderId = this.folderHistory.length > 0 ? this.folderHistory[this.folderHistory.length - 1] : null;
-      this.loadFolderContents(previousFolderId);
-    } else {
-      this.loadInitialContents();
+    if (this.canGoBack()) {
+      this.currentHistoryIndex--;
+      const previousFolderId = this.currentHistoryIndex >= 0 ? this.folderHistory[this.currentHistoryIndex] : null;
+      this.loadFolderContents(previousFolderId, false);
     }
+  }
+
+  goForward(): void {
+    if (this.canGoForward()) {
+      this.currentHistoryIndex++;
+      const nextFolderId = this.folderHistory[this.currentHistoryIndex];
+      this.loadFolderContents(nextFolderId, false);
+    }
+  }
+
+  canGoBack(): boolean {
+    return this.currentHistoryIndex > -1;
+  }
+
+  canGoForward(): boolean {
+    return this.currentHistoryIndex < this.folderHistory.length - 1;
   }
 
   loadBreadcrumb(folderId: number): void {
@@ -241,12 +260,12 @@ export class DashboardComponent implements OnInit {
   onFolderClick(folder: FolderDTO): void {
     this.accessHistoryService.recordFolderAccess(folder.id).subscribe({
       next: () => {
-        this.loadFolderContents(folder.id);
+        this.loadFolderContents(folder.id, true);
         this.loadRecentAccess(); // Refresh recent items
       },
       error: (error) => {
         console.error('Error recording folder access:', error);
-        this.loadFolderContents(folder.id); // Still load contents even if recording fails
+        this.loadFolderContents(folder.id, true); // Still load contents even if recording fails
       }
     });
   }
@@ -263,12 +282,12 @@ export class DashboardComponent implements OnInit {
     if (item.type === 'FOLDER') {
       this.accessHistoryService.recordFolderAccess(item.itemId).subscribe({
         next: () => {
-          this.loadFolderContents(item.itemId);
+          this.loadFolderContents(item.itemId, true);
           this.loadRecentAccess(); // Refresh recent items
         },
         error: (error) => {
           console.error('Error recording folder access:', error);
-          this.loadFolderContents(item.itemId); // Still load contents even if recording fails
+          this.loadFolderContents(item.itemId, true); // Still load contents even if recording fails
         }
       });
     } else {
@@ -312,3 +331,4 @@ export class DashboardComponent implements OnInit {
     }
   }
 }
+
