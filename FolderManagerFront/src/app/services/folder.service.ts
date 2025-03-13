@@ -18,7 +18,11 @@ export class FolderService {
 
   constructor(private http: HttpClient) { }
 
-  createFolder(name: string, parentId: number | null): Observable<FolderDTO> {
+  getRootFolders(): Observable<FolderDTO[]> {
+    return this.http.get<FolderDTO[]>(`${this.apiUrl}/api/folders/root`);
+  }
+
+  createFolder(name: string, parentId: number | null = null): Observable<FolderDTO> {
     return this.http.post<FolderDTO>(`${this.apiUrl}/api/folders`, { name, parentId });
   }
 

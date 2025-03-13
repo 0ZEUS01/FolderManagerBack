@@ -1,11 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { FolderService, FolderContents } from '../../services/folder.service';
+import { FolderService } from '../../services/folder.service';
 import { FileService } from '../../services/file.service';
-import { FolderDTO } from '../../shared/models/folder.dto';
-import { FileDTO } from '../../shared/models/file.dto';
-import { FileUploadComponent } from '../file-upload/file-upload.component';
+import { AccessHistoryService, RecentAccessDTO } from '../../services/access-history.service';
+import { FolderDTO } from '../../models/folder.dto';
+import { FileDTO } from '../../models/file.dto';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -14,36 +14,41 @@ import { AuthService } from '../../services/auth.service';
   styleUrls: ['./dashboard.component.scss'],
   standalone: true,
   imports: [
-    CommonModule,
-    FileUploadComponent
+    CommonModule
   ]
 })
 export class DashboardComponent implements OnInit {
   rootFolders: FolderDTO[] = [];
-  rootFiles: FileDTO[] = [];
-  currentFolderContents: FolderContents | null = null;
+  currentFolder: FolderDTO | null = null;
+  currentFolderContents: { folders: FolderDTO[], files: FileDTO[] } = { folders: [], files: [] };
+  recentAccess: RecentAccessDTO[] = [];
+  recentFolders: RecentAccessDTO[] = [];
+  recentFiles: RecentAccessDTO[] = [];
   selectedFolderId: number | null = null;
   breadcrumb: FolderDTO[] = [];
   showUserMenu = false;
+  folderHistory: number[] = []; // Store folder navigation history
 
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private accessHistoryService: AccessHistoryService
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.loadRootFolders();
-    this.loadRootFiles();
+    this.loadInitialContents();
+    this.loadRecentAccess();
   }
 
-  loadRootFolders() {
-    this.folderService.getFoldersByParent(null).subscribe({
-      next: (folders) => {
+  loadRootFolders(): void {
+    this.folderService.getRootFolders().subscribe({
+      next: (folders: FolderDTO[]) => {
         this.rootFolders = folders;
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Error loading root folders:', error);
         if (error.status === 401) {
           this.authService.logout();
@@ -52,12 +57,18 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  loadRootFiles() {
+  loadInitialContents(): void {
+    this.selectedFolderId = null;
+    this.currentFolder = null;
+    this.breadcrumb = [];
     this.fileService.getFilesByFolder(null).subscribe({
-      next: (files) => {
-        this.rootFiles = files;
+      next: (files: FileDTO[]) => {
+        this.currentFolderContents = {
+          folders: this.rootFolders,
+          files: files
+        };
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Error loading root files:', error);
         if (error.status === 401) {
           this.authService.logout();
@@ -66,35 +77,66 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  loadFolderContents(folderId: number | null) {
-    this.selectedFolderId = folderId;
-    
-    if (folderId === null) {
-      this.currentFolderContents = null;
-      this.breadcrumb = [];
-      return;
-    }
-
-    this.folderService.getFolderContents(folderId).subscribe({
-      next: (contents) => {
-        this.currentFolderContents = contents;
-        this.loadBreadcrumb(folderId);
+  loadRecentAccess(): void {
+    this.accessHistoryService.getRecentAccess().subscribe({
+      next: (items: RecentAccessDTO[]) => {
+        this.recentAccess = items;
+        this.recentFolders = items.filter(item => item.type === 'FOLDER');
+        this.recentFiles = items.filter(item => item.type === 'FILE');
       },
-      error: (error) => {
-        console.error('Error loading folder contents:', error);
-        if (error.status === 401) {
-          this.authService.logout();
-        }
+      error: (error: any) => {
+        console.error('Error loading recent access:', error);
       }
     });
   }
 
-  loadBreadcrumb(folderId: number) {
+  loadFolderContents(folderId: number | null): void {
+    if (folderId !== null) {
+      this.folderHistory.push(folderId); // Add current folder to history
+    } else {
+      this.folderHistory = []; // Clear history when going to root
+    }
+    
+    this.selectedFolderId = folderId;
+    this.currentFolder = null;
+    
+    if (folderId === null) {
+      this.loadInitialContents();
+      return;
+    }
+
+    this.folderService.getFolderContents(folderId).subscribe({
+      next: (contents: { folders: FolderDTO[], files: FileDTO[] }) => {
+        this.currentFolderContents = contents;
+        this.currentFolder = this.rootFolders.find(f => f.id === folderId) || null;
+        this.loadBreadcrumb(folderId);
+      },
+      error: (error: any) => {
+        console.error('Error loading folder contents:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+        this.currentFolderContents = { folders: [], files: [] };
+      }
+    });
+  }
+
+  goBack(): void {
+    if (this.folderHistory.length > 0) {
+      this.folderHistory.pop(); // Remove current folder
+      const previousFolderId = this.folderHistory.length > 0 ? this.folderHistory[this.folderHistory.length - 1] : null;
+      this.loadFolderContents(previousFolderId);
+    } else {
+      this.loadInitialContents();
+    }
+  }
+
+  loadBreadcrumb(folderId: number): void {
     this.folderService.getFolderPath(folderId).subscribe({
-      next: (path) => {
+      next: (path: FolderDTO[]) => {
         this.breadcrumb = path;
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Error loading breadcrumb:', error);
         if (error.status === 401) {
           this.authService.logout();
@@ -103,38 +145,65 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  downloadFile(file: FileDTO) {
-    this.fileService.downloadFile(file.id).subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+  downloadFile(fileId: number): void {
+    this.accessHistoryService.recordFileAccess(fileId, 'FILE_DOWNLOAD').subscribe({
+      next: () => {
+        this.fileService.downloadFile(fileId).subscribe({
+          next: (response: any) => {
+            const blob = new Blob([response], { type: 'application/octet-stream' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            const file = this.currentFolderContents.files.find(f => f.id === fileId);
+            link.download = file?.name || 'file';
+            link.click();
+            window.URL.revokeObjectURL(url);
+            this.loadRecentAccess(); // Refresh recent items
+          },
+          error: (error: any) => {
+            console.error('Error downloading file:', error);
+            if (error.status === 401) {
+              this.authService.logout();
+            }
+          }
+        });
       },
       error: (error) => {
-        console.error('Error downloading file:', error);
-        if (error.status === 401) {
-          this.authService.logout();
-        }
+        console.error('Error recording file access:', error);
+        // Still try to download even if recording fails
+        this.fileService.downloadFile(fileId).subscribe({
+          next: (response: any) => {
+            const blob = new Blob([response], { type: 'application/octet-stream' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            const file = this.currentFolderContents.files.find(f => f.id === fileId);
+            link.download = file?.name || 'file';
+            link.click();
+            window.URL.revokeObjectURL(url);
+          },
+          error: (error: any) => {
+            console.error('Error downloading file:', error);
+            if (error.status === 401) {
+              this.authService.logout();
+            }
+          }
+        });
       }
     });
   }
 
-  deleteFile(file: FileDTO) {
-    if (confirm(`Are you sure you want to delete ${file.name}?`)) {
-      this.fileService.deleteFile(file.id).subscribe({
+  deleteFile(fileId: number): void {
+    if (confirm('Are you sure you want to delete this file?')) {
+      this.fileService.deleteFile(fileId).subscribe({
         next: () => {
           if (this.selectedFolderId !== null) {
             this.loadFolderContents(this.selectedFolderId);
           } else {
-            this.loadRootFiles(); // Reload root files if we're in root view
+            this.loadInitialContents();
           }
         },
-        error: (error) => {
+        error: (error: any) => {
           console.error('Error deleting file:', error);
           if (error.status === 401) {
             this.authService.logout();
@@ -144,25 +213,90 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  onFileUploaded() {
+  onFileUploaded(): void {
     if (this.selectedFolderId !== null) {
       this.loadFolderContents(this.selectedFolderId);
     } else {
-      this.loadRootFiles(); // Reload root files if we're in root view
+      this.loadInitialContents();
     }
   }
 
-  toggleUserMenu() {
+  toggleUserMenu(): void {
     this.showUserMenu = !this.showUserMenu;
   }
 
-  navigateToProfile() {
+  navigateToProfile(): void {
     this.showUserMenu = false;
     // Implement profile navigation
   }
 
-  logout() {
+  logout(): void {
     this.showUserMenu = false;
     this.authService.logout();
+  }
+
+  onFolderClick(folder: FolderDTO): void {
+    this.accessHistoryService.recordFolderAccess(folder.id).subscribe({
+      next: () => {
+        this.loadFolderContents(folder.id);
+        this.loadRecentAccess(); // Refresh recent items
+      },
+      error: (error) => {
+        console.error('Error recording folder access:', error);
+        this.loadFolderContents(folder.id); // Still load contents even if recording fails
+      }
+    });
+  }
+
+  onFileDeleted(): void {
+    if (this.selectedFolderId !== null) {
+      this.loadFolderContents(this.selectedFolderId);
+    } else {
+      this.loadInitialContents();
+    }
+  }
+
+  onRecentItemClick(item: RecentAccessDTO): void {
+    if (item.type === 'FOLDER') {
+      this.loadFolderContents(item.itemId);
+    } else {
+      this.accessHistoryService.recordFileAccess(item.itemId, 'FILE_OPEN').subscribe({
+        next: () => {
+          this.fileService.downloadFile(item.itemId).subscribe({
+            next: (response: any) => {
+              const blob = new Blob([response], { type: 'application/octet-stream' });
+              const url = window.URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = item.name;
+              link.click();
+              window.URL.revokeObjectURL(url);
+              this.loadRecentAccess(); // Refresh recent items
+            },
+            error: (error: any) => {
+              console.error('Error downloading file:', error);
+            }
+          });
+        },
+        error: (error) => {
+          console.error('Error recording file access:', error);
+          // Still try to download even if recording fails
+          this.fileService.downloadFile(item.itemId).subscribe({
+            next: (response: any) => {
+              const blob = new Blob([response], { type: 'application/octet-stream' });
+              const url = window.URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = item.name;
+              link.click();
+              window.URL.revokeObjectURL(url);
+            },
+            error: (error: any) => {
+              console.error('Error downloading file:', error);
+            }
+          });
+        }
+      });
+    }
   }
 }

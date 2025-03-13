@@ -1,132 +1,85 @@
-<div class="dashboard">
-  <!-- Header -->
-  <header class="dashboard-header">
-    <div class="header-content">
-      <h1>File Manager</h1>
-      <div class="user-menu">
-        <button class="user-button" (click)="toggleUserMenu()">
-          <i class="fas fa-user"></i>
+<div class="dashboard-container">
+  <div class="header">
+    <h1>Dashboard</h1>
+    <div class="user-menu">
+      <button (click)="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="sidebar">
+      <h2>Root Folders</h2>
+      <ul class="folder-list">
+        <li *ngFor="let folder of rootFolders" (click)="onFolderClick(folder)">
+          <i class="fas fa-folder"></i>
+          {{ folder.name }}
+        </li>
+      </ul>
+    </div>
+
+    <div class="content-area">
+      <div class="navigation-bar">
+        <button class="back-button" *ngIf="currentFolder" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i> Back
         </button>
-        <div class="user-dropdown" *ngIf="showUserMenu">
-          <button (click)="navigateToProfile()">Profile</button>
-          <button (click)="logout()">Logout</button>
+        <div class="breadcrumb" *ngIf="currentFolder">
+          <span (click)="loadFolderContents(null)">Home</span>
+          <span *ngFor="let folder of breadcrumb; let last = last">
+            <span> / </span>
+            <a (click)="onFolderClick(folder)">{{ folder.name }}</a>
+          </span>
         </div>
+      </div>
+
+      <!-- Quick Access - Only shown at root level -->
+      <div class="quick-access" *ngIf="selectedFolderId === null">
+        <section class="recent-folders" *ngIf="recentFolders.length > 0">
+          <h2>Recent Folders</h2>
+          <div class="grid-container">
+            <div class="grid-item" *ngFor="let folder of recentFolders" (click)="onRecentItemClick(folder)">
+              <i class="fas fa-folder"></i>
+              <span>{{ folder.name }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="recent-files" *ngIf="recentFiles.length > 0">
+          <h2>Recent Files</h2>
+          <div class="grid-container">
+            <div class="grid-item" *ngFor="let file of recentFiles" (click)="onRecentItemClick(file)">
+              <i class="fas fa-file"></i>
+              <span>{{ file.name }}</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Current Folder Contents -->
+      <div class="folder-contents">
+        <section class="folders" *ngIf="currentFolderContents.folders.length > 0">
+          <h2>Folders</h2>
+          <div class="grid-container">
+            <div class="grid-item" *ngFor="let folder of currentFolderContents.folders" (click)="onFolderClick(folder)">
+              <i class="fas fa-folder"></i>
+              <span>{{ folder.name }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="files" *ngIf="currentFolderContents.files.length > 0">
+          <h2>Files</h2>
+          <div class="grid-container">
+            <div class="grid-item" *ngFor="let file of currentFolderContents.files">
+              <i class="fas fa-file"></i>
+              <span>{{ file.name }}</span>
+              <div class="file-actions">
+                <button (click)="downloadFile(file.id)">Download</button>
+                <button (click)="deleteFile(file.id)">Delete</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
-  </header>
-
-  <!-- Main Content -->
-  <div class="dashboard-content">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <h2>Folders</h2>
-      <div class="folder-list">
-        <div *ngFor="let folder of rootFolders" 
-             class="folder-item"
-             [class.active]="selectedFolderId === folder.id"
-             (click)="loadFolderContents(folder.id)">
-          <i class="fas fa-folder"></i>
-          <span>{{ folder.name }}</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Area -->
-    <main class="main-area">
-      <!-- Breadcrumb -->
-      <nav class="breadcrumb" *ngIf="selectedFolderId !== null">
-        <span (click)="loadFolderContents(null)">Home</span>
-        <span *ngFor="let folder of breadcrumb">
-          <i class="fas fa-chevron-right"></i>
-          <span (click)="loadFolderContents(folder.id)">{{ folder.name }}</span>
-        </span>
-      </nav>
-
-      <!-- Root Folders and Files -->
-      <div class="folder-contents" *ngIf="selectedFolderId === null">
-        <div class="section">
-          <h3>Folders</h3>
-          <div class="folder-grid">
-            <div *ngFor="let folder of rootFolders" class="folder-item" (click)="loadFolderContents(folder.id)">
-              <div class="folder-icon">
-                <i class="fas fa-folder"></i>
-              </div>
-              <div class="folder-info">
-                <span class="folder-name">{{ folder.name }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="section" *ngIf="rootFiles && rootFiles.length > 0">
-          <h3>Files</h3>
-          <div class="file-grid">
-            <div *ngFor="let file of rootFiles" class="file-item">
-              <div class="file-icon">
-                <i class="fas fa-file"></i>
-              </div>
-              <div class="file-info">
-                <span class="file-name">{{ file.name }}</span>
-                <div class="file-actions">
-                  <button (click)="downloadFile(file)" title="Download">
-                    <i class="fas fa-download"></i>
-                  </button>
-                  <button (click)="deleteFile(file)" title="Delete">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Selected Folder Contents -->
-      <div class="folder-contents" *ngIf="selectedFolderId !== null && currentFolderContents">
-        <!-- Upload Section -->
-        <app-file-upload 
-          [currentFolderId]="selectedFolderId"
-          (fileUploaded)="onFileUploaded()">
-        </app-file-upload>
-
-        <!-- Subfolders -->
-        <div class="section" *ngIf="currentFolderContents.folders.length > 0">
-          <h3>Folders</h3>
-          <div class="folder-grid">
-            <div *ngFor="let folder of currentFolderContents.folders" class="folder-item" (click)="loadFolderContents(folder.id)">
-              <div class="folder-icon">
-                <i class="fas fa-folder"></i>
-              </div>
-              <div class="folder-info">
-                <span class="folder-name">{{ folder.name }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Files -->
-        <div class="section" *ngIf="currentFolderContents.files.length > 0">
-          <h3>Files</h3>
-          <div class="file-grid">
-            <div *ngFor="let file of currentFolderContents.files" class="file-item">
-              <div class="file-icon">
-                <i class="fas fa-file"></i>
-              </div>
-              <div class="file-info">
-                <span class="file-name">{{ file.name }}</span>
-                <div class="file-actions">
-                  <button (click)="downloadFile(file)" title="Download">
-                    <i class="fas fa-download"></i>
-                  </button>
-                  <button (click)="deleteFile(file)" title="Delete">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
   </div>
 </div>
