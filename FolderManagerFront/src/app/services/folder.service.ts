@@ -2,8 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, forkJoin } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { FileDTO } from '../shared/models/file.dto';
-import { FolderDTO } from '../shared/models/folder.dto';
+import { FileDTO } from '../models/file.dto';
+import { FolderDTO } from '../models/folder.dto';
 
 export interface FolderContents {
   folders: FolderDTO[];
@@ -24,7 +24,7 @@ export class FolderService {
   }
 
   createFolder(name: string, parentId: number | null = null): Observable<FolderDTO> {
-    return this.http.post<FolderDTO>(`${this.apiUrl}/api/folders`, { name, parentId });
+    return this.http.post<FolderDTO>(`${this.apiUrl}/api/folders`, { name, parentFolderId: parentId });
   }
 
   getFolder(id: number): Observable<FolderDTO> {
@@ -50,7 +50,7 @@ export class FolderService {
 
   getFolderContents(folderId: number): Observable<FolderContents> {
     return forkJoin({
-      contents: this.http.get<FolderContents>(`${this.apiUrl}/api/folders/${folderId}/contents`),
+      contents: this.http.get<{ folders: FolderDTO[], files: FileDTO[] }>(`${this.apiUrl}/api/folders/${folderId}/contents`),
       folder: this.getFolder(folderId)
     }).pipe(
       map(result => ({

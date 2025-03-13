@@ -39,7 +39,15 @@ public class FolderServiceImpl implements FolderService {
             }
         }
         
-        return folderRepository.save(folder);
+        // Save the folder first
+        Folder savedFolder = folderRepository.save(folder);
+        
+        // If this is a root folder (no parent), automatically grant full permissions to the creator
+        if (folder.getParentFolder() == null) {
+            permissionService.setUserPermission(user, savedFolder, true, true, true, true);
+        }
+        
+        return savedFolder;
     }
 
     @Override

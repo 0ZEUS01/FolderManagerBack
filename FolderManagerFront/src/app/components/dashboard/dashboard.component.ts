@@ -68,15 +68,30 @@ export class DashboardComponent implements OnInit {
     this.selectedFolderId = null;
     this.currentFolder = null;
     this.breadcrumb = [];
-    this.fileService.getFilesByFolder(null).subscribe({
-      next: (files: FileDTO[]) => {
-        this.currentFolderContents = {
-          folders: this.rootFolders,
-          files: files
-        };
+
+    // First load root folders
+    this.folderService.getRootFolders().subscribe({
+      next: (folders: FolderDTO[]) => {
+        this.rootFolders = folders;
+        
+        // Then load root files
+        this.fileService.getFilesByFolder(null).subscribe({
+          next: (files: FileDTO[]) => {
+            this.currentFolderContents = {
+              folders: this.rootFolders,
+              files: files
+            };
+          },
+          error: (error: any) => {
+            console.error('Error loading root files:', error);
+            if (error.status === 401) {
+              this.authService.logout();
+            }
+          }
+        });
       },
       error: (error: any) => {
-        console.error('Error loading root files:', error);
+        console.error('Error loading root folders:', error);
         if (error.status === 401) {
           this.authService.logout();
         }
@@ -179,13 +194,13 @@ export class DashboardComponent implements OnInit {
         this.fileService.downloadFile(fileId).subscribe({
           next: (response: any) => {
             const blob = new Blob([response], { type: 'application/octet-stream' });
-            const url = window.URL.createObjectURL(blob);
+        const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
             const file = this.currentFolderContents.files.find(f => f.id === fileId);
             link.download = file?.name || 'file';
             link.click();
-            window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(url);
             this.loadRecentAccess(); // Refresh recent items
           },
           error: (error: any) => {
@@ -211,10 +226,10 @@ export class DashboardComponent implements OnInit {
             window.URL.revokeObjectURL(url);
           },
           error: (error: any) => {
-            console.error('Error downloading file:', error);
-            if (error.status === 401) {
-              this.authService.logout();
-            }
+        console.error('Error downloading file:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
           }
         });
       }
@@ -348,11 +363,21 @@ export class DashboardComponent implements OnInit {
   createFolder(name: string): void {
     if (!name.trim()) return;
 
-    this.folderService.createFolder(name, this.selectedFolderId).subscribe({
+    const parentId = this.currentFolder?.id || null;
+    
+    this.folderService.createFolder(name, parentId).subscribe({
       next: () => {
         this.showCreateFolderModal = false;
         this.newFolderName = '';
-        this.loadFolderContents(this.selectedFolderId);
+        
+        // If we're creating a root folder, reload root folders and initial contents
+        if (!parentId) {
+          this.loadRootFolders();
+          this.loadInitialContents();
+        } else {
+          // If we're creating a subfolder, reload current folder contents
+          this.loadFolderContents(parentId);
+        }
       },
       error: (error) => {
         console.error('Error creating folder:', error);
@@ -386,10 +411,23 @@ export class DashboardComponent implements OnInit {
     }
   }
 
+  onFileInputChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.uploadFiles(Array.from(input.files));
+      input.value = ''; // Reset input after upload
+    }
+  }
+
   uploadFiles(files: File[]): void {
+    if (!this.currentFolder) {
+      console.error('No folder selected for file upload');
+      return;
+    }
+
     const uploadPromises = files.map(file => {
       return new Promise<void>((resolve, reject) => {
-        this.fileService.uploadFile(file, this.selectedFolderId).subscribe({
+        this.fileService.uploadFile(file, this.currentFolder!.id).subscribe({
           next: () => resolve(),
           error: (error) => {
             console.error('Error uploading file:', error);
@@ -401,20 +439,14 @@ export class DashboardComponent implements OnInit {
 
     Promise.all(uploadPromises)
       .then(() => {
-        this.loadFolderContents(this.selectedFolderId);
+        this.showFileUploadModal = false; // Close modal after successful upload
+        this.loadFolderContents(this.currentFolder!.id); // Reload current folder contents
       })
       .catch((error) => {
         if (error.status === 401) {
           this.authService.logout();
         }
       });
-  }
-
-  onFileInputChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      this.uploadFiles(Array.from(input.files));
-    }
   }
 }
 
