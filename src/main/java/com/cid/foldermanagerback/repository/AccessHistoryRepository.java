@@ -2,6 +2,7 @@ package com.cid.foldermanagerback.repository;
 
 import com.cid.foldermanagerback.model.AccessHistory;
 import com.cid.foldermanagerback.model.User;
+import com.cid.foldermanagerback.model.Folder;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
@@ -88,6 +89,10 @@ public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Lo
     @Modifying
     @Query("DELETE FROM AccessHistory ah WHERE ah.file = :file")
     void deleteByFile(@Param("file") com.cid.foldermanagerback.model.File file);
+
+    @Modifying
+    @Query("DELETE FROM AccessHistory ah WHERE ah.folder = :folder")
+    void deleteByFolder(@Param("folder") Folder folder);
 
     // Helper methods that accept User object and delegate to the native query methods
     default List<AccessHistory> findRecentAccessByUserObject(User user) {

@@ -3,8 +3,12 @@ package com.cid.foldermanagerback.service;
 import com.cid.foldermanagerback.model.Folder;
 import com.cid.foldermanagerback.model.PermissionType;
 import com.cid.foldermanagerback.model.User;
+import com.cid.foldermanagerback.model.UserPermission;
+import com.cid.foldermanagerback.model.EntityPermission;
 import com.cid.foldermanagerback.repository.FolderRepository;
+import com.cid.foldermanagerback.repository.AccessHistoryRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,10 +21,14 @@ public class FolderServiceImpl implements FolderService {
 
     private final FolderRepository folderRepository;
     private final PermissionService permissionService;
+    private final AccessHistoryRepository accessHistoryRepository;
 
-    public FolderServiceImpl(FolderRepository folderRepository, PermissionService permissionService) {
+    public FolderServiceImpl(FolderRepository folderRepository, 
+                           PermissionService permissionService,
+                           AccessHistoryRepository accessHistoryRepository) {
         this.folderRepository = folderRepository;
         this.permissionService = permissionService;
+        this.accessHistoryRepository = accessHistoryRepository;
     }
 
     @Override
@@ -145,22 +153,78 @@ public class FolderServiceImpl implements FolderService {
     }
 
     @Override
+    @Transactional
     public boolean deleteFolder(Long id, User user) {
         Optional<Folder> folderOpt = folderRepository.findById(id);
         
         if (folderOpt.isPresent()) {
             Folder folder = folderOpt.get();
+            System.out.println("Attempting to delete folder: " + folder.getName() + " (ID: " + folder.getId() + ")");
             
             // Check if user has permission to delete this folder
             if (permissionService.hasPermission(user, folder, PermissionType.DELETE)) {
-                folderRepository.delete(folder);
-                return true;
+                try {
+                    // Get all subfolders recursively
+                    List<Folder> allSubFolders = getAllSubFolders(folder);
+                    System.out.println("Found " + allSubFolders.size() + " subfolders");
+                    
+                    // Delete access history for all subfolders
+                    for (Folder subFolder : allSubFolders) {
+                        System.out.println("Deleting access history for subfolder: " + subFolder.getName());
+                        accessHistoryRepository.deleteByFolder(subFolder);
+                        System.out.println("Deleting permissions for subfolder: " + subFolder.getName());
+                        deleteAllPermissions(subFolder);
+                    }
+                    
+                    // Delete access history for the main folder
+                    System.out.println("Deleting access history for main folder");
+                    accessHistoryRepository.deleteByFolder(folder);
+                    
+                    // Delete permissions for the main folder
+                    System.out.println("Deleting permissions for main folder");
+                    deleteAllPermissions(folder);
+                    
+                    // Delete the folder (this will cascade to subfolders and files)
+                    System.out.println("Deleting folder from repository");
+                    folderRepository.delete(folder);
+                    System.out.println("Folder deleted successfully");
+                    return true;
+                } catch (Exception e) {
+                    System.err.println("Error deleting folder: " + e.getMessage());
+                    e.printStackTrace();
+                    throw new RuntimeException("Failed to delete folder: " + e.getMessage());
+                }
             } else {
                 throw new SecurityException("User does not have DELETE permission for this folder");
             }
         }
         
         return false;
+    }
+
+    private List<Folder> getAllSubFolders(Folder folder) {
+        List<Folder> allSubFolders = new ArrayList<>();
+        if (folder.getSubFolders() != null) {
+            for (Folder subFolder : folder.getSubFolders()) {
+                allSubFolders.add(subFolder);
+                allSubFolders.addAll(getAllSubFolders(subFolder));
+            }
+        }
+        return allSubFolders;
+    }
+
+    private void deleteAllPermissions(Folder folder) {
+        // Get all user permissions for this folder
+        List<UserPermission> userPermissions = permissionService.getUserPermissionsForFolder(folder);
+        for (UserPermission permission : userPermissions) {
+            permissionService.removeUserPermission(permission.getUser(), folder);
+        }
+
+        // Get all entity permissions for this folder
+        List<EntityPermission> entityPermissions = permissionService.getEntityPermissionsForFolder(folder);
+        for (EntityPermission permission : entityPermissions) {
+            permissionService.removeEntityPermission(permission.getEntity(), folder);
+        }
     }
 
     @Override
