@@ -8,7 +8,13 @@
 
   <div class="main-content">
     <div class="sidebar">
-      <h2>Root Folders</h2>
+      <div class="sidebar-header">
+        <h2>Root Folders</h2>
+        <button class="create-root-button" (click)="showCreateFolderDialog()">
+          <i class="fas fa-folder-plus"></i>
+          Create Root Folder
+        </button>
+      </div>
       <ul class="folder-list">
         <li *ngFor="let folder of rootFolders" (click)="onFolderClick(folder)">
           <i class="fas fa-folder"></i>
@@ -37,6 +43,18 @@
             <a [class.active]="last" (click)="onFolderClick(folder)">{{ folder.name }}</a>
           </span>
         </div>
+      </div>
+
+      <!-- Action Buttons - Only shown when inside a folder -->
+      <div class="action-buttons" *ngIf="currentFolder">
+        <button class="action-button" (click)="showCreateFolderDialog()">
+          <i class="fas fa-folder-plus"></i>
+          Create Subfolder
+        </button>
+        <button class="action-button" (click)="showFileUploadDialog()">
+          <i class="fas fa-file-upload"></i>
+          Import Files
+        </button>
       </div>
 
       <!-- Quick Access - Only shown when no folder is selected -->
@@ -88,6 +106,60 @@
           </div>
         </section>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Folder Modal -->
+<div class="modal" *ngIf="showCreateFolderModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>{{ currentFolder ? 'Create Subfolder' : 'Create Root Folder' }}</h3>
+      <button class="close-button" (click)="showCreateFolderModal = false">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="text" 
+             [(ngModel)]="newFolderName" 
+             placeholder="Enter folder name"
+             (keyup.enter)="createFolder(newFolderName)">
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="showCreateFolderModal = false">Cancel</button>
+      <button class="create-button" (click)="createFolder(newFolderName)">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- File Upload Modal -->
+<div class="modal" *ngIf="showFileUploadModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Import Files</h3>
+      <button class="close-button" (click)="showFileUploadModal = false">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="upload-area"
+           [class.dragging]="isDragging"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)"
+           (drop)="onDrop($event)">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <p>Drag and drop files here or</p>
+        <label class="upload-button">
+          <span>Choose Files</span>
+          <input type="file" 
+                 multiple 
+                 (change)="onFileInputChange($event)"
+                 style="display: none;">
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="showFileUploadModal = false">Close</button>
     </div>
   </div>
 </div>

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { FolderService, FolderContents } from '../../services/folder.service';
 import { FileService } from '../../services/file.service';
@@ -14,7 +15,8 @@ import { AuthService } from '../../services/auth.service';
   styleUrls: ['./dashboard.component.scss'],
   standalone: true,
   imports: [
-    CommonModule
+    CommonModule,
+    FormsModule
   ]
 })
 export class DashboardComponent implements OnInit {
@@ -29,6 +31,10 @@ export class DashboardComponent implements OnInit {
   showUserMenu = false;
   folderHistory: number[] = []; // Store folder navigation history
   currentHistoryIndex: number = -1; // Track current position in history
+  isDragging = false;
+  showCreateFolderModal = false;
+  showFileUploadModal = false;
+  newFolderName = '';
 
   constructor(
     private folderService: FolderService,
@@ -328,6 +334,86 @@ export class DashboardComponent implements OnInit {
           });
         }
       });
+    }
+  }
+
+  showCreateFolderDialog(): void {
+    this.showCreateFolderModal = true;
+  }
+
+  showFileUploadDialog(): void {
+    this.showFileUploadModal = true;
+  }
+
+  createFolder(name: string): void {
+    if (!name.trim()) return;
+
+    this.folderService.createFolder(name, this.selectedFolderId).subscribe({
+      next: () => {
+        this.showCreateFolderModal = false;
+        this.newFolderName = '';
+        this.loadFolderContents(this.selectedFolderId);
+      },
+      error: (error) => {
+        console.error('Error creating folder:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
+    });
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragging = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragging = false;
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragging = false;
+
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      this.uploadFiles(Array.from(files));
+    }
+  }
+
+  uploadFiles(files: File[]): void {
+    const uploadPromises = files.map(file => {
+      return new Promise<void>((resolve, reject) => {
+        this.fileService.uploadFile(file, this.selectedFolderId).subscribe({
+          next: () => resolve(),
+          error: (error) => {
+            console.error('Error uploading file:', error);
+            reject(error);
+          }
+        });
+      });
+    });
+
+    Promise.all(uploadPromises)
+      .then(() => {
+        this.loadFolderContents(this.selectedFolderId);
+      })
+      .catch((error) => {
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      });
+  }
+
+  onFileInputChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.uploadFiles(Array.from(input.files));
     }
   }
 }
