@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -126,14 +127,41 @@ public class FileController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFile(@PathVariable Long id) {
+        System.out.println("Received delete request for file ID: " + id);
         User currentUser = getCurrentUser();
         
-        boolean deleted = fileService.deleteFile(id, currentUser);
-        
-        if (deleted) {
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.notFound().build();
+        try {
+            boolean deleted = fileService.deleteFile(id, currentUser);
+            
+            if (deleted) {
+                System.out.println("File deleted successfully");
+                return ResponseEntity.noContent().build();
+            } else {
+                System.out.println("File not found or could not be deleted");
+                return ResponseEntity.notFound().build();
+            }
+        } catch (SecurityException e) {
+            System.err.println("Security exception: " + e.getMessage());
+            return ResponseEntity.status(403).body(e.getMessage());
+        } catch (Exception e) {
+            System.err.println("Error deleting file: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("Error deleting file: " + e.getMessage());
         }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<FileDTO> updateFile(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        User currentUser = getCurrentUser();
+        String newName = body.get("name");
+        
+        if (newName == null || newName.trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        
+        File updatedFile = fileService.updateFile(id, newName.trim(), currentUser);
+        FileDTO fileDTO = fileMapper.toDTO(updatedFile);
+        
+        return ResponseEntity.ok(fileDTO);
     }
 }

@@ -54,4 +54,14 @@ public interface FileService {
      * @return true if deleted successfully
      */
     boolean deleteFile(Long id, User user);
+
+    /**
+     * Update a file's metadata
+     * 
+     * @param id The file ID
+     * @param name The new file name
+     * @param user The user performing the operation
+     * @return The updated file
+     */
+    File updateFile(Long id, String name, User user);
 }

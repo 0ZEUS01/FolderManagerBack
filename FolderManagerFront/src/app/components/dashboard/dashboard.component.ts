@@ -41,6 +41,9 @@ export class DashboardComponent implements OnInit {
   editingFolder: FolderDTO | null = null;
   editingFolderName = '';
   loading = false;
+  showEditFileModal = false;
+  editingFile: FileDTO | null = null;
+  editingFileName = '';
 
   constructor(
     private folderService: FolderService,
@@ -585,6 +588,39 @@ export class DashboardComponent implements OnInit {
       default:
         return 'fa-file';
     }
+  }
+
+  showEditFileDialog(file: FileDTO, event: Event): void {
+    event.stopPropagation();
+    this.editingFile = file;
+    this.editingFileName = file.name;
+    this.showEditFileModal = true;
+    this.activeFileMenu = null;
+  }
+
+  updateFile(): void {
+    if (!this.editingFile || !this.editingFileName.trim()) return;
+
+    this.fileService.updateFile(this.editingFile.id, this.editingFileName.trim()).subscribe({
+      next: () => {
+        this.showEditFileModal = false;
+        this.editingFile = null;
+        this.editingFileName = '';
+        
+        // Refresh the current view
+        if (this.currentFolder) {
+          this.loadFolderContents(this.currentFolder.id);
+        } else {
+          this.loadInitialContents();
+        }
+      },
+      error: (error) => {
+        console.error('Error updating file:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
+      }
+    });
   }
 }
 

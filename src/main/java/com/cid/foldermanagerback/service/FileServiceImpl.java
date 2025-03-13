@@ -6,10 +6,12 @@ import com.cid.foldermanagerback.model.PermissionType;
 import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.repository.FileRepository;
 import com.cid.foldermanagerback.repository.FolderRepository;
+import com.cid.foldermanagerback.repository.AccessHistoryRepository;
 import com.cid.foldermanagerback.exception.SecurityException;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -26,15 +28,18 @@ public class FileServiceImpl implements FileService {
     private final FolderRepository folderRepository;
     private final FileStorageService fileStorageService;
     private final PermissionService permissionService;
+    private final AccessHistoryRepository accessHistoryRepository;
 
     public FileServiceImpl(FileRepository fileRepository, 
                            FolderRepository folderRepository,
                            FileStorageService fileStorageService,
-                           PermissionService permissionService) {
+                           PermissionService permissionService,
+                           AccessHistoryRepository accessHistoryRepository) {
         this.fileRepository = fileRepository;
         this.folderRepository = folderRepository;
         this.fileStorageService = fileStorageService;
         this.permissionService = permissionService;
+        this.accessHistoryRepository = accessHistoryRepository;
     }
 
     @Override
@@ -134,30 +139,75 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    @Transactional
     public boolean deleteFile(Long id, User user) {
+        System.out.println("Attempting to delete file with ID: " + id);
+        
         Optional<File> fileOpt = fileRepository.findById(id);
         
         if (fileOpt.isEmpty()) {
+            System.out.println("File not found with ID: " + id);
             return false;
+        }
+        
+        File file = fileOpt.get();
+        System.out.println("Found file: " + file.getName() + " with path: " + file.getPath());
+        
+        Folder parentFolder = file.getParentFolder();
+        
+        // Check if user has delete permission in the parent folder
+        if (!permissionService.hasPermission(user, parentFolder, PermissionType.DELETE)) {
+            System.out.println("User does not have delete permission");
+            throw new SecurityException("You don't have permission to delete this file");
+        }
+        
+        try {
+            // Delete access history records first
+            System.out.println("Deleting access history records");
+            accessHistoryRepository.deleteByFile(file);
+            
+            // Try to delete the physical file if it exists
+            System.out.println("Attempting to delete physical file at: " + file.getPath());
+            boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
+            
+            if (!physicalFileDeleted) {
+                System.out.println("Physical file not found or could not be deleted, proceeding with database cleanup");
+            } else {
+                System.out.println("Physical file deleted successfully");
+            }
+            
+            // Delete the database record regardless of physical file status
+            fileRepository.delete(file);
+            System.out.println("Database record deleted successfully");
+            return true;
+            
+        } catch (Exception e) {
+            System.err.println("Error during file deletion: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    @Override
+    @Transactional
+    public File updateFile(Long id, String name, User user) {
+        Optional<File> fileOpt = fileRepository.findById(id);
+        
+        if (fileOpt.isEmpty()) {
+            throw new IllegalArgumentException("File not found");
         }
         
         File file = fileOpt.get();
         Folder parentFolder = file.getParentFolder();
         
-        // Check if user has delete permission in the parent folder
-        if (!permissionService.hasPermission(user, parentFolder, PermissionType.DELETE)) {
-            throw new SecurityException("You don't have permission to delete this file");
+        // Check if user has update permission in the parent folder
+        if (!permissionService.hasPermission(user, parentFolder, PermissionType.UPDATE)) {
+            throw new SecurityException("You don't have permission to update this file");
         }
         
-        // Delete the physical file first
-        boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
+        // Update the file name
+        file.setName(name);
         
-        if (physicalFileDeleted) {
-            // Then delete the database record
-            fileRepository.delete(file);
-            return true;
-        }
-        
-        return false;
+        return fileRepository.save(file);
     }
 }

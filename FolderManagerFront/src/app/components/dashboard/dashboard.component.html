@@ -135,6 +135,9 @@
                 <button (click)="downloadFile(file, $event)">
                   <i class="fas fa-download"></i> Download
                 </button>
+                <button (click)="showEditFileDialog(file, $event)">
+                  <i class="fas fa-edit"></i> Rename
+                </button>
                 <button (click)="deleteFile(file, $event)">
                   <i class="fas fa-trash"></i> Delete
                 </button>
@@ -209,6 +212,18 @@
     <div class="modal-actions">
       <button (click)="showEditFolderModal = false">Cancel</button>
       <button (click)="updateFolder()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit File Modal -->
+<div class="modal" *ngIf="showEditFileModal">
+  <div class="modal-content">
+    <h2>Rename File</h2>
+    <input type="text" [(ngModel)]="editingFileName" placeholder="Enter file name">
+    <div class="modal-actions">
+      <button (click)="showEditFileModal = false">Cancel</button>
+      <button (click)="updateFile()">Save</button>
     </div>
   </div>
 </div>

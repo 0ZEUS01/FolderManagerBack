@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.io.File;
 
 @Repository
 public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Long> {
@@ -83,6 +84,10 @@ public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Lo
                   "AND user_id = :userId " +
                   "AND id != :latestId")
     void deleteOldFileAccess(@Param("userId") Long userId, @Param("fileId") Long fileId, @Param("latestId") Long latestId);
+
+    @Modifying
+    @Query("DELETE FROM AccessHistory ah WHERE ah.file = :file")
+    void deleteByFile(@Param("file") com.cid.foldermanagerback.model.File file);
 
     // Helper methods that accept User object and delegate to the native query methods
     default List<AccessHistory> findRecentAccessByUserObject(User user) {
