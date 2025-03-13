@@ -26,7 +26,11 @@
           </button>
           <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
             <button (click)="showEditFolderDialog(folder, $event)">
+<<<<<<< HEAD
               <i class="fas fa-edit"></i> Rename
+=======
+              <i class="fas fa-edit"></i> Edit
+>>>>>>> 0bb013d8f8d268bd97a5716bba92bbc18a38f507
             </button>
             <button (click)="deleteFolder(folder, $event)">
               <i class="fas fa-trash"></i> Delete
@@ -221,7 +225,11 @@
 <div class="modal" *ngIf="showEditFolderModal">
   <div class="modal-content">
     <div class="modal-header">
+<<<<<<< HEAD
       <h3>Rename Folder</h3>
+=======
+      <h3>Edit Folder</h3>
+>>>>>>> 0bb013d8f8d268bd97a5716bba92bbc18a38f507
       <button class="close-button" (click)="showEditFolderModal = false">
         <i class="fas fa-times"></i>
       </button>
