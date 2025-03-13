@@ -23,8 +23,11 @@ public class FileStorageServiceImpl implements FileStorageService {
         // Clean file name
         String fileName = StringUtils.cleanPath(file.getOriginalFilename());
         try {
-            // Build the folder path: uploadDir/folderId
-            Path folderPath = Paths.get(uploadDir, String.valueOf(folderId)).toAbsolutePath().normalize();
+            // Build the folder path: uploadDir/folderId or uploadDir/root for root files
+            Path folderPath = folderId != null ? 
+                Paths.get(uploadDir, String.valueOf(folderId)).toAbsolutePath().normalize() :
+                Paths.get(uploadDir, "root").toAbsolutePath().normalize();
+            
             Files.createDirectories(folderPath);
 
             // Resolve the file path and copy file

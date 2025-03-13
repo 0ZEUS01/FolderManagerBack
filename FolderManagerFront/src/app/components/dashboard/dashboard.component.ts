@@ -431,7 +431,17 @@ export class DashboardComponent implements OnInit {
           next: () => resolve(),
           error: (error) => {
             console.error('Error uploading file:', error);
-            reject(error);
+            let errorMessage = 'Failed to upload file';
+            
+            if (error.status === 413 || 
+                (error.error && error.error.message && 
+                 error.error.message.includes('Maximum upload size exceeded'))) {
+              errorMessage = 'File is too large. Maximum size is 100MB.';
+            } else if (error.status === 500) {
+              errorMessage = 'Server error occurred while uploading file.';
+            }
+            
+            reject(errorMessage);
           }
         });
       });
@@ -440,11 +450,22 @@ export class DashboardComponent implements OnInit {
     Promise.all(uploadPromises)
       .then(() => {
         this.showFileUploadModal = false; // Close modal after successful upload
-        this.loadFolderContents(this.currentFolder!.id); // Reload current folder contents
+        // Refresh both root folders and current folder contents
+        if (this.currentFolder) {
+          this.loadFolderContents(this.currentFolder.id);
+        } else {
+          this.loadInitialContents();
+        }
+        this.loadRootFolders(); // Refresh sidebar
+        this.loadRecentAccess(); // Refresh recent items
       })
       .catch((error) => {
         if (error.status === 401) {
           this.authService.logout();
+        } else {
+          // Show error message to user
+          console.error('Upload failed:', error);
+          alert(error);
         }
       });
   }

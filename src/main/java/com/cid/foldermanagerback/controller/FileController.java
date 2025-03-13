@@ -10,6 +10,7 @@ import com.cid.foldermanagerback.service.FileService;
 import com.cid.foldermanagerback.exception.SecurityException;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -56,13 +57,21 @@ public class FileController {
             folder.setId(folderId);
         }
         
-        // Upload the file
-        File savedFile = fileService.uploadFile(file, folder, currentUser);
-        
-        // Convert to DTO and return
-        FileDTO fileDTO = fileMapper.toDTO(savedFile);
-        
-        return ResponseEntity.ok(fileDTO);
+        try {
+            // Upload the file
+            File savedFile = fileService.uploadFile(file, folder, currentUser);
+            
+            // Convert to DTO and return
+            FileDTO fileDTO = fileMapper.toDTO(savedFile);
+            
+            return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(fileDTO);
+        } catch (Exception e) {
+            e.printStackTrace(); // Log the error
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(null);
+        }
     }
 
     @GetMapping("/{id}")

@@ -39,27 +39,31 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public File uploadFile(MultipartFile multipartFile, Folder folder, User user) {
-        // Check if folder exists
-        Optional<Folder> folderOpt = folderRepository.findById(folder.getId());
+        Folder parentFolder = null;
         
-        if (folderOpt.isEmpty()) {
-            throw new IllegalArgumentException("Folder not found");
-        }
-        
-        Folder parentFolder = folderOpt.get();
-        
-        // Check if user has permission to create file in this folder
-        if (!permissionService.hasPermission(user, parentFolder, PermissionType.CREATE)) {
-            throw new SecurityException("You don't have permission to upload files to this folder");
+        // If folder is specified, verify it exists and check permissions
+        if (folder != null) {
+            Optional<Folder> folderOpt = folderRepository.findById(folder.getId());
+            
+            if (folderOpt.isEmpty()) {
+                throw new IllegalArgumentException("Folder not found");
+            }
+            
+            parentFolder = folderOpt.get();
+            
+            // Check if user has permission to create file in this folder
+            if (!permissionService.hasPermission(user, parentFolder, PermissionType.CREATE)) {
+                throw new SecurityException("You don't have permission to upload files to this folder");
+            }
         }
         
         // Store the physical file
-        String filePath = fileStorageService.storeFile(multipartFile, parentFolder.getId());
+        String filePath = fileStorageService.storeFile(multipartFile, folder != null ? folder.getId() : null);
         
         // Create the file database record
         File file = new File();
         file.setName(multipartFile.getOriginalFilename());
-        file.setParentFolder(parentFolder);
+        file.setParentFolder(parentFolder); // Will be null for root files
         file.setPath(filePath);
         
         // Try to determine content type
@@ -69,7 +73,13 @@ public class FileServiceImpl implements FileService {
             file.setContentType("application/octet-stream"); // Default content type
         }
         
-        return fileRepository.save(file);
+        // Save the file first
+        File savedFile = fileRepository.save(file);
+        
+        // Grant full permissions to the user who uploaded the file
+        permissionService.setUserPermission(user, savedFile.getParentFolder(), true, true, true, true);
+        
+        return savedFile;
     }
 
     @Override

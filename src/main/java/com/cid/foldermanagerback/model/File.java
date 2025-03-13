@@ -20,6 +20,6 @@ public class File {
     private String contentType;
 
     @ManyToOne
-    @JoinColumn(name = "parent_folder_id", nullable = false)
+    @JoinColumn(name = "parent_folder_id", nullable = true)
     private Folder parentFolder;
 }
