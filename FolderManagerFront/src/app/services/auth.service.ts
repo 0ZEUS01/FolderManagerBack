@@ -176,6 +176,16 @@ export class AuthService {
     return this.http.put<void>(`${this.apiUrl}/auth/change-password`, {
       currentPassword,
       newPassword
-    });
+    }).pipe(
+      tap(() => {
+        // Update the authentication token with the new password
+        const currentToken = this.getToken();
+        if (currentToken) {
+          const [username] = atob(currentToken).split(':');
+          const newToken = btoa(`${username}:${newPassword}`);
+          localStorage.setItem(this.TOKEN_KEY, newToken);
+        }
+      })
+    );
   }
 }
