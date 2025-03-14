@@ -157,8 +157,17 @@ export class AuthService {
     return this.http.put<User>(`${this.apiUrl}/auth/profile`, { username, email })
       .pipe(
         tap(user => {
+          // Update the stored user information
           localStorage.setItem('currentUser', JSON.stringify(user));
           this.currentUserSubject.next(user);
+
+          // Update the authentication token with the new username
+          const currentToken = this.getToken();
+          if (currentToken) {
+            const [, password] = atob(currentToken).split(':');
+            const newToken = btoa(`${username}:${password}`);
+            localStorage.setItem(this.TOKEN_KEY, newToken);
+          }
         })
       );
   }

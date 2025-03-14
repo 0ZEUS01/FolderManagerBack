@@ -10,16 +10,26 @@
 .login-card {
   background: white;
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 400px;
 
+  .logo-container {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    
+    .logo {
+      width: 180px;
+      height: auto;
+      margin-bottom: 1rem;
+    }
+  }
+
   h2 {
     text-align: center;
+    margin-bottom: 1.5rem;
     color: #333;
-    margin-bottom: 2rem;
-    font-size: 1.8rem;
   }
 }
 
