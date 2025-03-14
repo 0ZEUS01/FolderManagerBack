@@ -613,26 +613,29 @@ export class DashboardComponent implements OnInit {
   showEditFileDialog(file: FileDTO, event: Event): void {
     event.stopPropagation();
     this.editingFile = file;
-    this.editingFileName = file.name;
+    // Get the name without extension
+    const nameWithoutExtension = file.name.slice(0, file.name.lastIndexOf('.'));
+    this.editingFileName = nameWithoutExtension;
     this.showEditFileModal = true;
-    this.activeFileMenu = null;
   }
 
   updateFile(): void {
-    if (!this.editingFile || !this.editingFileName.trim()) return;
+    if (!this.editingFile || !this.editingFileName.trim()) {
+      return;
+    }
 
-    this.fileService.updateFile(this.editingFile.id, this.editingFileName.trim()).subscribe({
+    // Get the original file extension
+    const originalExtension = this.editingFile.name.split('.').pop()?.toLowerCase();
+    
+    // Combine the new name with the original extension
+    const newFileName = `${this.editingFileName.trim()}.${originalExtension}`;
+
+    this.fileService.updateFile(this.editingFile.id, newFileName).subscribe({
       next: () => {
         this.showEditFileModal = false;
         this.editingFile = null;
         this.editingFileName = '';
-        
-        // Refresh the current view
-        if (this.currentFolder) {
-          this.loadFolderContents(this.currentFolder.id);
-        } else {
-          this.loadInitialContents();
-        }
+        this.loadFolderContents(this.selectedFolderId, false);
       },
       error: (error) => {
         console.error('Error updating file:', error);
