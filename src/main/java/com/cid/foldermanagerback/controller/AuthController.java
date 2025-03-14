@@ -116,4 +116,60 @@ public class AuthController {
         
         return ResponseEntity.status(401).body(Map.of("error", "User not found"));
     }
+
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(Authentication authentication, @RequestBody Map<String, String> profileRequest) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        }
+
+        String username = authentication.getName();
+        String newUsername = profileRequest.get("username");
+        String newEmail = profileRequest.get("email");
+
+        if (newUsername == null || newUsername.trim().isEmpty() || 
+            newEmail == null || newEmail.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username and email are required"));
+        }
+
+        try {
+            User updatedUser = userService.updateProfile(username, newUsername.trim(), newEmail.trim());
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", updatedUser.getId());
+            response.put("username", updatedUser.getUsername());
+            response.put("email", updatedUser.getEmail());
+            response.put("entityId", updatedUser.getEntity().getId());
+            
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to update profile"));
+        }
+    }
+
+    @PutMapping("/change-password")
+    public ResponseEntity<?> changePassword(Authentication authentication, @RequestBody Map<String, String> passwordRequest) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        }
+
+        String username = authentication.getName();
+        String currentPassword = passwordRequest.get("currentPassword");
+        String newPassword = passwordRequest.get("newPassword");
+
+        if (currentPassword == null || currentPassword.trim().isEmpty() || 
+            newPassword == null || newPassword.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Current password and new password are required"));
+        }
+
+        try {
+            userService.changePassword(username, currentPassword, newPassword);
+            return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to change password"));
+        }
+    }
 }

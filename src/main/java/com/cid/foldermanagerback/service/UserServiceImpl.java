@@ -88,4 +88,55 @@ public class UserServiceImpl implements UserService {
         }
         return false;
     }
+
+    @Override
+    public User updateProfile(String currentUsername, String newUsername, String newEmail) {
+        // Get the current user
+        Optional<User> currentUserOpt = userRepository.findByUsername(currentUsername);
+        if (currentUserOpt.isEmpty()) {
+            throw new IllegalArgumentException("User not found");
+        }
+        User currentUser = currentUserOpt.get();
+
+        // Check if new username is already taken by another user
+        if (!currentUsername.equals(newUsername)) {
+            Optional<User> existingUser = userRepository.findByUsername(newUsername);
+            if (existingUser.isPresent()) {
+                throw new IllegalArgumentException("Username already exists");
+            }
+        }
+
+        // Check if new email is already taken by another user
+        if (!currentUser.getEmail().equals(newEmail)) {
+            Optional<User> existingUser = userRepository.findByEmail(newEmail);
+            if (existingUser.isPresent()) {
+                throw new IllegalArgumentException("Email already exists");
+            }
+        }
+
+        // Update the user's profile
+        currentUser.setUsername(newUsername);
+        currentUser.setEmail(newEmail);
+
+        return userRepository.save(currentUser);
+    }
+
+    @Override
+    public void changePassword(String username, String currentPassword, String newPassword) {
+        // Get the user
+        Optional<User> userOpt = userRepository.findByUsername(username);
+        if (userOpt.isEmpty()) {
+            throw new IllegalArgumentException("User not found");
+        }
+        User user = userOpt.get();
+
+        // Verify current password
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+
+        // Update password
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
 }

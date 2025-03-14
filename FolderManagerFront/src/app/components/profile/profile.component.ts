@@ -77,6 +77,13 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(this.editForm.email)) {
+      this.errorMessage = 'Please enter a valid email address';
+      return;
+    }
+
     this.authService.updateProfile(this.editForm.username, this.editForm.email)
       .subscribe({
         next: () => {
@@ -86,7 +93,18 @@ export class ProfileComponent implements OnInit {
           this.loadUsername();
         },
         error: (error) => {
-          this.errorMessage = error.error.message || 'Failed to update profile';
+          if (error.status === 400) {
+            const errorMessage = error.error.error;
+            if (errorMessage === 'Username already exists') {
+              this.errorMessage = 'This username is already taken. Please choose another one.';
+            } else if (errorMessage === 'Email already exists') {
+              this.errorMessage = 'This email is already registered. Please use a different email address.';
+            } else {
+              this.errorMessage = errorMessage || 'Failed to update profile';
+            }
+          } else {
+            this.errorMessage = 'An unexpected error occurred';
+          }
         }
       });
   }
