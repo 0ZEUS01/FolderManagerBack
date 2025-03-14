@@ -8,6 +8,7 @@ import { AccessHistoryService, RecentAccessDTO } from '../../services/access-his
 import { FolderDTO } from '../../models/folder.dto';
 import { FileDTO } from '../../models/file.dto';
 import { AuthService } from '../../services/auth.service';
+import { ClickOutsideDirective } from '../../directives/click-outside.directive';
 
 @Component({
   selector: 'app-dashboard',
@@ -16,7 +17,8 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    ClickOutsideDirective
   ]
 })
 export class DashboardComponent implements OnInit {
@@ -114,9 +116,10 @@ export class DashboardComponent implements OnInit {
     }
     
     this.selectedFolderId = folderId;
-    this.currentFolder = null;
+    this.loading = true;
     
     if (folderId === null) {
+      this.currentFolder = null;
       this.loadInitialContents();
       return;
     }
@@ -129,6 +132,7 @@ export class DashboardComponent implements OnInit {
         };
         this.currentFolder = contents.currentFolder;
         this.loadBreadcrumb(folderId);
+        this.loading = false;
       },
       error: (error: any) => {
         console.error('Error loading folder contents:', error);
@@ -136,6 +140,7 @@ export class DashboardComponent implements OnInit {
           this.authService.logout();
         }
         this.currentFolderContents = { folders: [], files: [] };
+        this.loading = false;
       }
     });
   }
@@ -621,6 +626,11 @@ export class DashboardComponent implements OnInit {
         }
       }
     });
+  }
+
+  closeMenus(): void {
+    this.activeFileMenu = null;
+    this.activeFolderMenu = null;
   }
 }
 

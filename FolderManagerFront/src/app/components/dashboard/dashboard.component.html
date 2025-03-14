@@ -24,13 +24,9 @@
           <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
             <i class="fas fa-ellipsis-v"></i>
           </button>
-          <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
+          <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
             <button (click)="showEditFolderDialog(folder, $event)">
-<<<<<<< HEAD
               <i class="fas fa-edit"></i> Rename
-=======
-              <i class="fas fa-edit"></i> Edit
->>>>>>> 0bb013d8f8d268bd97a5716bba92bbc18a38f507
             </button>
             <button (click)="deleteFolder(folder, $event)">
               <i class="fas fa-trash"></i> Delete
@@ -74,8 +70,8 @@
         </button>
       </div>
 
-      <!-- Quick Access - Only shown when no folder is selected -->
-      <div class="quick-access" *ngIf="!currentFolder">
+      <!-- Quick Access - Only shown when no folder is selected and not loading -->
+      <div class="quick-access" *ngIf="!currentFolder && !loading">
         <section class="recent-folders" *ngIf="recentFolders.length > 0">
           <h2>Recent Folders</h2>
           <div class="grid-container">
@@ -87,7 +83,7 @@
               <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
                 <i class="fas fa-ellipsis-v"></i>
               </button>
-              <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
+              <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
                 <button (click)="showEditFolderDialog(folder, $event)">
                   <i class="fas fa-edit"></i> Rename
                 </button>
@@ -125,7 +121,7 @@
               <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
                 <i class="fas fa-ellipsis-v"></i>
               </button>
-              <div class="action-menu" *ngIf="activeFolderMenu === folder.id">
+              <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
                 <button (click)="showEditFolderDialog(folder, $event)">
                   <i class="fas fa-edit"></i> Rename
                 </button>
@@ -148,7 +144,7 @@
               <button class="menu-button" (click)="toggleFileMenu(file, $event)">
                 <i class="fas fa-ellipsis-v"></i>
               </button>
-              <div class="action-menu" *ngIf="activeFileMenu === file.id">
+              <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
                 <button (click)="downloadFile(file, $event)">
                   <i class="fas fa-download"></i> Download
                 </button>
@@ -225,11 +221,7 @@
 <div class="modal" *ngIf="showEditFolderModal">
   <div class="modal-content">
     <div class="modal-header">
-<<<<<<< HEAD
-      <h3>Rename Folder</h3>
-=======
       <h3>Edit Folder</h3>
->>>>>>> 0bb013d8f8d268bd97a5716bba92bbc18a38f507
       <button class="close-button" (click)="showEditFolderModal = false">
         <i class="fas fa-times"></i>
       </button>

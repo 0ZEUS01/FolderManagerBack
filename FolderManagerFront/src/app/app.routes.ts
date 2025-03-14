@@ -18,10 +18,34 @@ const authGuard = () => {
   return router.parseUrl('/login');
 };
 
+// Public guard function (for login/register pages)
+const publicGuard = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (authService.isAuthenticated()) {
+    return router.parseUrl('/dashboard');
+  }
+
+  return true;
+};
+
 export const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-  { path: 'login', component: LoginComponent },
-  { path: 'register', component: RegisterComponent },
+  { 
+    path: '', 
+    redirectTo: '/login', 
+    pathMatch: 'full' 
+  },
+  { 
+    path: 'login', 
+    component: LoginComponent,
+    canActivate: [() => publicGuard()]
+  },
+  { 
+    path: 'register', 
+    component: RegisterComponent,
+    canActivate: [() => publicGuard()]
+  },
   {
     path: 'dashboard',
     component: DashboardComponent,
@@ -32,5 +56,8 @@ export const routes: Routes = [
     component: DashboardComponent,
     canActivate: [() => authGuard()]
   },
-  { path: '**', redirectTo: '/dashboard' }
+  { 
+    path: '**', 
+    redirectTo: '/login' 
+  }
 ];
