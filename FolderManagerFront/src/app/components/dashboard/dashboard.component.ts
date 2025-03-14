@@ -31,6 +31,7 @@ export class DashboardComponent implements OnInit {
   selectedFolderId: number | null = null;
   breadcrumb: FolderDTO[] = [];
   showUserMenu = false;
+  username: string = '';
   folderHistory: number[] = []; // Store folder navigation history
   currentHistoryIndex: number = -1; // Track current position in history
   isDragging = false;
@@ -57,6 +58,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadInitialContents();
+    this.loadUsername();
   }
 
   loadInitialContents(): void {
@@ -102,6 +104,15 @@ export class DashboardComponent implements OnInit {
           this.recentFiles = [];
         }
       });
+  }
+
+  loadUsername(): void {
+    const user = this.authService.getCurrentUser();
+    if (user) {
+      this.username = user.username;
+    } else {
+      this.username = 'User';
+    }
   }
 
   loadFolderContents(folderId: number | null, addToHistory: boolean = true): void {
@@ -259,6 +270,10 @@ export class DashboardComponent implements OnInit {
     } else {
       this.loadInitialContents();
     }
+  }
+
+  closeUserMenu(): void {
+    this.showUserMenu = false;
   }
 
   toggleUserMenu(): void {
