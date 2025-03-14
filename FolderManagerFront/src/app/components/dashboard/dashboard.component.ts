@@ -51,7 +51,7 @@ export class DashboardComponent implements OnInit {
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
-    private router: Router,
+    public router: Router,
     private authService: AuthService,
     private accessHistoryService: AccessHistoryService
   ) {}
@@ -282,7 +282,7 @@ export class DashboardComponent implements OnInit {
 
   navigateToProfile(): void {
     this.showUserMenu = false;
-    // Implement profile navigation
+    this.router.navigate(['/profile']);
   }
 
   logout(): void {

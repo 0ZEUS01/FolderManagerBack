@@ -1,0 +1,102 @@
+<div class="dashboard-container">
+  <div class="header">
+    <div class="logo-container">
+      <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
+    </div>
+    <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
+      <button class="user-menu-button" (click)="toggleUserMenu()">
+        <i class="fas fa-user-circle"></i>
+        <span class="user-name">{{ username }}</span>
+      </button>
+      <div class="user-dropdown" *ngIf="showUserMenu">
+        <button (click)="router.navigate(['/dashboard'])">
+          <i class="fas fa-home"></i> Home
+        </button>
+        <button (click)="logout()">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="content-area">
+      <div class="profile-content">
+        <!-- User Information Section -->
+        <div class="profile-section">
+          <div class="section-header">
+            <h2>User Information</h2>
+            <button *ngIf="!isEditing" class="edit-button" (click)="startEditing()">
+              <i class="fas fa-edit"></i> Edit Profile
+            </button>
+          </div>
+
+          <div class="user-info" *ngIf="!isEditing">
+            <div class="info-group">
+              <label>Username</label>
+              <p>{{ user?.username }}</p>
+            </div>
+            <div class="info-group">
+              <label>Email</label>
+              <p>{{ user?.email }}</p>
+            </div>
+          </div>
+
+          <div class="edit-form" *ngIf="isEditing">
+            <div class="form-group">
+              <label for="username">Username</label>
+              <input type="text" id="username" [(ngModel)]="editForm.username" placeholder="Enter username">
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" [(ngModel)]="editForm.email" placeholder="Enter email">
+            </div>
+            <div class="form-actions">
+              <button class="cancel-button" (click)="cancelEditing()">Cancel</button>
+              <button class="save-button" (click)="saveProfile()">Save Changes</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Change Password Section -->
+        <div class="profile-section">
+          <div class="section-header">
+            <h2>Change Password</h2>
+            <button *ngIf="!isChangingPassword" class="edit-button" (click)="startPasswordChange()">
+              <i class="fas fa-key"></i> Change Password
+            </button>
+          </div>
+
+          <div class="password-form" *ngIf="isChangingPassword">
+            <div class="form-group">
+              <label for="currentPassword">Current Password</label>
+              <input type="password" id="currentPassword" [(ngModel)]="passwordForm.currentPassword" placeholder="Enter current password">
+            </div>
+            <div class="form-group">
+              <label for="newPassword">New Password</label>
+              <input type="password" id="newPassword" [(ngModel)]="passwordForm.newPassword" placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+              <label for="confirmPassword">Confirm New Password</label>
+              <input type="password" id="confirmPassword" [(ngModel)]="passwordForm.confirmPassword" placeholder="Confirm new password">
+            </div>
+            <div class="form-actions">
+              <button class="cancel-button" (click)="cancelPasswordChange()">Cancel</button>
+              <button class="save-button" (click)="changePassword()">Change Password</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="messages" *ngIf="errorMessage || successMessage">
+          <div class="error-message" *ngIf="errorMessage">
+            {{ errorMessage }}
+          </div>
+          <div class="success-message" *ngIf="successMessage">
+            {{ successMessage }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> 

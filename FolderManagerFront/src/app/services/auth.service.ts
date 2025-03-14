@@ -152,4 +152,21 @@ export class AuthService {
   getCurrentUser(): User | null {
     return this.currentUserSubject.value;
   }
+
+  updateProfile(username: string, email: string): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/auth/profile`, { username, email })
+      .pipe(
+        tap(user => {
+          localStorage.setItem('currentUser', JSON.stringify(user));
+          this.currentUserSubject.next(user);
+        })
+      );
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/auth/change-password`, {
+      currentPassword,
+      newPassword
+    });
+  }
 }

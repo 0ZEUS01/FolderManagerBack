@@ -1,7 +1,7 @@
 <div class="dashboard-container">
   <div class="header">
     <div class="logo-container">
-      <img src="assets/images/logo.png" alt="Company Logo" class="logo">
+      <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
     </div>
     <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
       <button class="user-menu-button" (click)="toggleUserMenu()">
@@ -9,7 +9,7 @@
         <span class="user-name">{{ username }}</span>
       </button>
       <div class="user-dropdown" *ngIf="showUserMenu">
-        <button (click)="navigateToProfile()">
+        <button (click)="router.navigate(['/profile'])">
           <i class="fas fa-user"></i> Profile
         </button>
         <button (click)="logout()">
