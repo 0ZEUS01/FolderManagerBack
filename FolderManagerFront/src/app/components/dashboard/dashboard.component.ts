@@ -103,8 +103,8 @@ export class DashboardComponent implements OnInit {
           this.recentAccess = [];
           this.recentFolders = [];
           this.recentFiles = [];
-        }
-      });
+      }
+    });
   }
 
   loadUsername(): void {
@@ -200,22 +200,22 @@ export class DashboardComponent implements OnInit {
     this.activeFileMenu = null;
     this.accessHistoryService.recordFileAccess(file.id, 'FILE_DOWNLOAD').subscribe({
       next: () => {
-        this.fileService.downloadFile(file.id).subscribe({
+    this.fileService.downloadFile(file.id).subscribe({
           next: (response: any) => {
             const blob = new Blob([response], { type: 'application/octet-stream' });
-            const url = window.URL.createObjectURL(blob);
+        const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
             link.download = file.name;
             link.click();
-            window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(url);
             this.loadRecentAccess();
-          },
-          error: (error) => {
-            console.error('Error downloading file:', error);
-            if (error.status === 401) {
-              this.authService.logout();
-            }
+      },
+      error: (error) => {
+        console.error('Error downloading file:', error);
+        if (error.status === 401) {
+          this.authService.logout();
+        }
           }
         });
       },
