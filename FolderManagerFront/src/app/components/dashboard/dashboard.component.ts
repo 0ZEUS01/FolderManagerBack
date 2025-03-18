@@ -47,6 +47,7 @@ export class DashboardComponent implements OnInit {
   showEditFileModal = false;
   editingFile: FileDTO | null = null;
   editingFileName = '';
+  viewMode: 'grid' | 'list' = 'grid';
 
   constructor(
     private folderService: FolderService,
@@ -649,6 +650,10 @@ export class DashboardComponent implements OnInit {
   closeMenus(): void {
     this.activeFileMenu = null;
     this.activeFolderMenu = null;
+  }
+
+  toggleViewMode(): void {
+    this.viewMode = this.viewMode === 'grid' ? 'list' : 'grid';
   }
 }
 

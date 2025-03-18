@@ -69,6 +69,14 @@
             <a [class.active]="last" (click)="onFolderClick(folder)">{{ folder.name }}</a>
           </span>
         </div>
+        <div class="view-toggle">
+          <button class="nav-button" [class.active]="viewMode === 'grid'" (click)="toggleViewMode()">
+            <i class="fas fa-th"></i>
+          </button>
+          <button class="nav-button" [class.active]="viewMode === 'list'" (click)="toggleViewMode()">
+            <i class="fas fa-list"></i>
+          </button>
+        </div>
       </div>
 
       <!-- Action Buttons - Only shown when inside a folder -->
@@ -87,8 +95,8 @@
       <div class="quick-access" *ngIf="!currentFolder && !loading">
         <section class="recent-folders" *ngIf="recentFolders.length > 0">
           <h2>Recent Folders</h2>
-          <div class="grid-container">
-            <div class="grid-item" *ngFor="let folder of recentFolders">
+          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
+            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let folder of recentFolders">
               <div class="item-content" (click)="openFolder(folder)">
                 <i class="fas fa-folder"></i>
                 <span>{{ folder.name }}</span>
@@ -110,8 +118,8 @@
 
         <section class="recent-files" *ngIf="recentFiles.length > 0">
           <h2>Recent Files</h2>
-          <div class="grid-container">
-            <div class="grid-item" *ngFor="let file of recentFiles">
+          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
+            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let file of recentFiles">
               <div class="item-content" (click)="onRecentItemClick(file)">
                 <i class="fas fa-file"></i>
                 <span>{{ file.name }}</span>
@@ -125,8 +133,8 @@
       <div class="folder-contents">
         <section class="folders" *ngIf="currentFolderContents.folders.length > 0">
           <h2>Folders</h2>
-          <div class="grid-container">
-            <div class="grid-item" *ngFor="let folder of currentFolderContents.folders">
+          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
+            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let folder of currentFolderContents.folders">
               <div class="item-content" (click)="openFolder(folder)">
                 <i class="fas fa-folder"></i>
                 <span>{{ folder.name }}</span>
@@ -148,8 +156,8 @@
 
         <section class="files" *ngIf="currentFolderContents.files.length > 0">
           <h2>Files</h2>
-          <div class="grid-container">
-            <div class="grid-item" *ngFor="let file of currentFolderContents.files">
+          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
+            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let file of currentFolderContents.files">
               <div class="item-content">
                 <i class="fas" [ngClass]="getFileIcon(file)"></i>
                 <span>{{ file.name }}</span>
