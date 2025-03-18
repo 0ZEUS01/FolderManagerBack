@@ -1,189 +1,182 @@
-# Folder Manager
+# Folder Manager Application
 
-A modern web-based file and folder management system built with Spring Boot and Angular. This application provides a secure and intuitive interface for managing files and folders with hierarchical organization, access control, and activity tracking.
-
-## Project Structure
-
-The project is divided into two main components:
-
-### Backend (FolderManagerBack)
-- Built with Spring Boot
-- Located in `src/main/java/com/cid/foldermanagerback/`
-- Key components:
-  - `controller/`: REST API endpoints
-  - `model/`: Entity definitions
-  - `repository/`: Data access layer
-  - `service/`: Business logic implementation
-  - `config/`: Application configuration
-  - `security/`: Authentication and authorization
-
-### Frontend (FolderManagerFront)
-- Built with Angular
-- Located in `FolderManagerFront/src/app/`
-- Key components:
-  - `components/`: UI components
-  - `services/`: API communication services
-  - `models/`: Data type definitions
-  - `guards/`: Route protection
+A modern web application for managing files and folders with a clean, intuitive interface. Built with Angular 17 and Spring Boot.
 
 ## Features
 
-### 1. User Authentication
-- Secure login/logout functionality
-- Session management
-- Role-based access control
+### User Interface
+- Modern, responsive design with a clean layout
+- Intuitive navigation with breadcrumb support
+- Quick access to recent folders and files
+- Drag-and-drop file upload support
+- Loading indicators for better user experience
+- Three-dots menu for folder and file actions
+- Click-outside behavior for dropdowns and menus
 
-### 2. Folder Management
+### Folder Management
 - Create root folders and subfolders
 - Rename folders
-- Delete folders (with cascade deletion)
+- Delete folders (with confirmation)
 - Navigate through folder hierarchy
 - Breadcrumb navigation
-- Recent folders tracking
+- Back/Forward navigation support
+- Quick access to recent folders
 
-### 3. File Management
-- Upload files to folders
+### File Management
+- Upload multiple files via drag-and-drop or file picker
 - Download files
 - Rename files
-- Delete files
-- File type recognition and appropriate icons
-- Recent files tracking
+- Delete files (with confirmation)
+- File type icons based on extension
+- Quick access to recent files
+- Maximum file size limit of 100MB
 
-### 4. Access Control
-- Permission-based access (READ, WRITE, DELETE)
-- User-specific permissions
-- Entity-level permissions
-- Inheritance of permissions through folder hierarchy
+### User Features
+- User authentication (login/register)
+- User profile management
+- Secure session handling
+- Logout functionality
 
-### 5. Activity Tracking
-- Track folder access history
-- Track file access history
-- Recent activity dashboard
-- User-specific activity logs
+### Recent Access
+- Track recently accessed folders and files
+- Quick access to recent items
+- Access history recording for:
+  - Folder opens
+  - File downloads
+  - File opens
 
-### 6. User Interface
-- Modern, responsive design
-- Grid-based file/folder view
-- Context menus for actions
-- Drag-and-drop file upload
-- Loading indicators
-- Error handling and user feedback
+### Security Features
+- JWT-based authentication
+- Secure file uploads
+- Protected routes
+- Session management
+- Input validation
 
-## Technical Implementation
+## Technical Stack
 
-### Backend Services
+### Frontend
+- Angular 17
+- TypeScript
+- SCSS for styling
+- Font Awesome icons
+- Standalone components
+- Modern Angular features (signals, control flow)
 
-#### 1. File Service
-- Handles file operations (upload, download, rename, delete)
-- Manages physical file storage
-- Tracks file metadata in database
+### Backend
+- Spring Boot
+- Java
+- Spring Security
+- JWT Authentication
+- PostgreSQL database
+- JPA/Hibernate
+- Maven for dependency management
 
-#### 2. Folder Service
-- Manages folder hierarchy
-- Handles folder operations (create, rename, delete)
-- Implements recursive operations for subfolder management
+## Getting Started
 
-#### 3. Permission Service
-- Manages access control
-- Validates user permissions
-- Handles permission inheritance
-
-#### 4. Access History Service
-- Tracks user interactions
-- Manages access logs
-- Provides recent activity data
-
-### Frontend Components
-
-#### 1. Dashboard Component
-- Main interface for file/folder management
-- Implements navigation and breadcrumb
-- Handles file/folder operations
-- Displays recent items
-
-#### 2. Modal Components
-- Create folder dialog
-- File upload dialog
-- Rename dialogs
-- Confirmation dialogs
-
-## Database Schema
-
-### Key Tables
-1. `users`: User information
-2. `folders`: Folder metadata and hierarchy
-3. `files`: File metadata and storage information
-4. `user_permissions`: User-specific access rights
-5. `entity_permissions`: Entity-level access rights
-6. `access_history`: Activity tracking
-
-## Setup Instructions
-
-### Backend Setup
-1. Ensure Java 17+ is installed
-2. Configure database connection in `application.properties`
-3. Run `mvn clean install` to build
-4. Run `mvn spring-boot:run` to start the server
+### Prerequisites
+- Node.js (v18 or later)
+- Java 17 or later
+- PostgreSQL
+- Maven
 
 ### Frontend Setup
-1. Ensure Node.js and npm are installed
-2. Navigate to `FolderManagerFront`
-3. Run `npm install` to install dependencies
-4. Run `ng serve` to start the development server
+1. Navigate to the frontend directory:
+   ```bash
+   cd FolderManagerFront
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the development server:
+   ```bash
+   ng serve
+   ```
+4. Access the application at `http://localhost:4200`
 
-## API Documentation
+### Backend Setup
+1. Navigate to the backend directory:
+   ```bash
+   cd FolderManagerBack
+   ```
+2. Configure the database connection in `application.properties`
+3. Build the project:
+   ```bash
+   mvn clean install
+   ```
+4. Run the application:
+   ```bash
+   mvn spring-boot:run
+   ```
+5. The API will be available at `http://localhost:8080`
 
-### Folder Endpoints
-- `GET /api/folders`: List folders
-- `GET /api/folders/{id}`: Get folder details
-- `POST /api/folders`: Create folder
-- `PUT /api/folders/{id}`: Update folder
-- `DELETE /api/folders/{id}`: Delete folder
+## Project Structure
 
-### File Endpoints
-- `GET /api/files/{id}`: Get file metadata
-- `GET /api/files/{id}/download`: Download file
-- `POST /api/files/upload`: Upload file
-- `PUT /api/files/{id}`: Update file metadata
-- `DELETE /api/files/{id}`: Delete file
+### Frontend
+```
+FolderManagerFront/
+├── src/
+│   ├── app/
+│   │   ├── components/
+│   │   │   ├── dashboard/
+│   │   │   ├── login/
+│   │   │   └── register/
+│   │   ├── services/
+│   │   ├── models/
+│   │   └── directives/
+│   ├── assets/
+│   └── environments/
+```
 
-### Access History Endpoints
-- `GET /api/access-history/recent`: Get recent activity
-- `GET /api/access-history/recent/folders`: Get recent folder access
-- `GET /api/access-history/recent/files`: Get recent file access
+### Backend
+```
+FolderManagerBack/
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/cid/foldermanagerback/
+│   │   │       ├── controller/
+│   │   │       ├── service/
+│   │   │       ├── repository/
+│   │   │       ├── model/
+│   │   │       └── config/
+│   │   └── resources/
+└── pom.xml
+```
 
-## Security Considerations
+## API Endpoints
 
-1. Authentication using JWT tokens
-2. Password encryption
-3. File access validation
-4. Permission checking on all operations
-5. Input validation and sanitization
-6. CSRF protection
-7. Secure file storage
+### Authentication
+- `POST /api/auth/login` - User login
+- `POST /api/auth/register` - User registration
+- `POST /api/auth/logout` - User logout
 
-## Error Handling
+### Folders
+- `GET /api/folders/root` - Get root folders
+- `GET /api/folders/{id}/contents` - Get folder contents
+- `POST /api/folders` - Create new folder
+- `PUT /api/folders/{id}` - Update folder
+- `DELETE /api/folders/{id}` - Delete folder
+- `GET /api/folders/{id}/path` - Get folder path
 
-- Comprehensive error messages
-- Client-side validation
-- Server-side validation
-- Appropriate HTTP status codes
-- User-friendly error displays
+### Files
+- `GET /api/files` - Get files in current folder
+- `POST /api/files/upload` - Upload files
+- `GET /api/files/{id}/download` - Download file
+- `PUT /api/files/{id}` - Update file
+- `DELETE /api/files/{id}` - Delete file
 
-## Future Enhancements
-
-1. File sharing functionality
-2. Advanced search capabilities
-3. File preview
-4. Batch operations
-5. File versioning
-6. Collaborative features
-7. Integration with cloud storage
+### Access History
+- `GET /api/access-history/recent` - Get recent access history
+- `POST /api/access-history/folder/{id}` - Record folder access
+- `POST /api/access-history/file/{id}` - Record file access
 
 ## Contributing
-
-Please read CONTRIBUTING.md for details on our code of conduct and the process for submitting pull requests.
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
 ## License
-
-This project is licensed under the MIT License - see the LICENSE.md file for details
+This project is licensed under the MIT License - see the LICENSE file for details.
