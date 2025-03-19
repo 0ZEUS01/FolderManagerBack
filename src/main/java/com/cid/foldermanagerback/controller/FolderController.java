@@ -176,6 +176,9 @@ public class FolderController {
         
         Folder folder = folderOpt.get();
         
+        // Get folder permissions
+        PermissionResult folderPermissions = permissionService.getUserPermissions(currentUser, folder);
+        
         // Get subfolders
         List<FolderDTO> subfolders = folderService.getFoldersByParent(id, currentUser).stream()
                 .map(subfolder -> {
@@ -184,9 +187,9 @@ public class FolderController {
                 })
                 .collect(Collectors.toList());
         
-        // Get files
+        // Get files with folder permissions
         List<FileDTO> files = fileService.getFilesByFolder(id, currentUser).stream()
-                .map(fileMapper::toDTO)
+                .map(file -> fileMapper.toDTO(file, folderPermissions))
                 .collect(Collectors.toList());
         
         FolderContentsDTO contents = new FolderContentsDTO(subfolders, files);

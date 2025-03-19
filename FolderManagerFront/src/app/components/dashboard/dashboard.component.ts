@@ -486,6 +486,21 @@ export class DashboardComponent implements OnInit {
     if (event) {
       event.stopPropagation();
     }
+    
+    // Log permissions for debugging
+    console.log(`File: ${file.name}, Permissions:`, file.permissions);
+    
+    // Make sure permissions are properly initialized if they're undefined
+    if (!file.permissions) {
+      file.permissions = {
+        canRead: true,
+        canUpdate: true,
+        canDelete: true,
+        canCreate: true,
+        isUserSpecific: false
+      };
+    }
+    
     this.activeFileMenu = this.activeFileMenu === file.id ? null : file.id;
     this.activeFolderMenu = null; // Close any open folder menu
   }
@@ -494,6 +509,23 @@ export class DashboardComponent implements OnInit {
     if (event) {
       event.stopPropagation();
     }
+    
+    // Log permissions for debugging
+    if ('permissions' in folder) {
+      console.log(`Folder: ${folder.name}, Permissions:`, folder.permissions);
+      
+      // Make sure permissions are properly initialized if they're undefined
+      if (!folder.permissions) {
+        folder.permissions = {
+          canRead: true,
+          canUpdate: true,
+          canDelete: true,
+          canCreate: true,
+          isUserSpecific: false
+        };
+      }
+    }
+    
     const folderId = 'folderId' in folder ? folder.folderId : folder.id;
     if (typeof folderId === 'number') {
       this.activeFolderMenu = this.activeFolderMenu === folderId ? null : folderId;

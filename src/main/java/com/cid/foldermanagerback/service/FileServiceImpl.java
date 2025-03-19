@@ -82,7 +82,7 @@ public class FileServiceImpl implements FileService {
         File savedFile = fileRepository.save(file);
         
         // Grant full permissions to the user who uploaded the file
-        permissionService.setUserPermission(user, savedFile.getParentFolder(), true, true, true, true);
+        permissionService.setUserPermission(user, parentFolder, true, true, true, true);
         
         return savedFile;
     }
@@ -101,7 +101,7 @@ public class FileServiceImpl implements FileService {
         File file = fileRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("File not found"));
         
-        // Check if user has permission to read this file
+        // Check folder permissions first
         if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.READ)) {
             throw new SecurityException("You don't have permission to access this file");
         }
@@ -148,39 +148,40 @@ public class FileServiceImpl implements FileService {
         File file = fileOpt.get();
         System.out.println("Found file: " + file.getName() + " with path: " + file.getPath());
         
-        Folder parentFolder = file.getParentFolder();
-        
-        // Check if user has delete permission in the parent folder
-        if (!permissionService.hasPermission(user, parentFolder, PermissionType.DELETE)) {
+        // Check folder permissions first
+        if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.DELETE)) {
             System.out.println("User does not have delete permission");
             throw new SecurityException("You don't have permission to delete this file");
         }
         
         try {
-            // Delete access history records first
-            System.out.println("Deleting access history records");
-            accessHistoryRepository.deleteByFile(file);
-            
-            // Try to delete the physical file if it exists
-            System.out.println("Attempting to delete physical file at: " + file.getPath());
-            boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
-            
-            if (!physicalFileDeleted) {
-                System.out.println("Physical file not found or could not be deleted, proceeding with database cleanup");
-            } else {
-                System.out.println("Physical file deleted successfully");
-            }
-            
-            // Delete the database record regardless of physical file status
-            fileRepository.delete(file);
-            System.out.println("Database record deleted successfully");
+            deleteFileInternal(file);
             return true;
-            
         } catch (Exception e) {
             System.err.println("Error during file deletion: " + e.getMessage());
             e.printStackTrace();
             return false;
         }
+    }
+
+    private void deleteFileInternal(File file) {
+        // Delete access history records first
+        System.out.println("Deleting access history records");
+        accessHistoryRepository.deleteByFile(file);
+        
+        // Try to delete the physical file if it exists
+        System.out.println("Attempting to delete physical file at: " + file.getPath());
+        boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
+        
+        if (!physicalFileDeleted) {
+            System.out.println("Physical file not found or could not be deleted, proceeding with database cleanup");
+        } else {
+            System.out.println("Physical file deleted successfully");
+        }
+        
+        // Delete the database record regardless of physical file status
+        fileRepository.delete(file);
+        System.out.println("Database record deleted successfully");
     }
 
     @Override
@@ -195,16 +196,14 @@ public class FileServiceImpl implements FileService {
         
         File file = fileOpt.get();
         
-        // Check if user has permission to update this file
+        // Check folder permissions first
         if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.UPDATE)) {
             return Optional.empty();
         }
         
         // Update the file
         file.setName(name.trim());
-        File savedFile = fileRepository.save(file);
-        
-        return Optional.of(savedFile);
+        return Optional.of(fileRepository.save(file));
     }
 
     @Override
@@ -218,7 +217,7 @@ public class FileServiceImpl implements FileService {
         
         File file = fileOpt.get();
         
-        // Check if user has permission to read this file
+        // Check folder permissions
         if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.READ)) {
             return Optional.empty();
         }
