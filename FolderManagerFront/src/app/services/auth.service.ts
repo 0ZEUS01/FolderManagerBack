@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap, finalize, catchError } from 'rxjs';
+import { BehaviorSubject, Observable, tap, finalize, catchError, throwError } from 'rxjs';
 import { User } from '../models/user.model';
 import { environment } from '../../environments/environment';
 import { Router } from '@angular/router';
@@ -40,10 +40,6 @@ export class AuthService {
     private http: HttpClient,
     private router: Router
   ) {
-    console.log('Environment:', environment);
-    console.log('API URL from environment:', this.apiUrl);
-    console.log('Registration endpoint will be:', `${this.apiUrl}/auth/register`);
-    
     this.currentUserSubject = new BehaviorSubject<User | null>(
       this.getStoredUser()
     );
@@ -89,14 +85,11 @@ export class AuthService {
             this.currentUserSubject.next(user);
             
             // Navigate to dashboard
-            this.router.navigate(['/dashboard']).then(() => {
-              console.log('Navigation to dashboard completed');
-            });
+            this.router.navigate(['/dashboard']);
           }
         }),
         catchError(error => {
-          console.error('Login error in service:', error);
-          throw error;
+          return throwError(() => error);
         })
       );
   }
@@ -111,12 +104,6 @@ export class AuthService {
     
     const headers = this.getHeaders();
     const url = `${this.apiUrl}/auth/register`;
-    
-    console.log('Registration request:', {
-      url,
-      headers: headers.keys(),
-      body: request
-    });
     
     return this.http.post<RegisterResponse>(url, request, { 
       headers,

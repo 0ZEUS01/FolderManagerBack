@@ -55,12 +55,9 @@ export class RegisterComponent implements OnInit {
       
       this.authService.register(username, email, password).subscribe({
         next: (response) => {
-          console.log('Registration successful:', response);
           this.router.navigate(['/login']);
         },
         error: (err: HttpErrorResponse) => {
-          console.error('Registration error:', err);
-          
           if (err.status === 400) {
             if (typeof err.error === 'object' && err.error !== null) {
               // Handle field-specific errors

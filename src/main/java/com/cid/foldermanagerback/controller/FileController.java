@@ -4,9 +4,11 @@ import com.cid.foldermanagerback.dto.FileDTO;
 import com.cid.foldermanagerback.mapper.FileMapper;
 import com.cid.foldermanagerback.model.File;
 import com.cid.foldermanagerback.model.Folder;
+import com.cid.foldermanagerback.model.PermissionResult;
 import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.repository.UserRepository;
 import com.cid.foldermanagerback.service.FileService;
+import com.cid.foldermanagerback.service.PermissionService;
 import com.cid.foldermanagerback.exception.SecurityException;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -31,11 +33,13 @@ public class FileController {
     private final FileService fileService;
     private final UserRepository userRepository;
     private final FileMapper fileMapper;
+    private final PermissionService permissionService;
 
-    public FileController(FileService fileService, UserRepository userRepository, FileMapper fileMapper) {
+    public FileController(FileService fileService, UserRepository userRepository, FileMapper fileMapper, PermissionService permissionService) {
         this.fileService = fileService;
         this.userRepository = userRepository;
         this.fileMapper = fileMapper;
+        this.permissionService = permissionService;
     }
 
     private User getCurrentUser() {
@@ -62,8 +66,9 @@ public class FileController {
             // Upload the file
             File savedFile = fileService.uploadFile(file, folder, currentUser);
             
-            // Convert to DTO and return
-            FileDTO fileDTO = fileMapper.toDTO(savedFile);
+            // Get permissions and convert to DTO
+            PermissionResult permissions = permissionService.getUserPermissions(currentUser, savedFile.getParentFolder());
+            FileDTO fileDTO = fileMapper.toDTO(savedFile, permissions);
             
             return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
@@ -95,19 +100,28 @@ public class FileController {
     public ResponseEntity<FileDTO> getFileMetadata(@PathVariable Long id) {
         User currentUser = getCurrentUser();
         
-        File file = fileService.getFileMetadata(id, currentUser);
-        FileDTO fileDTO = fileMapper.toDTO(file);
-        
-        return ResponseEntity.ok(fileDTO);
+        return fileService.getFileWithPermissionCheck(id, currentUser)
+                .map(file -> {
+                    // Get permissions for response
+                    PermissionResult permissions = permissionService.getUserPermissions(currentUser, file.getParentFolder());
+                    
+                    // Convert to DTO with permissions
+                    FileDTO fileDTO = fileMapper.toDTO(file, permissions);
+                    
+                    return ResponseEntity.ok(fileDTO);
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/folder/root")
     public ResponseEntity<List<FileDTO>> getRootFiles() {
         User currentUser = getCurrentUser();
         
-        List<File> files = fileService.getFilesByFolder(null, currentUser);
-        List<FileDTO> fileDTOs = files.stream()
-                .map(fileMapper::toDTO)
+        List<FileDTO> fileDTOs = fileService.getRootFiles(currentUser).stream()
+                .map(file -> {
+                    PermissionResult permissions = permissionService.getUserPermissions(currentUser, file.getParentFolder());
+                    return fileMapper.toDTO(file, permissions);
+                })
                 .collect(Collectors.toList());
         
         return ResponseEntity.ok(fileDTOs);
@@ -117,9 +131,11 @@ public class FileController {
     public ResponseEntity<List<FileDTO>> getFilesByFolder(@PathVariable Long folderId) {
         User currentUser = getCurrentUser();
         
-        List<File> files = fileService.getFilesByFolder(folderId, currentUser);
-        List<FileDTO> fileDTOs = files.stream()
-                .map(fileMapper::toDTO)
+        List<FileDTO> fileDTOs = fileService.getFilesByFolder(folderId, currentUser).stream()
+                .map(file -> {
+                    PermissionResult permissions = permissionService.getUserPermissions(currentUser, file.getParentFolder());
+                    return fileMapper.toDTO(file, permissions);
+                })
                 .collect(Collectors.toList());
         
         return ResponseEntity.ok(fileDTOs);
@@ -159,9 +175,16 @@ public class FileController {
             return ResponseEntity.badRequest().build();
         }
         
-        File updatedFile = fileService.updateFile(id, newName.trim(), currentUser);
-        FileDTO fileDTO = fileMapper.toDTO(updatedFile);
-        
-        return ResponseEntity.ok(fileDTO);
+        return fileService.updateFile(id, newName, currentUser)
+                .map(file -> {
+                    // Get permissions for response
+                    PermissionResult permissions = permissionService.getUserPermissions(currentUser, file.getParentFolder());
+                    
+                    // Convert to DTO with permissions
+                    FileDTO fileDTO = fileMapper.toDTO(file, permissions);
+                    
+                    return ResponseEntity.ok(fileDTO);
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 }

@@ -28,9 +28,6 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestBody Map<String, Object> registrationRequest) {
         try {
-            // Log the received request
-            System.out.println("Received registration request: " + registrationRequest);
-
             // Extract registration data
             String username = (String) registrationRequest.get("username");
             String email = (String) registrationRequest.get("email");

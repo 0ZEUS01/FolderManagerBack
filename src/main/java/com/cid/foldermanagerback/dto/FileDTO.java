@@ -16,4 +16,5 @@ public class FileDTO {
     private Long parentFolderId;
     private String contentType;
     private long size;
+    private PermissionDTO permissions;
 }

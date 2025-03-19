@@ -12,7 +12,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class UserPermission {
+public class UserPermission extends BaseEntity {
 
     @Id
     @ManyToOne

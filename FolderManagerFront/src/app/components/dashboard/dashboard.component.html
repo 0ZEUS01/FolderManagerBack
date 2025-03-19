@@ -38,10 +38,14 @@
             <i class="fas fa-ellipsis-v"></i>
           </button>
           <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
-            <button (click)="showEditFolderDialog(folder, $event)">
+            <button (click)="showEditFolderDialog(folder, $event)"
+                    [disabled]="!(folder.permissions?.canUpdate)"
+                    [class.disabled]="!(folder.permissions?.canUpdate)">
               <i class="fas fa-edit"></i> Rename
             </button>
-            <button (click)="deleteFolder(folder, $event)">
+            <button (click)="deleteFolder(folder, $event)"
+                    [disabled]="!(folder.permissions?.canDelete)"
+                    [class.disabled]="!(folder.permissions?.canDelete)">
               <i class="fas fa-trash"></i> Delete
             </button>
           </div>
@@ -79,13 +83,17 @@
         </div>
       </div>
 
-      <!-- Action Buttons - Only shown when inside a folder -->
-      <div class="action-buttons" *ngIf="currentFolder">
-        <button class="action-button" (click)="showCreateFolderDialog()">
+      <!-- Buttons for creating subfolders and importing files -->
+      <div class="action-buttons" *ngIf="currentFolder !== null && !loading">
+        <button class="action-button" (click)="showCreateFolderDialog()"
+                [disabled]="!(currentFolder.permissions?.canCreate)"
+                [class.disabled]="!(currentFolder.permissions?.canCreate)">
           <i class="fas fa-folder-plus"></i>
           Create Subfolder
         </button>
-        <button class="action-button" (click)="showFileUploadDialog()">
+        <button class="action-button" (click)="showFileUploadDialog()"
+                [disabled]="!(currentFolder.permissions?.canCreate)"
+                [class.disabled]="!(currentFolder.permissions?.canCreate)">
           <i class="fas fa-file-upload"></i>
           Import Files
         </button>
@@ -97,20 +105,9 @@
           <h2>Recent Folders</h2>
           <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
             <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let folder of recentFolders">
-              <div class="item-content" (click)="openFolder(folder)">
+              <div class="item-content" (click)="onRecentItemClick(folder)">
                 <i class="fas fa-folder"></i>
                 <span>{{ folder.name }}</span>
-              </div>
-              <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
-                <i class="fas fa-ellipsis-v"></i>
-              </button>
-              <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
-                <button (click)="showEditFolderDialog(folder, $event)">
-                  <i class="fas fa-edit"></i> Rename
-                </button>
-                <button (click)="deleteFolder(folder, $event)">
-                  <i class="fas fa-trash"></i> Delete
-                </button>
               </div>
             </div>
           </div>
@@ -143,10 +140,14 @@
                 <i class="fas fa-ellipsis-v"></i>
               </button>
               <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
-                <button (click)="showEditFolderDialog(folder, $event)">
+                <button (click)="showEditFolderDialog(folder, $event)"
+                        [disabled]="!(folder.permissions?.canUpdate)"
+                        [class.disabled]="!(folder.permissions?.canUpdate)">
                   <i class="fas fa-edit"></i> Rename
                 </button>
-                <button (click)="deleteFolder(folder, $event)">
+                <button (click)="deleteFolder(folder, $event)"
+                        [disabled]="!(folder.permissions?.canDelete)"
+                        [class.disabled]="!(folder.permissions?.canDelete)">
                   <i class="fas fa-trash"></i> Delete
                 </button>
               </div>
@@ -166,13 +167,19 @@
                 <i class="fas fa-ellipsis-v"></i>
               </button>
               <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
-                <button (click)="downloadFile(file, $event)">
+                <button (click)="downloadFile(file, $event)"
+                        [disabled]="!(file.permissions?.canRead)"
+                        [class.disabled]="!(file.permissions?.canRead)">
                   <i class="fas fa-download"></i> Download
                 </button>
-                <button (click)="showEditFileDialog(file, $event)">
+                <button (click)="showEditFileDialog(file, $event)"
+                        [disabled]="!(file.permissions?.canUpdate)"
+                        [class.disabled]="!(file.permissions?.canUpdate)">
                   <i class="fas fa-edit"></i> Rename
                 </button>
-                <button (click)="deleteFile(file, $event)">
+                <button (click)="deleteFile(file, $event)"
+                        [disabled]="!(file.permissions?.canDelete)"
+                        [class.disabled]="!(file.permissions?.canDelete)">
                   <i class="fas fa-trash"></i> Delete
                 </button>
               </div>
@@ -279,4 +286,11 @@
 <!-- Loading Spinner -->
 <div class="loading-spinner" *ngIf="loading">
   <i class="fas fa-spinner fa-spin"></i>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast-container" *ngIf="toast.show">
+  <div class="toast" [ngClass]="toast.type">
+    {{ toast.message }}
+  </div>
 </div>

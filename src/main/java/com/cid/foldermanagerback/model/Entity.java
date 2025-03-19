@@ -8,7 +8,7 @@ import java.util.List;
 @jakarta.persistence.Entity
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
-public class Entity {
+public class Entity extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

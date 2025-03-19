@@ -7,6 +7,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FileService {
     /**
@@ -36,6 +37,15 @@ public interface FileService {
      * @return The file metadata
      */
     File getFileMetadata(Long id, User user);
+
+    /**
+     * Get file with permission check
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return Optional with the file if found and user has permission, empty otherwise
+     */
+    Optional<File> getFileWithPermissionCheck(Long id, User user);
     
     /**
      * Get all files in a folder
@@ -45,6 +55,14 @@ public interface FileService {
      * @return List of files in the folder
      */
     List<File> getFilesByFolder(Long folderId, User user);
+
+    /**
+     * Get all root files accessible to the user
+     * 
+     * @param user The user performing the operation
+     * @return List of root files
+     */
+    List<File> getRootFiles(User user);
     
     /**
      * Delete a file
@@ -63,5 +81,5 @@ public interface FileService {
      * @param user The user performing the operation
      * @return The updated file
      */
-    File updateFile(Long id, String name, User user);
+    Optional<File> updateFile(Long id, String name, User user);
 }

@@ -97,18 +97,13 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public File getFileMetadata(Long id, User user) {
-        Optional<File> fileOpt = fileRepository.findById(id);
+        // Find the file
+        File file = fileRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("File not found"));
         
-        if (fileOpt.isEmpty()) {
-            throw new IllegalArgumentException("File not found");
-        }
-        
-        File file = fileOpt.get();
-        Folder parentFolder = file.getParentFolder();
-        
-        // Check if user has read permission in the parent folder
-        if (!permissionService.hasPermission(user, parentFolder, PermissionType.READ)) {
-            throw new SecurityException("You don't have permission to view this file");
+        // Check if user has permission to read this file
+        if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.READ)) {
+            throw new SecurityException("You don't have permission to access this file");
         }
         
         return file;
@@ -190,24 +185,49 @@ public class FileServiceImpl implements FileService {
 
     @Override
     @Transactional
-    public File updateFile(Long id, String name, User user) {
+    public Optional<File> updateFile(Long id, String name, User user) {
+        // Find the file
         Optional<File> fileOpt = fileRepository.findById(id);
         
         if (fileOpt.isEmpty()) {
-            throw new IllegalArgumentException("File not found");
+            return Optional.empty();
         }
         
         File file = fileOpt.get();
-        Folder parentFolder = file.getParentFolder();
         
-        // Check if user has update permission in the parent folder
-        if (!permissionService.hasPermission(user, parentFolder, PermissionType.UPDATE)) {
-            throw new SecurityException("You don't have permission to update this file");
+        // Check if user has permission to update this file
+        if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.UPDATE)) {
+            return Optional.empty();
         }
         
-        // Update the file name
-        file.setName(name);
+        // Update the file
+        file.setName(name.trim());
+        File savedFile = fileRepository.save(file);
         
-        return fileRepository.save(file);
+        return Optional.of(savedFile);
+    }
+
+    @Override
+    public Optional<File> getFileWithPermissionCheck(Long id, User user) {
+        // Find the file
+        Optional<File> fileOpt = fileRepository.findById(id);
+        
+        if (fileOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        
+        File file = fileOpt.get();
+        
+        // Check if user has permission to read this file
+        if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.READ)) {
+            return Optional.empty();
+        }
+        
+        return Optional.of(file);
+    }
+
+    @Override
+    public List<File> getRootFiles(User user) {
+        return getFilesByFolder(null, user);
     }
 }

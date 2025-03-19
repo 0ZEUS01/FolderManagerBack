@@ -50,7 +50,6 @@ export class LoginComponent implements OnInit {
         )
         .subscribe({
           next: (response) => {
-            console.log('Login successful:', response);
             if (response && response.id) {
               this.error = null;
             } else {
@@ -58,8 +57,6 @@ export class LoginComponent implements OnInit {
             }
           },
           error: (err: HttpErrorResponse) => {
-            console.error('Login error:', err);
-            
             if (err.status === 401) {
               this.error = 'Invalid username or password';
             } else if (err.status === 400) {

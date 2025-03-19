@@ -1,7 +1,9 @@
 package com.cid.foldermanagerback.mapper;
 
 import com.cid.foldermanagerback.dto.FileDTO;
+import com.cid.foldermanagerback.dto.PermissionDTO;
 import com.cid.foldermanagerback.model.File;
+import com.cid.foldermanagerback.model.PermissionResult;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Files;
@@ -39,6 +41,26 @@ public class FileMapper {
             // If we can't get the file info, just leave these fields null/default
             dto.setSize(0);
             dto.setContentType("application/octet-stream");
+        }
+        
+        return dto;
+    }
+
+    /**
+     * Convert File entity to FileDTO with permissions
+     */
+    public FileDTO toDTO(File file, PermissionResult permissions) {
+        FileDTO dto = toDTO(file);
+        
+        if (dto != null && permissions != null) {
+            PermissionDTO permissionDTO = new PermissionDTO(
+                permissions.isCanCreate(),
+                permissions.isCanRead(),
+                permissions.isCanUpdate(),
+                permissions.isCanDelete(),
+                permissions.isUserSpecific()
+            );
+            dto.setPermissions(permissionDTO);
         }
         
         return dto;

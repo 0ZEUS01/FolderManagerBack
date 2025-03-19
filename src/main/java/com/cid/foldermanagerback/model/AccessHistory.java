@@ -2,12 +2,15 @@ package com.cid.foldermanagerback.model;
 
 import jakarta.persistence.*;
 import jakarta.persistence.Entity;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Entity
+@NoArgsConstructor @AllArgsConstructor
 @Table(name = "access_history")
-public class AccessHistory {
+public class AccessHistory extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

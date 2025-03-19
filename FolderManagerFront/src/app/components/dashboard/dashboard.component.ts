@@ -197,45 +197,33 @@ export class DashboardComponent implements OnInit {
 
   downloadFile(file: FileDTO, event: Event): void {
     event.stopPropagation();
-    this.activeFileMenu = null;
+    
+    // Check permission
+    if (!(file.permissions?.canRead)) {
+      this.showToast('You do not have permission to download this file.', 'error');
+      return;
+    }
+    
     this.accessHistoryService.recordFileAccess(file.id, 'FILE_DOWNLOAD').subscribe({
       next: () => {
-    this.fileService.downloadFile(file.id).subscribe({
-          next: (response: any) => {
-            const blob = new Blob([response], { type: 'application/octet-stream' });
-        const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = file.name;
-            link.click();
-        window.URL.revokeObjectURL(url);
-            this.loadRecentAccess();
-      },
-      error: (error) => {
-        console.error('Error downloading file:', error);
-        if (error.status === 401) {
-          this.authService.logout();
-        }
-          }
-        });
-      },
-      error: (error) => {
-        console.error('Error recording file access:', error);
-        // Still try to download even if recording fails
         this.fileService.downloadFile(file.id).subscribe({
-          next: (response: any) => {
-            const blob = new Blob([response], { type: 'application/octet-stream' });
+          next: (blob) => {
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
             link.download = file.name;
             link.click();
             window.URL.revokeObjectURL(url);
+            this.showToast(`File "${file.name}" downloaded successfully.`, 'success');
           },
           error: (error) => {
             console.error('Error downloading file:', error);
             if (error.status === 401) {
               this.authService.logout();
+            } else if (error.status === 404) {
+              this.showToast(`File "${file.name}" is no longer available on the server.`, 'error');
+            } else {
+              this.showToast('Error downloading file. Please try again.', 'error');
             }
           }
         });
@@ -245,6 +233,13 @@ export class DashboardComponent implements OnInit {
 
   deleteFile(file: FileDTO, event: Event): void {
     event.stopPropagation();
+    
+    // Check permission
+    if (!(file.permissions?.canDelete)) {
+      this.showToast('You do not have permission to delete this file.', 'error');
+      return;
+    }
+    
     if (confirm(`Are you sure you want to delete ${file.name}?`)) {
       this.fileService.deleteFile(file.id).subscribe({
         next: () => {
@@ -253,11 +248,14 @@ export class DashboardComponent implements OnInit {
           } else {
             this.loadInitialContents();
           }
+          this.showToast(`File "${file.name}" deleted successfully.`, 'success');
         },
         error: (error) => {
           console.error('Error deleting file:', error);
           if (error.status === 401) {
             this.authService.logout();
+          } else {
+            this.showToast('Error deleting file. Please try again.', 'error');
           }
         }
       });
@@ -374,29 +372,30 @@ export class DashboardComponent implements OnInit {
   }
 
   createFolder(name: string): void {
-    if (!name.trim()) return;
-
-    const parentId = this.currentFolder?.id || null;
+    if (!name || name.trim() === '') {
+      return;
+    }
     
-    this.folderService.createFolder(name, parentId).subscribe({
-      next: () => {
+    // If we're in a folder, check if we have create permission
+    if (this.currentFolder && !(this.currentFolder.permissions?.canCreate)) {
+      this.showToast('You do not have permission to create folders here.', 'error');
+      return;
+    }
+    
+    this.folderService.createFolder(name.trim(), this.currentFolder?.id || null).subscribe({
+      next: (folder) => {
         this.showCreateFolderModal = false;
         this.newFolderName = '';
-        
-        // If we're creating a root folder, reload root folders and initial contents
-        if (!parentId) {
-          this.loadRootFolders();
-          this.loadInitialContents();
+        if (this.currentFolder) {
+          this.loadFolderContents(this.currentFolder.id);
         } else {
-          // If we're creating a subfolder, reload current folder contents
-          this.loadFolderContents(parentId);
+          this.loadRootFolders();
         }
+        this.showToast(`Folder "${folder.name}" created successfully.`, 'success');
       },
       error: (error) => {
         console.error('Error creating folder:', error);
-        if (error.status === 401) {
-          this.authService.logout();
-        }
+        this.showToast('Error creating folder. Please try again.', 'error');
       }
     });
   }
@@ -527,6 +526,13 @@ export class DashboardComponent implements OnInit {
   updateFolder(): void {
     if (!this.editingFolder || !this.editingFolderName.trim()) return;
 
+    // Check permission
+    if (!(this.editingFolder.permissions?.canUpdate)) {
+      this.showToast('You do not have permission to rename this folder.', 'error');
+      this.showEditFolderModal = false;
+      return;
+    }
+
     this.folderService.updateFolder(this.editingFolder.id, this.editingFolderName.trim()).subscribe({
       next: () => {
         this.showEditFolderModal = false;
@@ -550,30 +556,30 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  deleteFolder(folder: FolderDTO | RecentAccessDTO, event: Event): void {
+  deleteFolder(folder: FolderDTO, event: Event): void {
     event.stopPropagation();
-    const folderId = 'folderId' in folder ? folder.folderId : folder.id;
-    const folderName = folder.name;
     
-    if (typeof folderId === 'number' && confirm(`Are you sure you want to delete ${folderName} and all its contents?`)) {
-      this.folderService.deleteFolder(folderId).subscribe({
+    // Check permission
+    if (!(folder.permissions?.canDelete)) {
+      this.showToast('You do not have permission to delete this folder.', 'error');
+      return;
+    }
+    
+    if (confirm(`Are you sure you want to delete "${folder.name}" and all its contents?`)) {
+      this.folderService.deleteFolder(folder.id).subscribe({
         next: () => {
-          // If we're in the folder being deleted, go to parent or root
-          if (this.currentFolder?.id === folderId) {
-            const parentId = this.currentFolder.parentFolder?.id ?? null;
-            this.loadFolderContents(parentId);
+          if (this.currentFolder && this.currentFolder.id === folder.id) {
+            this.navigateToPreviousFolder();
           } else if (this.currentFolder) {
             this.loadFolderContents(this.currentFolder.id);
           } else {
-            this.loadInitialContents();
+            this.loadRootFolders();
           }
-          this.loadRootFolders();
+          this.showToast(`Folder "${folder.name}" deleted successfully.`, 'success');
         },
         error: (error) => {
           console.error('Error deleting folder:', error);
-          if (error.status === 401) {
-            this.authService.logout();
-          }
+          this.showToast('Error deleting folder. Please try again.', 'error');
         }
       });
     }
@@ -625,6 +631,13 @@ export class DashboardComponent implements OnInit {
       return;
     }
 
+    // Check permission
+    if (!(this.editingFile.permissions?.canUpdate)) {
+      this.showToast('You do not have permission to rename this file.', 'error');
+      this.showEditFileModal = false;
+      return;
+    }
+
     // Get the original file extension
     const originalExtension = this.editingFile.name.split('.').pop()?.toLowerCase();
     
@@ -654,6 +667,28 @@ export class DashboardComponent implements OnInit {
 
   toggleViewMode(): void {
     this.viewMode = this.viewMode === 'grid' ? 'list' : 'grid';
+  }
+
+  // Toast notification system
+  toast = { message: '', type: '', show: false };
+
+  showToast(message: string, type: 'success' | 'error' | 'info' = 'info'): void {
+    this.toast = { message, type, show: true };
+    setTimeout(() => {
+      this.toast.show = false;
+    }, 5000);
+  }
+
+  navigateToPreviousFolder(): void {
+    if (this.currentFolder && this.currentFolder.parentFolder) {
+      // Navigate to parent folder
+      this.loadFolderContents(this.currentFolder.parentFolder.id);
+    } else {
+      // Navigate to root
+      this.currentFolder = null;
+      this.selectedFolderId = null;
+      this.loadInitialContents();
+    }
   }
 }
 
