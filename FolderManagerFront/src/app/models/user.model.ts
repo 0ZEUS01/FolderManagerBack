@@ -4,6 +4,7 @@ export interface User {
   email: string;
   password?: string;
   entity?: Entity;
+  isAdmin?: boolean;
 }
 
 export interface Entity {

@@ -23,13 +23,22 @@
     <div class="sidebar">
       <div class="sidebar-header">
         <h2>Root Folders</h2>
-        <button class="create-root-button" (click)="showCreateFolderDialog()">
+        <button class="create-root-button" (click)="showCreateFolderDialog()" *ngIf="isAdmin">
           <i class="fas fa-folder-plus"></i>
           Create Root Folder
         </button>
       </div>
-      <ul class="folder-list">
-        <li *ngFor="let folder of rootFolders">
+      <ul class="folder-list" 
+          (dragover)="onContainerDragOver($event, 'sidebar')" 
+          (drop)="onContainerDrop($event, 'sidebar')">
+        <li *ngFor="let folder of rootFolders" 
+            draggable="true"
+            [class.drag-over]="dragOverFolder === folder"
+            [class.dragging]="draggedFolder === folder"
+            (dragstart)="onFolderDragStart(folder, $event, 'sidebar')"
+            (dragover)="onFolderDragOver(folder, $event, 'sidebar')"
+            (dragleave)="onFolderDragLeave($event)"
+            (drop)="onFolderDrop(folder, $event, 'sidebar')">
           <div class="folder-item" (click)="onFolderClick(folder)">
             <i class="fas fa-folder"></i>
             {{ folder.name }}
@@ -39,14 +48,17 @@
           </button>
           <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
             <button (click)="showEditFolderDialog(folder, $event)"
-                    [disabled]="!(folder.permissions?.canUpdate)"
-                    [class.disabled]="!(folder.permissions?.canUpdate)">
+                    [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
+                    [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
               <i class="fas fa-edit"></i> Rename
             </button>
             <button (click)="deleteFolder(folder, $event)"
-                    [disabled]="!(folder.permissions?.canDelete)"
-                    [class.disabled]="!(folder.permissions?.canDelete)">
+                    [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
+                    [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
               <i class="fas fa-trash"></i> Delete
+            </button>
+            <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+              <i class="fas fa-user-lock"></i> Manage Permissions
             </button>
           </div>
         </li>
@@ -86,14 +98,14 @@
       <!-- Buttons for creating subfolders and importing files -->
       <div class="action-buttons" *ngIf="currentFolder !== null && !loading">
         <button class="action-button" (click)="showCreateFolderDialog()"
-                [disabled]="!(currentFolder.permissions?.canCreate)"
-                [class.disabled]="!(currentFolder.permissions?.canCreate)">
+                [disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)"
+                [class.disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)">
           <i class="fas fa-folder-plus"></i>
           Create Subfolder
         </button>
         <button class="action-button" (click)="showFileUploadDialog()"
-                [disabled]="!(currentFolder.permissions?.canCreate)"
-                [class.disabled]="!(currentFolder.permissions?.canCreate)">
+                [disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)"
+                [class.disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)">
           <i class="fas fa-file-upload"></i>
           Import Files
         </button>
@@ -130,8 +142,18 @@
       <div class="folder-contents">
         <section class="folders" *ngIf="currentFolderContents.folders.length > 0">
           <h2>Folders</h2>
-          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
-            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let folder of currentFolderContents.folders">
+          <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }"
+               (dragover)="onContainerDragOver($event, 'content')" 
+               (drop)="onContainerDrop($event, 'content')">
+            <div [ngClass]="{ 'grid-item': viewMode === 'grid', 'list-item': viewMode === 'list' }" 
+                 *ngFor="let folder of currentFolderContents.folders"
+                 draggable="true"
+                 [class.drag-over]="dragOverFolder === folder"
+                 [class.dragging]="draggedFolder === folder"
+                 (dragstart)="onFolderDragStart(folder, $event, 'content')"
+                 (dragover)="onFolderDragOver(folder, $event, 'content')"
+                 (dragleave)="onFolderDragLeave($event)"
+                 (drop)="onFolderDrop(folder, $event, 'content')">
               <div class="item-content" (click)="openFolder(folder)">
                 <i class="fas fa-folder"></i>
                 <span>{{ folder.name }}</span>
@@ -141,14 +163,17 @@
               </button>
               <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
                 <button (click)="showEditFolderDialog(folder, $event)"
-                        [disabled]="!(folder.permissions?.canUpdate)"
-                        [class.disabled]="!(folder.permissions?.canUpdate)">
+                        [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
+                        [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
                   <i class="fas fa-edit"></i> Rename
                 </button>
                 <button (click)="deleteFolder(folder, $event)"
-                        [disabled]="!(folder.permissions?.canDelete)"
-                        [class.disabled]="!(folder.permissions?.canDelete)">
+                        [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
+                        [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
                   <i class="fas fa-trash"></i> Delete
+                </button>
+                <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+                  <i class="fas fa-user-lock"></i> Manage Permissions
                 </button>
               </div>
             </div>
@@ -168,18 +193,18 @@
               </button>
               <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
                 <button (click)="downloadFile(file, $event)"
-                        [disabled]="!(file.permissions?.canRead)"
-                        [class.disabled]="!(file.permissions?.canRead)">
+                        [disabled]="!isAdmin && !(file.permissions?.canRead)"
+                        [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
                   <i class="fas fa-download"></i> Download
                 </button>
                 <button (click)="showEditFileDialog(file, $event)"
-                        [disabled]="!(file.permissions?.canUpdate)"
-                        [class.disabled]="!(file.permissions?.canUpdate)">
+                        [disabled]="!isAdmin && !(file.permissions?.canUpdate)"
+                        [class.disabled]="!isAdmin && !(file.permissions?.canUpdate)">
                   <i class="fas fa-edit"></i> Rename
                 </button>
                 <button (click)="deleteFile(file, $event)"
-                        [disabled]="!(file.permissions?.canDelete)"
-                        [class.disabled]="!(file.permissions?.canDelete)">
+                        [disabled]="!isAdmin && !(file.permissions?.canDelete)"
+                        [class.disabled]="!isAdmin && !(file.permissions?.canDelete)">
                   <i class="fas fa-trash"></i> Delete
                 </button>
               </div>
@@ -193,7 +218,7 @@
 
 <!-- Create Folder Modal -->
 <div class="modal" *ngIf="showCreateFolderModal">
-  <div class="modal-content">
+  <div class="modal-content permissions-modal">
     <div class="modal-header">
       <h3>{{ currentFolder ? 'Create Subfolder' : 'Create Root Folder' }}</h3>
       <button class="close-button" (click)="showCreateFolderModal = false">
@@ -205,6 +230,47 @@
              [(ngModel)]="newFolderName" 
              placeholder="Enter folder name"
              (keyup.enter)="createFolder(newFolderName)">
+      
+      <!-- User Permissions Section (Admin Only) -->
+      <div class="user-permissions" *ngIf="isAdmin && users.length > 0">
+        <h4>Assign Permissions</h4>
+        <div class="user-search">
+          <input type="text" placeholder="Search users..." [(ngModel)]="userSearchText"/>
+        </div>
+        
+        <table class="permissions-table">
+          <thead>
+            <tr>
+              <th class="user-col">User</th>
+              <th class="perm-col">Read</th>
+              <th class="perm-col">Create</th>
+              <th class="perm-col">Update</th>
+              <th class="perm-col">Delete</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of filteredUsers">
+              <td class="user-col">
+                <input type="checkbox" class="left-checkbox" [checked]="isUserSelected(user.id || 0)" (change)="toggleUserSelection(user.id || 0)"/>
+                {{ user.username }}
+              </td>
+              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canRead')" (change)="togglePermission(user.id || 0, 'canRead')"/>
+              </td>
+              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canCreate')" (change)="togglePermission(user.id || 0, 'canCreate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+              </td>
+              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canUpdate')" (change)="togglePermission(user.id || 0, 'canUpdate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+              </td>
+              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canDelete')" (change)="togglePermission(user.id || 0, 'canDelete')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+              </td>
+              <td *ngIf="!isUserSelected(user.id || 0)" colspan="4"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="cancel-button" (click)="showCreateFolderModal = false">Cancel</button>
@@ -288,9 +354,164 @@
   <i class="fas fa-spinner fa-spin"></i>
 </div>
 
-<!-- Toast Notification -->
-<div class="toast-container" *ngIf="toast.show">
-  <div class="toast" [ngClass]="toast.type">
-    {{ toast.message }}
+<!-- Manage Permissions Modal -->
+<div class="modal" *ngIf="showManagePermissionsModal">
+  <div class="modal-content permissions-modal">
+    <div class="modal-header">
+      <h3>Manage Permissions for {{ permissionsFolder?.name }}</h3>
+      <button class="close-button" (click)="showManagePermissionsModal = false">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="user-search">
+        <input type="text" placeholder="Search users..." [(ngModel)]="userSearchText"/>
+      </div>
+      
+      <div class="permissions-tabs">
+        <div class="tabs-header">
+          <button [class.active]="activePermTab === 'current'" 
+                  (click)="activePermTab = 'current'">Current Permissions</button>
+          <button [class.active]="activePermTab === 'add'" 
+                  (click)="activePermTab = 'add'">Add Permissions</button>
+        </div>
+        
+        <!-- Current Permissions Tab -->
+        <div class="tab-content" *ngIf="activePermTab === 'current'">
+          <table class="permissions-table" *ngIf="folderPermissions.length > 0">
+            <thead>
+              <tr>
+                <th class="user-col">User</th>
+                <th class="perm-col">Read</th>
+                <th class="perm-col">Create</th>
+                <th class="perm-col">Update</th>
+                <th class="perm-col">Delete</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let perm of folderPermissions">
+                <td class="user-col">{{ perm.username }}</td>
+                <td class="perm-col">
+                  <i class="fas" [ngClass]="perm.canRead ? 'fa-check' : 'fa-times'"></i>
+                </td>
+                <td class="perm-col">
+                  <i class="fas" [ngClass]="perm.canCreate ? 'fa-check' : 'fa-times'"></i>
+                </td>
+                <td class="perm-col">
+                  <i class="fas" [ngClass]="perm.canUpdate ? 'fa-check' : 'fa-times'"></i>
+                </td>
+                <td class="perm-col">
+                  <i class="fas" [ngClass]="perm.canDelete ? 'fa-check' : 'fa-times'"></i>
+                </td>
+                <td class="actions-col">
+                  <button class="action-btn edit" (click)="editPermission(perm)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="action-btn delete" (click)="removePermission(perm)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="no-permissions" *ngIf="folderPermissions.length === 0">
+            No user permissions set for this folder.
+          </div>
+        </div>
+        
+        <!-- Add Permissions Tab -->
+        <div class="tab-content" *ngIf="activePermTab === 'add'">
+          <table class="permissions-table">
+            <thead>
+              <tr>
+                <th class="user-col">User</th>
+                <th class="perm-col">Read</th>
+                <th class="perm-col">Create</th>
+                <th class="perm-col">Update</th>
+                <th class="perm-col">Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of filteredUsers">
+                <td class="user-col">
+                  <input type="checkbox" class="left-checkbox" [checked]="isUserSelected(user.id || 0)" (change)="toggleUserSelection(user.id || 0)"/>
+                  {{ user.username }}
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canRead')" (change)="togglePermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canCreate')" (change)="togglePermission(user.id || 0, 'canCreate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canUpdate')" (change)="togglePermission(user.id || 0, 'canUpdate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canDelete')" (change)="togglePermission(user.id || 0, 'canDelete')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td *ngIf="!isUserSelected(user.id || 0)" colspan="4"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="showManagePermissionsModal = false">Cancel</button>
+      <button class="save-button" (click)="savePermissions()">Save Permissions</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Permission Modal -->
+<div class="modal" *ngIf="showEditPermissionModal && editingPermission">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit Permissions for {{ editingPermission.username }}</h3>
+      <button class="close-button" (click)="showEditPermissionModal = false">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <table class="permissions-table">
+        <thead>
+          <tr>
+            <th class="perm-col">Permission</th>
+            <th class="perm-col">Enabled</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="user-col">Read</td>
+            <td class="perm-col">
+              <input type="checkbox" id="edit-perm-read" [(ngModel)]="editingPermission.canRead"/>
+            </td>
+          </tr>
+          <tr>
+            <td class="user-col">Create</td>
+            <td class="perm-col">
+              <input type="checkbox" id="edit-perm-create" [(ngModel)]="editingPermission.canCreate" [disabled]="!editingPermission.canRead"/>
+            </td>
+          </tr>
+          <tr>
+            <td class="user-col">Update</td>
+            <td class="perm-col">
+              <input type="checkbox" id="edit-perm-update" [(ngModel)]="editingPermission.canUpdate" [disabled]="!editingPermission.canRead"/>
+            </td>
+          </tr>
+          <tr>
+            <td class="user-col">Delete</td>
+            <td class="perm-col">
+              <input type="checkbox" id="edit-perm-delete" [(ngModel)]="editingPermission.canDelete" [disabled]="!editingPermission.canRead"/>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="showEditPermissionModal = false">Cancel</button>
+      <button class="save-button" (click)="updatePermission()">Save Changes</button>
+    </div>
   </div>
 </div>

@@ -12,6 +12,25 @@ export interface FolderContents {
   currentFolder: FolderDTO;
 }
 
+export interface UserPermission {
+  canRead: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+  canCreate: boolean;
+}
+
+export interface FolderPermissions {
+  userPermissions: Array<{
+    userId: number;
+    username: string;
+    canRead: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
+    canCreate: boolean;
+  }>;
+  entityPermissions: Array<any>;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -72,5 +91,17 @@ export class FolderService {
 
   getRecentFolders(): Observable<RecentAccessDTO[]> {
     return this.http.get<RecentAccessDTO[]>(`${this.apiUrl}/api/folders/recent`);
+  }
+
+  setUserPermission(folderId: number, userId: number, permissions: UserPermission): Observable<any> {
+    return this.http.post(`${this.apiUrl}/api/permissions/folder/${folderId}/user/${userId}`, permissions);
+  }
+
+  getFolderPermissions(folderId: number): Observable<FolderPermissions> {
+    return this.http.get<FolderPermissions>(`${this.apiUrl}/api/permissions/folder/${folderId}`);
+  }
+
+  removeUserPermission(folderId: number, userId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/api/permissions/user?folderId=${folderId}&userId=${userId}`);
   }
 }

@@ -24,6 +24,8 @@ interface AuthResponse {
   username: string;
   email: string;
   entityId: number;
+  isAdmin: boolean;
+  entityName?: string;
 }
 
 @Injectable({
@@ -66,7 +68,7 @@ export class AuthService {
   login(username: string, password: string): Observable<AuthResponse> {
     const credentials = btoa(`${username}:${password}`);
     const headers = this.getHeaders().set('Authorization', `Basic ${credentials}`);
-    
+
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, {}, { headers })
       .pipe(
         tap(response => {
@@ -79,7 +81,12 @@ export class AuthService {
             const user: User = {
               id: response.id,
               username: response.username,
-              email: response.email
+              email: response.email,
+              entity: {
+                id: response.entityId,
+                name: response.entityName || 'Default Entity'
+              },
+              isAdmin: response.isAdmin
             };
             localStorage.setItem('currentUser', JSON.stringify(user));
             this.currentUserSubject.next(user);

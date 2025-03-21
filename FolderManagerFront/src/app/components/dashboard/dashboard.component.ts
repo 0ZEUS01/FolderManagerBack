@@ -2,13 +2,16 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { FolderService, FolderContents } from '../../services/folder.service';
+import { FolderService, FolderContents, FolderPermissions, UserPermission } from '../../services/folder.service';
 import { FileService } from '../../services/file.service';
 import { AccessHistoryService, RecentAccessDTO } from '../../services/access-history.service';
 import { FolderDTO } from '../../models/folder.dto';
 import { FileDTO } from '../../models/file.dto';
 import { AuthService } from '../../services/auth.service';
+import { UserService } from '../../services/user.service';
+import { User } from '../../models/user.model';
 import { ClickOutsideDirective } from '../../directives/click-outside.directive';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -32,6 +35,9 @@ export class DashboardComponent implements OnInit {
   breadcrumb: FolderDTO[] = [];
   showUserMenu = false;
   username: string = '';
+  isAdmin: boolean = false;
+  users: User[] = [];
+  selectedUsers: { userId: number, canRead: boolean, canUpdate: boolean, canDelete: boolean, canCreate: boolean }[] = [];
   folderHistory: number[] = []; // Store folder navigation history
   currentHistoryIndex: number = -1; // Track current position in history
   isDragging = false;
@@ -48,18 +54,45 @@ export class DashboardComponent implements OnInit {
   editingFile: FileDTO | null = null;
   editingFileName = '';
   viewMode: 'grid' | 'list' = 'grid';
+  
+  // Properties for drag and drop functionality
+  draggedFolder: FolderDTO | null = null;
+  dragOverFolder: FolderDTO | null = null;
+  dragSource: 'sidebar' | 'content' | null = null;
+  dragTarget: 'sidebar' | 'content' | null = null;
+  folderPositions: Map<number, number> = new Map(); // Maps folder IDs to positions
+  
+  // New properties for permissions management
+  showManagePermissionsModal = false;
+  permissionsFolder: FolderDTO | null = null;
+  folderPermissions: Array<{
+    userId: number;
+    username: string;
+    canRead: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
+    canCreate: boolean;
+  }> = [];
+  userSearchText = '';
+  activePermTab: 'current' | 'add' = 'current';
+  showEditPermissionModal = false;
+  editingPermission: any = null;
 
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
     public router: Router,
     private authService: AuthService,
-    private accessHistoryService: AccessHistoryService
+    private accessHistoryService: AccessHistoryService,
+    private userService: UserService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
     this.loadInitialContents();
     this.loadUsername();
+    this.loadUsers();
+    this.initializeFolderPositions();
   }
 
   loadInitialContents(): void {
@@ -111,8 +144,23 @@ export class DashboardComponent implements OnInit {
     const user = this.authService.getCurrentUser();
     if (user) {
       this.username = user.username;
+      this.isAdmin = user.isAdmin || false;
     } else {
       this.username = 'User';
+      this.isAdmin = false;
+    }
+  }
+
+  loadUsers(): void {
+    if (this.isAdmin) {
+      this.userService.getAllUsers().subscribe({
+        next: (users) => {
+          this.users = users;
+        },
+        error: (error) => {
+          console.error('Error loading users:', error);
+        }
+      });
     }
   }
 
@@ -195,72 +243,73 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  downloadFile(file: FileDTO, event: Event): void {
-    event.stopPropagation();
+  downloadFile(file: FileDTO, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
     
-    // Check permission
-    if (!(file.permissions?.canRead)) {
-      this.showToast('You do not have permission to download this file.', 'error');
+    if (!this.isAdmin && !(file.permissions?.canRead)) {
+      this.toastService.showError('You do not have permission to download this file');
       return;
     }
     
-    this.accessHistoryService.recordFileAccess(file.id, 'FILE_DOWNLOAD').subscribe({
-      next: () => {
-        this.fileService.downloadFile(file.id).subscribe({
-          next: (blob) => {
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = file.name;
-            link.click();
-            window.URL.revokeObjectURL(url);
-            this.showToast(`File "${file.name}" downloaded successfully.`, 'success');
-          },
-          error: (error) => {
-            console.error('Error downloading file:', error);
-            if (error.status === 401) {
-              this.authService.logout();
-            } else if (error.status === 404) {
-              this.showToast(`File "${file.name}" is no longer available on the server.`, 'error');
-            } else {
-              this.showToast('Error downloading file. Please try again.', 'error');
-            }
-          }
-        });
+    this.fileService.downloadFile(file.id || 0).subscribe({
+      next: (blob) => {
+        // Create a URL for the blob
+        const url = window.URL.createObjectURL(blob);
+        
+        // Create an anchor element and set its href to the blob URL
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name; // Set the file name
+        
+        // Append the anchor to the body, click it, and then remove it
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        this.closeMenus();
+        this.toastService.showSuccess(`File "${file.name}" downloaded successfully`);
+      },
+      error: (error) => {
+        console.error('Error downloading file:', error);
+        if (error.status === 404) {
+          this.toastService.showError(`File "${file.name}" is no longer available on the server`);
+        } else {
+          this.toastService.showError('Error downloading file. Please try again');
+        }
       }
     });
   }
 
-  deleteFile(file: FileDTO, event: Event): void {
-    event.stopPropagation();
+  deleteFile(file: FileDTO, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
     
-    // Check permission
-    if (!(file.permissions?.canDelete)) {
-      this.showToast('You do not have permission to delete this file.', 'error');
+    if (!this.isAdmin && !(file.permissions?.canDelete)) {
+      this.toastService.showError('You do not have permission to delete this file');
       return;
     }
     
-    if (confirm(`Are you sure you want to delete ${file.name}?`)) {
-      this.fileService.deleteFile(file.id).subscribe({
+    if (confirm(`Are you sure you want to delete the file "${file.name}"?`)) {
+      this.fileService.deleteFile(file.id || 0).subscribe({
         next: () => {
-          if (this.currentFolder) {
-            this.loadFolderContents(this.currentFolder.id);
-          } else {
-            this.loadInitialContents();
-          }
-          this.showToast(`File "${file.name}" deleted successfully.`, 'success');
+          console.log('File deleted successfully');
+          
+          // Remove from current folder contents
+          this.currentFolderContents.files = this.currentFolderContents.files.filter(f => f.id !== file.id);
+          
+          this.closeMenus();
+          this.toastService.showSuccess('File deleted successfully');
         },
         error: (error) => {
           console.error('Error deleting file:', error);
-          if (error.status === 401) {
-            this.authService.logout();
-          } else {
-            this.showToast('Error deleting file. Please try again.', 'error');
-          }
+          this.toastService.showError('Failed to delete file');
         }
       });
     }
-    this.activeFileMenu = null;
   }
 
   onFileUploaded(): void {
@@ -365,6 +414,8 @@ export class DashboardComponent implements OnInit {
 
   showCreateFolderDialog(): void {
     this.showCreateFolderModal = true;
+    this.newFolderName = '';
+    this.selectedUsers = [];
   }
 
   showFileUploadDialog(): void {
@@ -375,29 +426,98 @@ export class DashboardComponent implements OnInit {
     if (!name || name.trim() === '') {
       return;
     }
+
+    const parentId = this.currentFolder ? this.currentFolder.id : null;
     
-    // If we're in a folder, check if we have create permission
-    if (this.currentFolder && !(this.currentFolder.permissions?.canCreate)) {
-      this.showToast('You do not have permission to create folders here.', 'error');
-      return;
-    }
-    
-    this.folderService.createFolder(name.trim(), this.currentFolder?.id || null).subscribe({
-      next: (folder) => {
+    this.folderService.createFolder(name, parentId).subscribe({
+      next: (createdFolder) => {
         this.showCreateFolderModal = false;
         this.newFolderName = '';
-        if (this.currentFolder) {
-          this.loadFolderContents(this.currentFolder.id);
+        
+        // Set user permissions if there are any selected
+        if (this.isAdmin && this.selectedUsers.length > 0) {
+          // Assuming you have a method to set permissions in your service
+          this.setFolderPermissions(createdFolder.id);
+        }
+        
+        if (parentId) {
+          this.loadFolderContents(parentId);
         } else {
           this.loadRootFolders();
         }
-        this.showToast(`Folder "${folder.name}" created successfully.`, 'success');
+
+        this.selectedUsers = [];
       },
       error: (error) => {
         console.error('Error creating folder:', error);
-        this.showToast('Error creating folder. Please try again.', 'error');
       }
     });
+  }
+
+  setFolderPermissions(folderId: number): void {
+    // This is a placeholder - you would need to implement a service method to set permissions
+    // For each user in selectedUsers, create a permission record
+    this.selectedUsers.forEach(user => {
+      this.folderService.setUserPermission(folderId, user.userId, {
+        canRead: user.canRead,
+        canUpdate: user.canUpdate,
+        canDelete: user.canDelete,
+        canCreate: user.canCreate
+      }).subscribe({
+        next: () => {
+          console.log(`Permissions set for user ${user.userId} on folder ${folderId}`);
+        },
+        error: (error) => {
+          console.error(`Error setting permissions for user ${user.userId}:`, error);
+        }
+      });
+    });
+  }
+
+  // Add user to permissions list
+  toggleUserSelection(userId: number): void {
+    const index = this.selectedUsers.findIndex(u => u.userId === userId);
+    
+    if (index === -1) {
+      // If user is not selected, add with all permissions set
+      this.selectedUsers.push({
+        userId: userId,
+        canRead: true,
+        canCreate: true,
+        canUpdate: true,
+        canDelete: true
+      });
+    } else {
+      // If user is already selected, remove them
+      this.selectedUsers.splice(index, 1);
+    }
+  }
+
+  // Check if a user is selected
+  isUserSelected(userId: number): boolean {
+    return this.selectedUsers.some(u => u.userId === userId);
+  }
+
+  // Toggle a specific permission for a user
+  togglePermission(userId: number, permission: 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete'): void {
+    const userPermission = this.selectedUsers.find(u => u.userId === userId);
+    
+    if (userPermission) {
+      // Toggle the permission
+      userPermission[permission] = !userPermission[permission];
+      
+      // If read is unchecked, uncheck all other permissions
+      if (permission === 'canRead' && !userPermission.canRead) {
+        userPermission.canCreate = false;
+        userPermission.canUpdate = false;
+        userPermission.canDelete = false;
+      }
+      
+      // If any other permission is checked, ensure read is checked
+      if (permission !== 'canRead' && userPermission[permission]) {
+        userPermission.canRead = true;
+      }
+    }
   }
 
   onDragOver(event: DragEvent): void {
@@ -556,66 +676,85 @@ export class DashboardComponent implements OnInit {
   }
 
   updateFolder(): void {
-    if (!this.editingFolder || !this.editingFolderName.trim()) return;
-
-    // Check permission
-    if (!(this.editingFolder.permissions?.canUpdate)) {
-      this.showToast('You do not have permission to rename this folder.', 'error');
+    if (!this.editingFolder || (!this.isAdmin && !(this.editingFolder.permissions?.canUpdate))) {
+      this.toastService.showError('You do not have permission to update this folder');
       this.showEditFolderModal = false;
       return;
     }
 
-    this.folderService.updateFolder(this.editingFolder.id, this.editingFolderName.trim()).subscribe({
-      next: () => {
+    // Update the folder name
+    this.folderService.updateFolder(this.editingFolder.id || 0, this.editingFolder.name).subscribe({
+      next: (updatedFolder) => {
+        console.log('Folder updated:', updatedFolder);
         this.showEditFolderModal = false;
-        this.editingFolder = null;
-        this.editingFolderName = '';
         
-        // Refresh the current view
-        if (this.currentFolder) {
-          this.loadFolderContents(this.currentFolder.id);
-        } else {
-          this.loadInitialContents();
+        // Update the folder in the folders list
+        if (this.currentFolder?.id === updatedFolder.id) {
+          this.currentFolder = updatedFolder;
         }
-        this.loadRootFolders();
+        
+        if (this.currentFolder === null) {
+          // Update in root folders
+          const index = this.rootFolders.findIndex(f => f.id === updatedFolder.id);
+          if (index !== -1) {
+            this.rootFolders[index] = updatedFolder;
+          }
+        } else {
+          // Update in current folder contents
+          const index = this.currentFolderContents.folders.findIndex(f => f.id === updatedFolder.id);
+          if (index !== -1) {
+            this.currentFolderContents.folders[index] = updatedFolder;
+          }
+        }
+        
+        // Update breadcrumb if the folder is in it
+        const breadcrumbIndex = this.breadcrumb.findIndex(f => f.id === updatedFolder.id);
+        if (breadcrumbIndex !== -1) {
+          this.breadcrumb[breadcrumbIndex] = updatedFolder;
+        }
+        
+        this.toastService.showSuccess('Folder renamed successfully');
       },
       error: (error) => {
         console.error('Error updating folder:', error);
-        if (error.status === 401) {
-          this.authService.logout();
-        }
+        this.toastService.showError('Failed to rename folder');
       }
     });
   }
 
-  deleteFolder(folder: FolderDTO, event: Event): void {
-    event.stopPropagation();
+  deleteFolder(folder: FolderDTO, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
     
-    // Check permission
-    if (!(folder.permissions?.canDelete)) {
-      this.showToast('You do not have permission to delete this folder.', 'error');
+    if (!this.isAdmin && !(folder.permissions?.canDelete)) {
+      this.toastService.showError('You do not have permission to delete this folder');
       return;
     }
     
-    if (confirm(`Are you sure you want to delete "${folder.name}" and all its contents?`)) {
-      this.folderService.deleteFolder(folder.id).subscribe({
+    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? All contents will be deleted.`)) {
+      this.folderService.deleteFolder(folder.id || 0).subscribe({
         next: () => {
-          if (this.currentFolder && this.currentFolder.id === folder.id) {
-            this.navigateToPreviousFolder();
-          } else if (this.currentFolder) {
-            this.loadFolderContents(this.currentFolder.id);
+          console.log('Folder deleted successfully');
+          
+          // Remove from the appropriate list
+          if (this.currentFolder === null) {
+            // Remove from root folders
+            this.rootFolders = this.rootFolders.filter(f => f.id !== folder.id);
           } else {
-            this.loadRootFolders();
+            // Remove from current folder contents
+            this.currentFolderContents.folders = this.currentFolderContents.folders.filter(f => f.id !== folder.id);
           }
-          this.showToast(`Folder "${folder.name}" deleted successfully.`, 'success');
+          
+          this.closeMenus();
+          this.toastService.showSuccess('Folder deleted successfully');
         },
         error: (error) => {
           console.error('Error deleting folder:', error);
-          this.showToast('Error deleting folder. Please try again.', 'error');
+          this.toastService.showError('Failed to delete folder');
         }
       });
     }
-    this.activeFolderMenu = null;
   }
 
   openFolder(folder: FolderDTO | RecentAccessDTO) {
@@ -659,35 +798,28 @@ export class DashboardComponent implements OnInit {
   }
 
   updateFile(): void {
-    if (!this.editingFile || !this.editingFileName.trim()) {
-      return;
-    }
-
-    // Check permission
-    if (!(this.editingFile.permissions?.canUpdate)) {
-      this.showToast('You do not have permission to rename this file.', 'error');
+    if (!this.editingFile || (!this.isAdmin && !(this.editingFile.permissions?.canUpdate))) {
+      this.toastService.showError('You do not have permission to update this file');
       this.showEditFileModal = false;
       return;
     }
-
-    // Get the original file extension
-    const originalExtension = this.editingFile.name.split('.').pop()?.toLowerCase();
     
-    // Combine the new name with the original extension
-    const newFileName = `${this.editingFileName.trim()}.${originalExtension}`;
-
-    this.fileService.updateFile(this.editingFile.id, newFileName).subscribe({
-      next: () => {
+    this.fileService.updateFile(this.editingFile.id || 0, this.editingFile.name).subscribe({
+      next: (updatedFile) => {
+        console.log('File updated:', updatedFile);
         this.showEditFileModal = false;
-        this.editingFile = null;
-        this.editingFileName = '';
-        this.loadFolderContents(this.selectedFolderId, false);
+        
+        // Update the file in the files list
+        const index = this.currentFolderContents.files.findIndex(f => f.id === updatedFile.id);
+        if (index !== -1) {
+          this.currentFolderContents.files[index] = updatedFile;
+        }
+        
+        this.toastService.showSuccess('File renamed successfully');
       },
       error: (error) => {
         console.error('Error updating file:', error);
-        if (error.status === 401) {
-          this.authService.logout();
-        }
+        this.toastService.showError('Failed to rename file');
       }
     });
   }
@@ -701,16 +833,6 @@ export class DashboardComponent implements OnInit {
     this.viewMode = this.viewMode === 'grid' ? 'list' : 'grid';
   }
 
-  // Toast notification system
-  toast = { message: '', type: '', show: false };
-
-  showToast(message: string, type: 'success' | 'error' | 'info' = 'info'): void {
-    this.toast = { message, type, show: true };
-    setTimeout(() => {
-      this.toast.show = false;
-    }, 5000);
-  }
-
   navigateToPreviousFolder(): void {
     if (this.currentFolder && this.currentFolder.parentFolder) {
       // Navigate to parent folder
@@ -721,6 +843,328 @@ export class DashboardComponent implements OnInit {
       this.selectedFolderId = null;
       this.loadInitialContents();
     }
+  }
+
+  // Get a specific permission for a user
+  getUserPermission(userId: number, permission: 'canRead' | 'canUpdate' | 'canDelete' | 'canCreate'): boolean {
+    const userPermission = this.selectedUsers.find(u => u.userId === userId);
+    return userPermission ? userPermission[permission] : false;
+  }
+
+  // Get filtered users based on search text
+  get filteredUsers() {
+    return this.users
+      .filter(user => !user.isAdmin && (this.userSearchText ? 
+        user.username.toLowerCase().includes(this.userSearchText.toLowerCase()) : true
+      ));
+  }
+
+  // Show the permissions management dialog
+  showManagePermissionsDialog(folder: FolderDTO, event: Event): void {
+    event.stopPropagation();
+    this.permissionsFolder = folder;
+    this.showManagePermissionsModal = true;
+    this.selectedUsers = [];
+    this.activePermTab = 'current';
+    this.loadFolderPermissions(folder.id || 0);
+    this.activeFolderMenu = null;
+  }
+
+  // Load the permissions for a folder
+  loadFolderPermissions(folderId: number): void {
+    this.folderService.getFolderPermissions(folderId).subscribe({
+      next: (permissions: FolderPermissions) => {
+        this.folderPermissions = permissions.userPermissions || [];
+      },
+      error: (error: any) => {
+        console.error('Error loading folder permissions:', error);
+        this.toastService.showError('Failed to load folder permissions');
+      }
+    });
+  }
+
+  // Edit a permission
+  editPermission(permission: any): void {
+    this.editingPermission = {...permission};
+    this.showEditPermissionModal = true;
+  }
+
+  // Remove a permission
+  removePermission(permission: {
+    userId: number;
+    username: string;
+    canRead: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
+    canCreate: boolean;
+  }): void {
+    if (confirm(`Are you sure you want to remove permissions for ${permission.username}?`)) {
+      this.folderService.removeUserPermission(this.permissionsFolder?.id || 0, permission.userId).subscribe({
+        next: () => {
+          this.toastService.showSuccess('Permission removed successfully');
+          this.loadFolderPermissions(this.permissionsFolder?.id || 0);
+        },
+        error: (error: any) => {
+          console.error('Error removing permission:', error);
+          this.toastService.showError('Failed to remove permission');
+        }
+      });
+    }
+  }
+
+  // Update a permission
+  updatePermission(): void {
+    if (!this.editingPermission || !this.permissionsFolder) {
+      this.toastService.showError('Error updating permission');
+      return;
+    }
+    
+    // If read permission is removed, remove all other permissions too
+    if (!this.editingPermission.canRead) {
+      this.editingPermission.canCreate = false;
+      this.editingPermission.canUpdate = false;
+      this.editingPermission.canDelete = false;
+    }
+    
+    this.folderService.setUserPermission(
+      this.permissionsFolder.id || 0,
+      this.editingPermission.userId,
+      {
+        canRead: this.editingPermission.canRead,
+        canCreate: this.editingPermission.canCreate,
+        canUpdate: this.editingPermission.canUpdate,
+        canDelete: this.editingPermission.canDelete
+      }
+    ).subscribe({
+      next: () => {
+        this.toastService.showSuccess('Permission updated successfully');
+        this.showEditPermissionModal = false;
+        this.loadFolderPermissions(this.permissionsFolder?.id || 0);
+      },
+      error: (error) => {
+        console.error('Error updating permission:', error);
+        this.toastService.showError('Failed to update permission');
+      }
+    });
+  }
+
+  // Save permissions for selected users
+  savePermissions(): void {
+    if (!this.permissionsFolder || this.selectedUsers.length === 0) {
+      this.showManagePermissionsModal = false;
+      return;
+    }
+
+    // Process permissions one by one in sequence
+    let savedCount = 0;
+    const totalToSave = this.selectedUsers.length;
+    
+    // Process one permission at a time to avoid race conditions
+    const processNextPermission = (index: number) => {
+      if (index >= this.selectedUsers.length) {
+        // All permissions processed
+        this.toastService.showSuccess(`${savedCount} permissions saved successfully`);
+        this.showManagePermissionsModal = false;
+        this.selectedUsers = [];
+        return;
+      }
+      
+      const user = this.selectedUsers[index];
+      const permissions: UserPermission = {
+        canRead: user.canRead,
+        canCreate: user.canCreate,
+        canUpdate: user.canUpdate,
+        canDelete: user.canDelete
+      };
+      
+      this.folderService.setUserPermission(
+        this.permissionsFolder?.id || 0,
+        user.userId,
+        permissions
+      ).subscribe({
+        next: () => {
+          savedCount++;
+          processNextPermission(index + 1);
+        },
+        error: (error: any) => {
+          console.error(`Error saving permission for user ${user.userId}:`, error);
+          // Continue processing the rest even if one fails
+          processNextPermission(index + 1);
+        }
+      });
+    };
+    
+    // Start processing permissions
+    processNextPermission(0);
+  }
+
+  // Initialize folder positions based on current order
+  initializeFolderPositions(): void {
+    this.folderPositions.clear();
+    
+    // Set positions for root folders
+    this.rootFolders.forEach((folder, index) => {
+      if (folder.id) {
+        this.folderPositions.set(folder.id, index);
+      }
+    });
+    
+    // Set positions for current folder contents
+    this.currentFolderContents.folders.forEach((folder, index) => {
+      if (folder.id) {
+        this.folderPositions.set(folder.id, index);
+      }
+    });
+  }
+
+  // Update folder positions when folders are reordered
+  updateFolderPositions(): void {
+    // Sort folders based on positions
+    this.rootFolders.sort((a, b) => {
+      const posA = a.id ? this.folderPositions.get(a.id) || 0 : 0;
+      const posB = b.id ? this.folderPositions.get(b.id) || 0 : 0;
+      return posA - posB;
+    });
+    
+    this.currentFolderContents.folders.sort((a, b) => {
+      const posA = a.id ? this.folderPositions.get(a.id) || 0 : 0;
+      const posB = b.id ? this.folderPositions.get(b.id) || 0 : 0;
+      return posA - posB;
+    });
+    
+    // Here you would also update the backend with the new order
+    // This would require a new service method to save folder positions
+  }
+
+  // Folder drag and drop methods
+  onFolderDragStart(folder: FolderDTO, event: DragEvent, source: 'sidebar' | 'content'): void {
+    this.draggedFolder = folder;
+    this.dragSource = source;
+    
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', folder.id?.toString() || '');
+    }
+  }
+
+  onFolderDragOver(folder: FolderDTO, event: DragEvent, target: 'sidebar' | 'content'): void {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (this.draggedFolder && this.draggedFolder.id !== folder.id) {
+      this.dragOverFolder = folder;
+      this.dragTarget = target;
+      
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+    }
+  }
+
+  onFolderDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragOverFolder = null;
+  }
+
+  onFolderDrop(folder: FolderDTO, event: DragEvent, target: 'sidebar' | 'content'): void {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (!this.draggedFolder || this.draggedFolder.id === folder.id) {
+      return;
+    }
+
+    // Handle reordering within the same parent
+    if (this.dragSource === target) {
+      let folders = target === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
+      
+      // Get indices
+      const draggedIndex = folders.findIndex(f => f.id === this.draggedFolder?.id);
+      const targetIndex = folders.findIndex(f => f.id === folder.id);
+      
+      if (draggedIndex !== -1 && targetIndex !== -1) {
+        // Remove dragged folder from its current position
+        const [draggedFolder] = folders.splice(draggedIndex, 1);
+        
+        // Insert it at the new position
+        folders.splice(targetIndex, 0, draggedFolder);
+        
+        // Update UI - this would be replaced with a backend call in production
+        if (target === 'sidebar') {
+          this.rootFolders = [...folders];
+        } else {
+          this.currentFolderContents.folders = [...folders];
+        }
+        
+        // In a real application, you would call a service method to update folder order
+        // this.folderService.updateFolderOrder(folderId, newPosition);
+      }
+    }
+    
+    // Reset drag state
+    this.draggedFolder = null;
+    this.dragOverFolder = null;
+    this.dragSource = null;
+    this.dragTarget = null;
+  }
+
+  onContainerDragOver(event: DragEvent, target: 'sidebar' | 'content'): void {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (this.draggedFolder) {
+      this.dragTarget = target;
+      
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+      }
+    }
+  }
+
+  onContainerDrop(event: DragEvent, target: 'sidebar' | 'content'): void {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (!this.draggedFolder) {
+      return;
+    }
+    
+    // Add the folder to the end of the target container
+    if (this.dragSource !== target) {
+      let sourceContainer = this.dragSource === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
+      let targetContainer = target === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
+      
+      // Remove from source container
+      const draggedIndex = sourceContainer.findIndex(f => f.id === this.draggedFolder?.id);
+      if (draggedIndex !== -1) {
+        const [draggedFolder] = sourceContainer.splice(draggedIndex, 1);
+        
+        // Add to target container
+        targetContainer.push(draggedFolder);
+        
+        // Update UI
+        if (this.dragSource === 'sidebar') {
+          this.rootFolders = [...sourceContainer];
+        } else {
+          this.currentFolderContents.folders = [...sourceContainer];
+        }
+        
+        if (target === 'sidebar') {
+          this.rootFolders = [...targetContainer];
+        } else {
+          this.currentFolderContents.folders = [...targetContainer];
+        }
+        
+        // In a real application, you would update the folder's parent
+        // this.folderService.moveFolder(draggedFolder.id, newParentId);
+      }
+    }
+    
+    // Reset drag state
+    this.draggedFolder = null;
+    this.dragSource = null;
+    this.dragTarget = null;
   }
 }
 

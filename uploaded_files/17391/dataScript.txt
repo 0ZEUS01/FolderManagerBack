@@ -1,0 +1,183 @@
+-- BEGIN: Cleanup existing data
+BEGIN;
+
+-- First disable triggers temporarily to avoid issues with cascading deletes
+SET session_replication_role = 'replica';
+
+-- Delete all file records
+DELETE FROM file;
+
+-- Delete all user_permission records
+DELETE FROM user_permission;
+
+-- Delete all folder records
+DELETE FROM folder;
+
+-- Restore triggers
+SET session_replication_role = 'origin';
+
+-- Commit the transaction
+COMMIT;
+-- END: Cleanup
+
+-- BEGIN: Insert new test data structure
+DO $$
+DECLARE
+    project_id BIGINT;
+    volet_id BIGINT;
+    mission_id BIGINT;
+    bassin_id BIGINT;
+    subfolder_id BIGINT;
+    doc_sig_id BIGINT;
+    file_id BIGINT;
+    file_extensions TEXT[] := ARRAY['pdf', 'docx', 'xlsx', 'png', 'jpg', 'txt', 'pptx', 'zip', 'csv', 'dwg'];
+    content_types TEXT[] := ARRAY[
+        'application/pdf', 
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'image/png',
+        'image/jpeg',
+        'text/plain',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/zip',
+        'text/csv',
+        'application/acad'
+    ];
+    ext_index INTEGER;
+    creator_id INTEGER := 3; -- Creator of all folders
+    team_member_id INTEGER := 1; -- User with varied permissions
+BEGIN
+    -- Create 3 Projects
+    FOR p IN 1..3 LOOP
+        -- Insert Project folder
+        INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+        VALUES ('Projet ' || p, NULL, 'user3', NOW(), 'user3', NOW())
+        RETURNING id INTO project_id;
+        
+        -- Add full permission for user 3 (creator) on this project folder
+        INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+        VALUES (project_id, creator_id, true, true, true, true, 'user3', NOW(), 'user3', NOW());
+        
+        -- Define permissions based on project
+        IF p = 1 THEN
+            -- Project 1: User 1 has read-only permissions
+            INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+            VALUES (project_id, team_member_id, false, true, false, false, 'user3', NOW(), 'user3', NOW());
+        ELSIF p = 2 THEN
+            -- Project 2: User 1 has no access at all
+            -- No permission record means no access
+        ELSIF p = 3 THEN 
+            -- Project 3: User 1 has full permissions
+            INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+            VALUES (project_id, team_member_id, true, true, true, true, 'user3', NOW(), 'user3', NOW());
+        END IF;
+        
+        -- Create 10 Volets per Project
+        FOR v IN 1..10 LOOP
+            -- Insert Volet folder
+            INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+            VALUES ('Volet ' || v, project_id, 'user3', NOW(), 'user3', NOW())
+            RETURNING id INTO volet_id;
+            
+            -- Special case: Override for Project 2, Volet 5 - give user 1 read access
+            IF p = 2 AND v = 5 THEN
+                INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+                VALUES (volet_id, team_member_id, false, true, false, false, 'user3', NOW(), 'user3', NOW());
+            END IF;
+            
+            -- Create 3 Missions per Volet
+            FOR m IN 1..3 LOOP
+                -- Insert Mission folder
+                INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                VALUES ('Mission ' || m, volet_id, 'user3', NOW(), 'user3', NOW())
+                RETURNING id INTO mission_id;
+                
+                -- Special case: Override for Project 3, Volet 2, Mission 1 - read-only
+                IF p = 3 AND v = 2 AND m = 1 THEN
+                    INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES (mission_id, team_member_id, false, true, false, false, 'user3', NOW(), 'user3', NOW());
+                END IF;
+                
+                -- Create 10 Bassins per Mission
+                FOR b IN 1..10 LOOP
+                    -- Insert Bassin folder
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Bassin ' || b, mission_id, 'user3', NOW(), 'user3', NOW())
+                    RETURNING id INTO bassin_id;
+                    
+                    -- Create the three standard folders per Bassin
+                    -- 1. Versions définitives
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Versions définitives', bassin_id, 'user3', NOW(), 'user3', NOW())
+                    RETURNING id INTO subfolder_id;
+                    
+                    -- Add random files to Versions définitives
+                    FOR f IN 1..floor(random() * 5 + 2)::INT LOOP
+                        ext_index := floor(random() * array_length(file_extensions, 1) + 1)::INT;
+                        INSERT INTO file (name, path, parent_folder_id, content_type, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (
+                            'Fichier_Def_' || f || '.' || file_extensions[ext_index],
+                            'uploaded_files/' || subfolder_id || '/Fichier_Def_' || f || '.' || file_extensions[ext_index],
+                            subfolder_id,
+                            content_types[ext_index],
+                            'user3', NOW(), 'user3', NOW()
+                        );
+                    END LOOP;
+                    
+                    -- 2. Doc Sig
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Doc Sig', bassin_id, 'user3', NOW(), 'user3', NOW())
+                    RETURNING id INTO doc_sig_id;
+                    
+                    -- Special case: For Project 1, allow full access to all Doc Sig folders
+                    IF p = 1 THEN
+                        -- Override inherited permissions - make this folder have full access
+                        INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (doc_sig_id, team_member_id, true, true, true, true, 'user3', NOW(), 'user3', NOW());
+                    END IF;
+                    
+                    -- Add random files to Doc Sig
+                    FOR f IN 1..floor(random() * 4 + 1)::INT LOOP
+                        ext_index := floor(random() * array_length(file_extensions, 1) + 1)::INT;
+                        INSERT INTO file (name, path, parent_folder_id, content_type, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (
+                            'Sig_Doc_' || f || '.' || file_extensions[ext_index],
+                            'uploaded_files/' || doc_sig_id || '/Sig_Doc_' || f || '.' || file_extensions[ext_index],
+                            doc_sig_id,
+                            content_types[ext_index],
+                            'user3', NOW(), 'user3', NOW()
+                        );
+                    END LOOP;
+                    
+                    -- 3. Versions Intermédiaires
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Versions Intermédiaires', bassin_id, 'user3', NOW(), 'user3', NOW())
+                    RETURNING id INTO subfolder_id;
+                    
+                    -- Special case: For Project 2, Volet 5, give create-only to Versions Intermédiaires folders
+                    IF p = 2 AND v = 5 THEN
+                        INSERT INTO user_permission (root_folder_id, user_id, can_create, can_read, can_update, can_delete, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (subfolder_id, team_member_id, true, true, false, false, 'user3', NOW(), 'user3', NOW());
+                    END IF;
+                    
+                    -- Add random files to Versions Intermédiaires
+                    FOR f IN 1..floor(random() * 7 + 3)::INT LOOP
+                        ext_index := floor(random() * array_length(file_extensions, 1) + 1)::INT;
+                        INSERT INTO file (name, path, parent_folder_id, content_type, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (
+                            'Intermediaire_' || f || '.' || file_extensions[ext_index],
+                            'uploaded_files/' || subfolder_id || '/Intermediaire_' || f || '.' || file_extensions[ext_index],
+                            subfolder_id,
+                            content_types[ext_index],
+                            'user3', NOW(), 'user3', NOW()
+                        );
+                    END LOOP;
+                    
+                END LOOP; -- End Bassin loop
+            END LOOP; -- End Mission loop
+        END LOOP; -- End Volet loop
+    END LOOP; -- End Project loop
+
+    -- Log completion
+    RAISE NOTICE 'Test data structure created successfully with inheritance-based permissions';
+END $$;

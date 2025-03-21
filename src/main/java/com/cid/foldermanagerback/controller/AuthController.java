@@ -107,6 +107,8 @@ public class AuthController {
             response.put("username", user.getUsername());
             response.put("email", user.getEmail());
             response.put("entityId", user.getEntity().getId());
+            response.put("entityName", user.getEntity().getName());
+            response.put("isAdmin", user.isAdmin());
             
             return ResponseEntity.ok(response);
         }
@@ -136,6 +138,8 @@ public class AuthController {
             response.put("username", updatedUser.getUsername());
             response.put("email", updatedUser.getEmail());
             response.put("entityId", updatedUser.getEntity().getId());
+            response.put("entityName", updatedUser.getEntity().getName());
+            response.put("isAdmin", updatedUser.isAdmin());
             
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {

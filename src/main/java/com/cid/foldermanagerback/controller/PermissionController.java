@@ -1,10 +1,10 @@
 package com.cid.foldermanagerback.controller;
 
 import com.cid.foldermanagerback.model.*;
-import com.cid.foldermanagerback.repository.EntityRepository;
-import com.cid.foldermanagerback.repository.FolderRepository;
-import com.cid.foldermanagerback.repository.UserRepository;
+import com.cid.foldermanagerback.service.FolderService;
 import com.cid.foldermanagerback.service.PermissionService;
+import com.cid.foldermanagerback.service.UserService;
+import com.cid.foldermanagerback.repository.EntityRepository;
 import com.cid.foldermanagerback.exception.SecurityException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -18,36 +18,36 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/permissions")
+@RequestMapping("/api/permissions")
 @CrossOrigin(origins = "*") // For development - restrict in production
 public class PermissionController {
 
     private final PermissionService permissionService;
-    private final UserRepository userRepository;
+    private final FolderService folderService;
+    private final UserService userService;
     private final EntityRepository entityRepository;
-    private final FolderRepository folderRepository;
 
     public PermissionController(PermissionService permissionService,
-                                UserRepository userRepository,
-                                EntityRepository entityRepository,
-                                FolderRepository folderRepository) {
+                               FolderService folderService,
+                               UserService userService,
+                               EntityRepository entityRepository) {
         this.permissionService = permissionService;
-        this.userRepository = userRepository;
+        this.folderService = folderService;
+        this.userService = userService;
         this.entityRepository = entityRepository;
-        this.folderRepository = folderRepository;
     }
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication.getName();
-        return userRepository.findByUsername(username)
+        return userService.getUserByUsername(username)
                 .orElseThrow(() -> new SecurityException("User not found"));
     }
 
     @GetMapping("/folder/{folderId}")
     public ResponseEntity<?> getFolderPermissions(@PathVariable Long folderId) {
         User currentUser = getCurrentUser();
-        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        Optional<Folder> folderOpt = folderService.getFolder(folderId, currentUser);
         
         if (folderOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -96,34 +96,43 @@ public class PermissionController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/user")
-    public ResponseEntity<?> setUserPermission(@RequestBody Map<String, Object> request) {
+    @PostMapping("/folder/{folderId}/user/{userId}")
+    public ResponseEntity<?> setUserPermission(
+            @PathVariable Long folderId,
+            @PathVariable Long userId,
+            @RequestBody Map<String, Boolean> permissions) {
+        
         User currentUser = getCurrentUser();
         
-        Long folderId = Long.valueOf(request.get("folderId").toString());
-        Long userId = Long.valueOf(request.get("userId").toString());
-        boolean canCreate = (Boolean) request.get("canCreate");
-        boolean canRead = (Boolean) request.get("canRead");
-        boolean canUpdate = (Boolean) request.get("canUpdate");
-        boolean canDelete = (Boolean) request.get("canDelete");
+        // Only admin can set permissions
+        if (!currentUser.isAdmin()) {
+            return ResponseEntity.status(403).build();
+        }
         
-        Optional<Folder> folderOpt = folderRepository.findById(folderId);
-        Optional<User> userOpt = userRepository.findById(userId);
+        // Get the folder
+        Optional<Folder> folderOpt = folderService.getFolder(folderId, currentUser);
+        if (folderOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
         
-        if (folderOpt.isEmpty() || userOpt.isEmpty()) {
+        // Get the target user
+        Optional<User> targetUserOpt = userService.getUserById(userId);
+        if (targetUserOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         
         Folder folder = folderOpt.get();
-        User targetUser = userOpt.get();
+        User targetUser = targetUserOpt.get();
         
-        // Check if the current user has admin permission on the folder
-        if (!permissionService.hasPermission(currentUser, folder, PermissionType.UPDATE)) {
-            return ResponseEntity.status(403).body("Permission denied");
-        }
+        // Extract permissions from request
+        boolean canCreate = permissions.getOrDefault("canCreate", false);
+        boolean canRead = permissions.getOrDefault("canRead", true); // Read is minimum permission
+        boolean canUpdate = permissions.getOrDefault("canUpdate", false);
+        boolean canDelete = permissions.getOrDefault("canDelete", false);
         
-        // Set the permission
-        permissionService.setUserPermission(targetUser, folder, canCreate, canRead, canUpdate, canDelete);
+        // Set the permissions
+        UserPermission userPermission = permissionService.setUserPermission(
+            targetUser, folder, canCreate, canRead, canUpdate, canDelete);
         
         return ResponseEntity.ok().build();
     }
@@ -139,7 +148,7 @@ public class PermissionController {
         boolean canUpdate = (Boolean) request.get("canUpdate");
         boolean canDelete = (Boolean) request.get("canDelete");
         
-        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        Optional<Folder> folderOpt = folderService.getFolder(folderId, currentUser);
         Optional<Entity> entityOpt = entityRepository.findById(entityId);
         
         if (folderOpt.isEmpty() || entityOpt.isEmpty()) {
@@ -164,8 +173,8 @@ public class PermissionController {
     public ResponseEntity<?> removeUserPermission(@RequestParam Long folderId, @RequestParam Long userId) {
         User currentUser = getCurrentUser();
         
-        Optional<Folder> folderOpt = folderRepository.findById(folderId);
-        Optional<User> userOpt = userRepository.findById(userId);
+        Optional<Folder> folderOpt = folderService.getFolder(folderId, currentUser);
+        Optional<User> userOpt = userService.getUserById(userId);
         
         if (folderOpt.isEmpty() || userOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -189,7 +198,7 @@ public class PermissionController {
     public ResponseEntity<?> removeEntityPermission(@RequestParam Long folderId, @RequestParam Long entityId) {
         User currentUser = getCurrentUser();
         
-        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        Optional<Folder> folderOpt = folderService.getFolder(folderId, currentUser);
         Optional<Entity> entityOpt = entityRepository.findById(entityId);
         
         if (folderOpt.isEmpty() || entityOpt.isEmpty()) {

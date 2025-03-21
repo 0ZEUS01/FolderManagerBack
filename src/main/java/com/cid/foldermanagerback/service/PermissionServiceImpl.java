@@ -22,6 +22,11 @@ public class PermissionServiceImpl implements PermissionService {
 
     @Override
     public boolean hasPermission(User user, Folder folder, PermissionType permissionType) {
+        // Admin users bypass all permission checks
+        if (user.isAdmin()) {
+            return true;
+        }
+        
         PermissionResult result = getUserPermissions(user, folder);
         
         switch (permissionType) {
@@ -80,6 +85,17 @@ public class PermissionServiceImpl implements PermissionService {
 
     @Override
     public PermissionResult getUserPermissions(User user, Folder folder) {
+        // Admins get full permissions on all folders
+        if (user.isAdmin()) {
+            return new PermissionResult(
+                true, // canCreate
+                true, // canRead
+                true, // canUpdate
+                true, // canDelete
+                true  // isUserSpecific
+            );
+        }
+        
         // First, check for user-specific permissions
         Optional<UserPermission> userPermission = userPermissionRepository.findByUserAndRootFolder(user, folder);
         

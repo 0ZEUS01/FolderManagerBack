@@ -101,7 +101,12 @@ public class FileServiceImpl implements FileService {
         File file = fileRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("File not found"));
         
-        // Check folder permissions first
+        // Admin users can access any file
+        if (user.isAdmin()) {
+            return file;
+        }
+        
+        // Check folder permissions for regular users
         if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.READ)) {
             throw new SecurityException("You don't have permission to access this file");
         }
@@ -123,6 +128,11 @@ public class FileServiceImpl implements FileService {
         }
         
         Folder folder = folderOpt.get();
+        
+        // Admin users can see all files
+        if (user.isAdmin()) {
+            return fileRepository.findByParentFolder(folder);
+        }
         
         // Check if user has read permission in the folder
         if (!permissionService.hasPermission(user, folder, PermissionType.READ)) {
@@ -165,23 +175,23 @@ public class FileServiceImpl implements FileService {
     }
 
     private void deleteFileInternal(File file) {
-        // Delete access history records first
-        System.out.println("Deleting access history records");
-        accessHistoryRepository.deleteByFile(file);
-        
-        // Try to delete the physical file if it exists
-        System.out.println("Attempting to delete physical file at: " + file.getPath());
-        boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
-        
-        if (!physicalFileDeleted) {
-            System.out.println("Physical file not found or could not be deleted, proceeding with database cleanup");
-        } else {
-            System.out.println("Physical file deleted successfully");
-        }
-        
-        // Delete the database record regardless of physical file status
-        fileRepository.delete(file);
-        System.out.println("Database record deleted successfully");
+            // Delete access history records first
+            System.out.println("Deleting access history records");
+            accessHistoryRepository.deleteByFile(file);
+            
+            // Try to delete the physical file if it exists
+            System.out.println("Attempting to delete physical file at: " + file.getPath());
+            boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
+            
+            if (!physicalFileDeleted) {
+                System.out.println("Physical file not found or could not be deleted, proceeding with database cleanup");
+            } else {
+                System.out.println("Physical file deleted successfully");
+            }
+            
+            // Delete the database record regardless of physical file status
+            fileRepository.delete(file);
+            System.out.println("Database record deleted successfully");
     }
 
     @Override
@@ -217,7 +227,12 @@ public class FileServiceImpl implements FileService {
         
         File file = fileOpt.get();
         
-        // Check folder permissions
+        // Admin users can access any file
+        if (user.isAdmin()) {
+            return Optional.of(file);
+        }
+        
+        // Check folder permissions for regular users
         if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.READ)) {
             return Optional.empty();
         }

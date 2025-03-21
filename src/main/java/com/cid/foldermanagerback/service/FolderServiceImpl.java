@@ -64,7 +64,8 @@ public class FolderServiceImpl implements FolderService {
         
         if (folderOpt.isPresent()) {
             Folder folder = folderOpt.get();
-            if (permissionService.hasPermission(user, folder, PermissionType.READ)) {
+            // Admin users can access any folder
+            if (user.isAdmin() || permissionService.hasPermission(user, folder, PermissionType.READ)) {
                 return Optional.of(folder);
             } else {
                 // User does not have permission to read this folder
@@ -92,7 +93,12 @@ public class FolderServiceImpl implements FolderService {
             
             // Check if user has read permission on parent folder
             if (permissionService.hasPermission(user, parent, PermissionType.READ)) {
-                // Return only subfolders where user has READ permission
+                // Admin users can see all subfolders
+                if (user.isAdmin()) {
+                    return parent.getSubFolders();
+                }
+                
+                // Regular users can only see subfolders where they have READ permission
                 return parent.getSubFolders().stream()
                     .filter(folder -> permissionService.hasPermission(user, folder, PermissionType.READ))
                     .collect(Collectors.toList());
@@ -104,7 +110,12 @@ public class FolderServiceImpl implements FolderService {
 
     @Override
     public List<Folder> getRootFolders(User user) {
-        // Get all folders without a parent where the user has READ permission
+        // Admin users can see all root folders
+        if (user.isAdmin()) {
+            return folderRepository.findByParentFolderIsNull();
+        }
+        
+        // Regular users can only see folders they have READ permission for
         return folderRepository.findByParentFolderIsNull().stream()
                 .filter(folder -> permissionService.hasPermission(user, folder, PermissionType.READ))
                 .collect(Collectors.toList());

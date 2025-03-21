@@ -680,6 +680,8 @@
     width: 100%;
     max-width: 500px;
     overflow: hidden;
+    padding: 0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 
     .modal-header {
       padding: 1.5rem;
@@ -784,6 +786,8 @@
         font-size: 1rem;
         cursor: pointer;
         transition: all 0.2s;
+        min-width: 100px;
+        font-weight: 500;
 
         &.cancel-button {
           background-color: #f5f5f5;
@@ -794,7 +798,7 @@
           }
         }
 
-        &.create-button {
+        &.create-button, &.save-button {
           background-color: #3498db;
           color: white;
 
@@ -829,54 +833,313 @@ button.disabled:hover {
   transform: none;
 }
 
-/* Toast notification styles */
-.toast-container {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1000;
+// Enhanced user permissions UI
+.user-permissions {
+  margin-top: 20px;
+  border-top: 1px solid #ddd;
+  padding-top: 20px;
+
+  h4 {
+    margin-bottom: 15px;
+    font-size: 16px;
+    color: #333;
+  }
 }
 
-.toast {
-  padding: 12px 20px;
+.user-search {
+  margin-bottom: 15px;
+  
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    margin-bottom: 15px;
+  }
+}
+
+.user-list {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #e0e0e0;
   border-radius: 4px;
-  color: white;
+  padding: 10px;
+}
+
+.user-item {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &:hover {
+    background-color: #f9f9f9;
+  }
+}
+
+.user-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  label {
+    cursor: pointer;
+    font-weight: 500;
+    flex-grow: 1;
+  }
+
+  input[type="checkbox"] {
+    cursor: pointer;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.permission-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-left: 26px;
+  padding: 10px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.permission-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  label {
+    font-size: 13px;
+    color: #444;
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+}
+
+/* Updated styles for permissions tables */
+.permissions-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 10px;
+  background-color: #fff;
+  table-layout: fixed;
+}
+
+.permissions-table th {
+  font-weight: 600;
+  background-color: #f5f5f5;
+  padding: 12px 8px;
+  border-bottom: 1px solid #ddd;
+}
+
+.permissions-table td {
+  padding: 10px 8px;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid #eee;
+}
+
+.perm-col {
+  width: 70px;
+  text-align: center;
+}
+
+.user-col {
+  text-align: left;
+  min-width: 200px;
+  padding-left: 15px;
+  padding-right: 15px;
+  vertical-align: middle;
+}
+
+.actions-col {
+  width: 80px;
+}
+
+.user-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.user-label input[type="checkbox"] {
+  margin: 0;
+}
+
+.fa-check {
+  color: #2ecc71;
+}
+
+.fa-times {
+  color: #e74c3c;
+}
+
+/* Make sure modals are large enough */
+.permissions-modal {
+  width: 95%;
+  max-width: 900px;
+  max-height: 95vh;
+}
+
+.modal-content {
+  max-height: 95vh;
+  overflow-y: auto;
+  width: 100%;
+}
+
+/* Style for left-aligned checkboxes */
+.left-checkbox {
+  margin-right: 10px;
+  vertical-align: middle;
+  width: 18px;
+  height: 18px;
+}
+
+/* Remove right checkbox styling */
+.right-checkbox {
+  display: none;
+}
+
+/* Adjust action buttons */
+.action-btn {
+  background: none;
+  border: none;
+  padding: 5px;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.action-btn:hover {
+  opacity: 1;
+}
+
+.action-btn.edit {
+  color: #3498db;
+}
+
+.action-btn.delete {
+  color: #e74c3c;
+}
+
+/* Improved tabs styling */
+.tabs-header {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 15px;
+}
+
+.tabs-header button {
+  padding: 10px 15px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  color: #666;
   font-weight: 500;
-  min-width: 250px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-  animation: slideIn 0.3s ease-out forwards;
+  transition: all 0.2s;
 }
 
-.toast.success {
-  background-color: #4caf50;
+.tabs-header button.active {
+  border-bottom-color: #3498db;
+  color: #3498db;
+  font-weight: 600;
 }
 
-.toast.error {
-  background-color: #f44336;
+.tabs-header button:hover:not(.active) {
+  background-color: #f5f5f5;
 }
 
-.toast.info {
-  background-color: #2196f3;
+.tab-content {
+  padding: 15px 0;
 }
 
-@keyframes slideIn {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
+/* Drag and Drop styles */
+.folder-list li,
+.grid-item, .list-item {
+  transition: all 0.2s ease;
+  
+  &.dragging {
+    opacity: 0.5;
+    transform: scale(0.95);
+    z-index: 100;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    
+    .folder-item, .item-content {
+      background-color: #f8f9fa;
+      border: 2px dashed #3498db;
+    }
   }
-  to {
-    transform: translateX(0);
-    opacity: 1;
+  
+  &.drag-over {
+    border: 2px dashed #3498db;
+    background-color: rgba(52, 152, 219, 0.1);
+    transform: scale(1.02);
+    z-index: 10;
+    
+    .folder-item, .item-content {
+      background-color: rgba(52, 152, 219, 0.1);
+    }
   }
 }
 
-@keyframes slideOut {
-  from {
-    transform: translateX(0);
-    opacity: 1;
+.folder-list,
+.grid-container, 
+.list-container {
+  min-height: 100px;
+  
+  &.drag-over {
+    background-color: rgba(52, 152, 219, 0.05);
+    border: 2px dashed #3498db;
+    border-radius: 4px;
   }
-  to {
-    transform: translateX(100%);
-    opacity: 0;
+}
+
+/* Ensure draggable items look draggable */
+[draggable="true"] {
+  cursor: grab;
+  
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* Custom drag image */
+.drag-image {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  z-index: -1;
+  padding: 8px 12px;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  
+  &::before {
+    content: '';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    margin-right: 8px;
   }
 }
