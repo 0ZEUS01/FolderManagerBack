@@ -31,6 +31,7 @@ public class FolderMapper {
         FolderDTO dto = new FolderDTO();
         dto.setId(folder.getId());
         dto.setName(folder.getName());
+        dto.setPinned(folder.isPinned());
         
         if (folder.getParentFolder() != null) {
             dto.setParentFolderId(folder.getParentFolder().getId());
@@ -92,6 +93,7 @@ public class FolderMapper {
         Folder folder = new Folder();
         folder.setId(dto.getId());
         folder.setName(dto.getName());
+        folder.setPinned(dto.isPinned());
         
         // Parent folder, subfolders and files should be set by the service layer
         return folder;

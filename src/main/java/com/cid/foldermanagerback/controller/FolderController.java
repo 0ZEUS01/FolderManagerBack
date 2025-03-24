@@ -261,4 +261,40 @@ public class FolderController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error moving folder: " + e.getMessage());
         }
     }
+
+    /**
+     * Toggle the pinned status of a folder
+     */
+    @PostMapping("/{id}/pin")
+    public ResponseEntity<FolderDTO> togglePinned(@PathVariable Long id, @RequestBody Map<String, Boolean> request) {
+        User currentUser = getCurrentUser();
+        if (currentUser == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        
+        // Get the pinned status from the request
+        Boolean isPinned = request.get("pinned");
+        if (isPinned == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        
+        try {
+            // Toggle pinned status
+            Folder updatedFolder = folderService.togglePinned(id, isPinned, currentUser);
+            
+            // Get permissions for response
+            PermissionResult permissions = permissionService.getUserPermissions(currentUser, updatedFolder);
+            
+            // Convert back to DTO
+            FolderDTO responseDTO = folderMapper.toDTO(updatedFolder, permissions);
+            
+            return ResponseEntity.ok(responseDTO);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
 }

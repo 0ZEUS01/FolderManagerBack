@@ -21,4 +21,5 @@ public class FolderDTO {
     private PermissionDTO permissions;
     private String createdAt;
     private String updatedAt;
+    private boolean pinned;
 }

@@ -18,6 +18,8 @@ public class Folder extends BaseEntity {
     private Long id;
 
     private String name;
+    
+    private boolean pinned = false;
 
     @ManyToOne
     @JoinColumn(name = "parent_folder_id")

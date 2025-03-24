@@ -64,6 +64,10 @@ export class FolderService {
     return this.http.put<FolderDTO>(`${this.apiUrl}/api/folders/${folderId}`, { name });
   }
 
+  toggleFolderPin(folderId: number, isPinned: boolean): Observable<FolderDTO> {
+    return this.http.post<FolderDTO>(`${this.apiUrl}/api/folders/${folderId}/pin`, { pinned: isPinned });
+  }
+
   deleteFolder(folderId: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/api/folders/${folderId}`);
   }

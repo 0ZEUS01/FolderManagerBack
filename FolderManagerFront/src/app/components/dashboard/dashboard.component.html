@@ -35,6 +35,7 @@
             draggable="true"
             [class.drag-over]="dragOverFolder === folder"
             [class.dragging]="draggedFolder === folder"
+            [class.pinned]="folder.pinned"
             (dragstart)="onFolderDragStart(folder, $event, 'sidebar')"
             (dragover)="onFolderDragOver(folder, $event, 'sidebar')"
             (dragleave)="onFolderDragLeave($event)"
@@ -46,6 +47,9 @@
             <div class="folder-content">
               <i class="fas fa-folder"></i>
               <span>{{ folder.name }}</span>
+              <span class="pin-indicator" *ngIf="folder.pinned" title="Pinned folder">
+                <i class="fas fa-thumbtack"></i>
+              </span>
             </div>
             <button class="menu-button" 
                     (click)="toggleFolderMenu(folder, $event)" 
@@ -60,13 +64,17 @@
                     [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
               <i class="fas fa-edit"></i> Rename
             </button>
+            <button (click)="toggleFolderPin(folder, $event)" *ngIf="isAdmin || folder.permissions?.canUpdate">
+              <i class="fas" [ngClass]="folder.pinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'"></i> 
+              {{ folder.pinned ? 'Unpin' : 'Pin to top' }}
+            </button>
+            <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+              <i class="fas fa-user-lock"></i> Manage Permissions
+            </button>
             <button (click)="deleteFolder(folder, $event)"
                     [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
                     [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
               <i class="fas fa-trash"></i> Delete
-            </button>
-            <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
-              <i class="fas fa-user-lock"></i> Manage Permissions
             </button>
           </div>
         </li>
@@ -129,11 +137,12 @@
             
             <!-- Grid view for folders -->
             <ng-container *ngIf="viewMode === 'grid'">
-              <div class="grid-item" 
+              <div class="grid-item folder" 
                    *ngFor="let folder of currentFolderContents.folders"
                    draggable="true"
                    [class.drag-over]="dragOverFolder === folder"
                    [class.dragging]="draggedFolder === folder"
+                   [class.pinned]="folder.pinned"
                    (dragstart)="onFolderDragStart(folder, $event, 'content')"
                    (dragover)="onFolderDragOver(folder, $event, 'content')"
                    (dragleave)="onFolderDragLeave($event)"
@@ -143,13 +152,10 @@
                      (mouseup)="onFolderMouseUp(folder, $event)"
                      (mousemove)="onFolderMouseMove($event)">
                   <i class="fas fa-folder"></i>
-                  <span>{{ folder.name }}</span>
-                  <button class="menu-button" 
-                          (click)="toggleFolderMenu(folder, $event)" 
-                          (mousedown)="$event.stopPropagation()"
-                          (mouseup)="$event.stopPropagation()">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </button>
+                  <span class="folder-name">{{ folder.name }}</span>
+                  <span class="pin-indicator" *ngIf="folder.pinned" title="Pinned folder">
+                    <i class="fas fa-thumbtack"></i>
+                  </span>
                 </div>
                 <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
                   <button (click)="showEditFolderDialog(folder, $event)"
@@ -157,13 +163,17 @@
                           [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
                     <i class="fas fa-edit"></i> Rename
                   </button>
+                  <button (click)="toggleFolderPin(folder, $event)" *ngIf="isAdmin || folder.permissions?.canUpdate">
+                    <i class="fas" [ngClass]="folder.pinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'"></i> 
+                    {{ folder.pinned ? 'Unpin' : 'Pin to top' }}
+                  </button>
+                  <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+                    <i class="fas fa-user-lock"></i> Manage Permissions
+                  </button>
                   <button (click)="deleteFolder(folder, $event)"
                           [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
                           [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
                     <i class="fas fa-trash"></i> Delete
-                  </button>
-                  <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
-                    <i class="fas fa-user-lock"></i> Manage Permissions
                   </button>
                 </div>
               </div>
@@ -176,6 +186,7 @@
                    draggable="true"
                    [class.drag-over]="dragOverFolder === folder"
                    [class.dragging]="draggedFolder === folder"
+                   [class.pinned]="folder.pinned"
                    (dragstart)="onFolderDragStart(folder, $event, 'content')"
                    (dragover)="onFolderDragOver(folder, $event, 'content')"
                    (dragleave)="onFolderDragLeave($event)"
@@ -186,16 +197,19 @@
                      (mousemove)="onFolderMouseMove($event)">
                   <i class="fas fa-folder"></i>
                   <div class="item-details">
-                    <span class="item-name">{{ folder.name }}</span>
+                    <span class="item-name">
+                      {{ folder.name }}
+                      <i class="fas fa-thumbtack pin-icon" *ngIf="folder.pinned" title="Pinned folder"></i>
+                    </span>
                     <span class="item-meta">
                       <span class="meta-item">
                         <i class="fas fa-calendar-alt"></i> {{ folder.updatedAt | date:'medium' }}
                       </span>
                       <span class="meta-item">
-                        <i class="fas fa-folder"></i> {{ folder.subFolderIds?.length || 0 }} subfolders
+                        <i class="fas fa-folder"></i> {{ folder.subFolderIds.length || 0 }} subfolders
                       </span>
                       <span class="meta-item">
-                        <i class="fas fa-file"></i> {{ folder.fileIds?.length || 0 }} files
+                        <i class="fas fa-file"></i> {{ folder.fileIds.length || 0 }} files
                       </span>
                     </span>
                   </div>
@@ -212,13 +226,17 @@
                           [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
                     <i class="fas fa-edit"></i> Rename
                   </button>
+                  <button (click)="toggleFolderPin(folder, $event)" *ngIf="isAdmin || folder.permissions?.canUpdate">
+                    <i class="fas" [ngClass]="folder.pinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'"></i> 
+                    {{ folder.pinned ? 'Unpin' : 'Pin to top' }}
+                  </button>
+                  <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+                    <i class="fas fa-user-lock"></i> Manage Permissions
+                  </button>
                   <button (click)="deleteFolder(folder, $event)"
                           [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
                           [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
                     <i class="fas fa-trash"></i> Delete
-                  </button>
-                  <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
-                    <i class="fas fa-user-lock"></i> Manage Permissions
                   </button>
                 </div>
               </div>

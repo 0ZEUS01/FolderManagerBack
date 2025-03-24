@@ -33,4 +33,14 @@ public interface FolderService {
      * @return The updated folder
      */
     Folder moveFolder(Long folderId, Long newParentId);
+    
+    /**
+     * Toggle the pinned status of a folder
+     * 
+     * @param folderId The folder ID to toggle
+     * @param isPinned Whether the folder should be pinned or not
+     * @param user The user performing the action
+     * @return The updated folder
+     */
+    Folder togglePinned(Long folderId, boolean isPinned, User user);
 }

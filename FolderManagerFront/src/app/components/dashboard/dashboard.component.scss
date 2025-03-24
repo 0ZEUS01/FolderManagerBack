@@ -4,6 +4,7 @@
   display: flex;
   flex-direction: column;
   background-color: #f8f9fa;
+  overflow: hidden; /* Prevent scrolling on the container */
 
   .header {
     display: flex;
@@ -14,6 +15,7 @@
     background-color: white;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    z-index: 10;
 
     .logo-container {
       display: flex;
@@ -104,12 +106,20 @@
 
     .sidebar {
       width: 250px;
-      background-color: white;
-      border-radius: 8px;
-      padding: 20px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      background-color: #f8f9fa;
+      border-right: 1px solid #e9ecef;
+      padding: 20px 0;
+      height: 100%;
+      max-height: calc(100vh - 60px); /* Adjust based on your header height */
+      overflow-y: auto; /* Enable vertical scrolling */
+      position: relative;
 
       .sidebar-header {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        padding: 15px;
+        z-index: 5;
         margin-bottom: 20px;
 
         h2 {
@@ -142,7 +152,7 @@
 
       .folder-list {
         list-style: none;
-        padding: 0;
+        padding: 0 15px 15px 15px;
         margin: 0;
 
         li {
@@ -260,6 +270,23 @@
           }
         }
       }
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 4px;
+      }
+
+      &::-webkit-scrollbar-thumb:hover {
+        background: #a8a8a8;
+      }
     }
 
     .content-area {
@@ -268,7 +295,7 @@
       border-radius: 8px;
       padding: 20px;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-      overflow-y: auto;
+      overflow: hidden;
 
       .navigation-bar {
         display: flex;
@@ -436,6 +463,8 @@
       }
 
       .folder-contents {
+        flex: 1;
+        overflow-y: auto; /* Allow scrolling of content */
         section {
           margin-bottom: 30px;
 
@@ -1307,4 +1336,42 @@ button.disabled:hover {
 
 .cancel-button:hover {
   background-color: #e2e6ea;
+}
+
+// Add styles for pinned folders
+.sidebar-item.pinned,
+.grid-item.folder.pinned,
+.list-item.pinned {
+  background-color: rgba(241, 196, 15, 0.1);
+}
+
+// Apply borders only to the specific folder elements
+.sidebar-item.pinned .folder-item,
+.sidebar-item.pinned .folder-content {
+  border-left: 3px solid #f1c40f;
+  padding-left: 5px;
+}
+
+// Keep the border for grid and list views
+.grid-item.folder.pinned,
+.list-item.pinned {
+  border-left: 3px solid #f1c40f;
+}
+
+.pin-indicator {
+  margin-left: 5px;
+  color: #f1c40f;
+  font-size: 12px;
+}
+
+.pin-icon {
+  margin-left: 5px;
+  color: #f1c40f;
+  font-size: 12px;
+}
+
+// Make pin icon in sidebar smaller
+.sidebar-item .pin-indicator {
+  font-size: 10px;
+  opacity: 0.8;
 }

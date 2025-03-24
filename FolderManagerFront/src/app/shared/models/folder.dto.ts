@@ -6,4 +6,5 @@ export interface FolderDTO {
   updatedAt: string;
   subFolderIds: number[];
   fileIds: number[];
+  pinned: boolean;
 } 

@@ -143,6 +143,7 @@ public class FolderServiceImpl implements FolderService {
         
         // Update only allowed fields
         existingFolder.setName(folder.getName());
+        existingFolder.setPinned(folder.isPinned());
         
         // If parent folder is being changed, check permissions on new parent
         if (folder.getParentFolder() != null && 
@@ -318,6 +319,28 @@ public class FolderServiceImpl implements FolderService {
             folder.setParentFolder(null);
         }
         
+        return folderRepository.save(folder);
+    }
+
+    @Override
+    public Folder togglePinned(Long folderId, boolean isPinned, User user) {
+        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        
+        if (folderOpt.isEmpty()) {
+            throw new IllegalArgumentException("Folder not found");
+        }
+        
+        Folder folder = folderOpt.get();
+        
+        // Check if user has permission to update this folder
+        if (!permissionService.hasPermission(user, folder, PermissionType.UPDATE)) {
+            throw new SecurityException("User does not have UPDATE permission for this folder");
+        }
+        
+        // Update pinned status
+        folder.setPinned(isPinned);
+        
+        // Save and return updated folder
         return folderRepository.save(folder);
     }
 }

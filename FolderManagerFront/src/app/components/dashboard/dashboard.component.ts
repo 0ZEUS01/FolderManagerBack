@@ -140,12 +140,16 @@ export class DashboardComponent implements OnInit {
             next: (positions) => {
               // Apply positions from server
               this.applyFolderPositions(positions, 'sidebar');
+              // Sort folders with pinned ones at the top
+              this.sortFolders();
               resolve();
             },
             error: (error) => {
               console.error('Error loading folder positions:', error);
               // Initialize positions anyway
               this.initializeFolderPositions();
+              // Sort folders with pinned ones at the top
+              this.sortFolders();
               resolve();
             }
           });
@@ -242,10 +246,14 @@ export class DashboardComponent implements OnInit {
           this.folderService.getFolderPositions(null).subscribe({
             next: (positions) => {
               this.applyFolderPositions(positions, 'sidebar');
+              // Sort folders with pinned ones at the top
+              this.sortFolders();
             },
             error: (error) => {
               console.error('Error loading folder positions:', error);
               this.initializeFolderPositions();
+              // Sort folders with pinned ones at the top
+              this.sortFolders();
             }
           });
         },
@@ -269,10 +277,14 @@ export class DashboardComponent implements OnInit {
               this.folderService.getFolderPositions(folder.id).subscribe({
                 next: (positions) => {
                   this.applyFolderPositions(positions, 'content');
+                  // Sort folders with pinned ones at the top
+                  this.sortFolders();
                 },
                 error: (error) => {
                   console.error('Error loading folder positions:', error);
                   this.initializeFolderPositions();
+                  // Sort folders with pinned ones at the top
+                  this.sortFolders();
                 }
               });
               
@@ -1400,6 +1412,7 @@ export class DashboardComponent implements OnInit {
   applyFolderPositions(positions: Array<{folderId: number, position: number}>, target: 'sidebar' | 'content'): void {
     if (!positions || positions.length === 0) {
       this.initializeFolderPositions();
+      this.sortFolders();
       return;
     }
     
@@ -1411,20 +1424,8 @@ export class DashboardComponent implements OnInit {
       this.folderPositions.set(pos.folderId, pos.position);
     });
     
-    // Sort the folders based on positions
-    if (target === 'sidebar') {
-      this.rootFolders.sort((a, b) => {
-        const posA = this.folderPositions.get(a.id) || 0;
-        const posB = this.folderPositions.get(b.id) || 0;
-        return posA - posB;
-      });
-    } else {
-      this.currentFolderContents.folders.sort((a, b) => {
-        const posA = this.folderPositions.get(a.id) || 0;
-        const posB = this.folderPositions.get(b.id) || 0;
-        return posA - posB;
-      });
-    }
+    // Sort folders with pinned status taking precedence over position
+    this.sortFolders();
   }
 
   onFolderMouseDown(folder: FolderDTO, event: MouseEvent): void {
@@ -1540,6 +1541,80 @@ export class DashboardComponent implements OnInit {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  // Add the toggleFolderPin method
+  toggleFolderPin(folder: FolderDTO, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    
+    // Toggle the pinned status
+    const newPinnedStatus = !folder.pinned;
+    
+    this.folderService.toggleFolderPin(folder.id, newPinnedStatus).subscribe({
+      next: (updatedFolder) => {
+        // Update the folder in the lists
+        if (this.currentFolderContents && this.currentFolderContents.folders) {
+          const index = this.currentFolderContents.folders.findIndex(f => f.id === folder.id);
+          if (index !== -1) {
+            this.currentFolderContents.folders[index] = updatedFolder;
+          }
+        }
+        
+        if (this.rootFolders) {
+          const index = this.rootFolders.findIndex(f => f.id === folder.id);
+          if (index !== -1) {
+            this.rootFolders[index] = updatedFolder;
+          }
+        }
+        
+        // Sort folders to show pinned ones at the top
+        this.sortFolders();
+        
+        // Close any open menu
+        this.activeFolderMenu = null;
+        
+        // Show confirmation toast
+        const message = newPinnedStatus ? 
+          `Folder "${folder.name}" pinned to top` : 
+          `Folder "${folder.name}" unpinned`;
+        this.toastService.show(message, 'success');
+      },
+      error: (error) => {
+        console.error('Error toggling pin status:', error);
+        this.toastService.show('Failed to update folder pin status', 'error');
+      }
+    });
+  }
+  
+  // Add a method to sort folders with pinned ones at the top
+  sortFolders(): void {
+    // Sort root folders - pinned folders first, then by name
+    if (this.rootFolders) {
+      this.rootFolders.sort((a, b) => {
+        if (a.pinned && !b.pinned) return -1;
+        if (!a.pinned && b.pinned) return 1;
+        
+        // If both have the same pinned status, sort by folder positions
+        const posA = a.id ? this.folderPositions.get(a.id) || 0 : 0;
+        const posB = b.id ? this.folderPositions.get(b.id) || 0 : 0;
+        return posA - posB;
+      });
+    }
+    
+    // Sort current folder contents - pinned folders first, then by name
+    if (this.currentFolderContents && this.currentFolderContents.folders) {
+      this.currentFolderContents.folders.sort((a, b) => {
+        if (a.pinned && !b.pinned) return -1;
+        if (!a.pinned && b.pinned) return 1;
+        
+        // If both have the same pinned status, sort by folder positions
+        const posA = a.id ? this.folderPositions.get(a.id) || 0 : 0;
+        const posB = b.id ? this.folderPositions.get(b.id) || 0 : 0;
+        return posA - posB;
+      });
+    }
   }
 }
 
