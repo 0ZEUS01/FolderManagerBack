@@ -17,4 +17,6 @@ public class FileDTO {
     private String contentType;
     private long size;
     private PermissionDTO permissions;
+    private String createdAt;
+    private String updatedAt;
 }

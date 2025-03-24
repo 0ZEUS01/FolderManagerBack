@@ -19,4 +19,6 @@ public class FolderDTO {
     private List<Long> subFolderIds;
     private List<Long> fileIds;
     private PermissionDTO permissions;
+    private String createdAt;
+    private String updatedAt;
 }

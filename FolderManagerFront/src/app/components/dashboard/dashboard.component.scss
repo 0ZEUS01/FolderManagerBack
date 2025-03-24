@@ -691,6 +691,63 @@
         &.drag-over {
           background-color: rgba(0, 0, 0, 0.1);
         }
+
+        .item-content.extended {
+          display: flex;
+          align-items: center;
+          gap: 15px;
+          width: 100%;
+          
+          i {
+            font-size: 20px;
+            color: #f1c40f;
+            min-width: 24px;
+            text-align: center;
+          }
+          
+          .item-details {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            
+            .item-name {
+              font-weight: 500;
+              font-size: 15px;
+              color: #2c3e50;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            
+            .item-meta {
+              display: flex;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 15px;
+              color: #7f8c8d;
+              font-size: 12px;
+              
+              .meta-item {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                
+                i {
+                  color: #95a5a6;
+                  font-size: 12px;
+                  min-width: auto;
+                }
+              }
+            }
+          }
+          
+          .menu-button {
+            position: static;
+            margin-left: auto;
+          }
+        }
       }
     }
   }

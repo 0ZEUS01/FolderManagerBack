@@ -126,76 +126,182 @@
           <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }"
                (dragover)="onContainerDragOver($event, 'content')" 
                (drop)="onContainerDrop($event, 'content')">
-            <div [ngClass]="{ 'grid-item': viewMode === 'grid', 'list-item': viewMode === 'list' }" 
-                 *ngFor="let folder of currentFolderContents.folders"
-                 draggable="true"
-                 [class.drag-over]="dragOverFolder === folder"
-                 [class.dragging]="draggedFolder === folder"
-                 (dragstart)="onFolderDragStart(folder, $event, 'content')"
-                 (dragover)="onFolderDragOver(folder, $event, 'content')"
-                 (dragleave)="onFolderDragLeave($event)"
-                 (drop)="onFolderDrop(folder, $event, 'content')">
-              <div class="item-content" 
-                   (mousedown)="onFolderMouseDown(folder, $event)"
-                   (mouseup)="onFolderMouseUp(folder, $event)"
-                   (mousemove)="onFolderMouseMove($event)">
-                <i class="fas fa-folder"></i>
-                <span>{{ folder.name }}</span>
-                <button class="menu-button" 
-                        (click)="toggleFolderMenu(folder, $event)" 
-                        (mousedown)="$event.stopPropagation()"
-                        (mouseup)="$event.stopPropagation()">
-                  <i class="fas fa-ellipsis-v"></i>
-                </button>
+            
+            <!-- Grid view for folders -->
+            <ng-container *ngIf="viewMode === 'grid'">
+              <div class="grid-item" 
+                   *ngFor="let folder of currentFolderContents.folders"
+                   draggable="true"
+                   [class.drag-over]="dragOverFolder === folder"
+                   [class.dragging]="draggedFolder === folder"
+                   (dragstart)="onFolderDragStart(folder, $event, 'content')"
+                   (dragover)="onFolderDragOver(folder, $event, 'content')"
+                   (dragleave)="onFolderDragLeave($event)"
+                   (drop)="onFolderDrop(folder, $event, 'content')">
+                <div class="item-content" 
+                     (mousedown)="onFolderMouseDown(folder, $event)"
+                     (mouseup)="onFolderMouseUp(folder, $event)"
+                     (mousemove)="onFolderMouseMove($event)">
+                  <i class="fas fa-folder"></i>
+                  <span>{{ folder.name }}</span>
+                  <button class="menu-button" 
+                          (click)="toggleFolderMenu(folder, $event)" 
+                          (mousedown)="$event.stopPropagation()"
+                          (mouseup)="$event.stopPropagation()">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                </div>
+                <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
+                  <button (click)="showEditFolderDialog(folder, $event)"
+                          [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
+                          [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
+                    <i class="fas fa-edit"></i> Rename
+                  </button>
+                  <button (click)="deleteFolder(folder, $event)"
+                          [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
+                          [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                  <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+                    <i class="fas fa-user-lock"></i> Manage Permissions
+                  </button>
+                </div>
               </div>
-              <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
-                <button (click)="showEditFolderDialog(folder, $event)"
-                        [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
-                        [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
-                  <i class="fas fa-edit"></i> Rename
-                </button>
-                <button (click)="deleteFolder(folder, $event)"
-                        [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
-                        [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
-                  <i class="fas fa-trash"></i> Delete
-                </button>
-                <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
-                  <i class="fas fa-user-lock"></i> Manage Permissions
-                </button>
+            </ng-container>
+            
+            <!-- List view for folders with additional details -->
+            <ng-container *ngIf="viewMode === 'list'">
+              <div class="list-item" 
+                   *ngFor="let folder of currentFolderContents.folders"
+                   draggable="true"
+                   [class.drag-over]="dragOverFolder === folder"
+                   [class.dragging]="draggedFolder === folder"
+                   (dragstart)="onFolderDragStart(folder, $event, 'content')"
+                   (dragover)="onFolderDragOver(folder, $event, 'content')"
+                   (dragleave)="onFolderDragLeave($event)"
+                   (drop)="onFolderDrop(folder, $event, 'content')">
+                <div class="item-content extended" 
+                     (mousedown)="onFolderMouseDown(folder, $event)"
+                     (mouseup)="onFolderMouseUp(folder, $event)"
+                     (mousemove)="onFolderMouseMove($event)">
+                  <i class="fas fa-folder"></i>
+                  <div class="item-details">
+                    <span class="item-name">{{ folder.name }}</span>
+                    <span class="item-meta">
+                      <span class="meta-item">
+                        <i class="fas fa-calendar-alt"></i> {{ folder.updatedAt | date:'medium' }}
+                      </span>
+                      <span class="meta-item">
+                        <i class="fas fa-folder"></i> {{ folder.subFolderIds?.length || 0 }} subfolders
+                      </span>
+                      <span class="meta-item">
+                        <i class="fas fa-file"></i> {{ folder.fileIds?.length || 0 }} files
+                      </span>
+                    </span>
+                  </div>
+                  <button class="menu-button" 
+                          (click)="toggleFolderMenu(folder, $event)" 
+                          (mousedown)="$event.stopPropagation()"
+                          (mouseup)="$event.stopPropagation()">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                </div>
+                <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
+                  <button (click)="showEditFolderDialog(folder, $event)"
+                          [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
+                          [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
+                    <i class="fas fa-edit"></i> Rename
+                  </button>
+                  <button (click)="deleteFolder(folder, $event)"
+                          [disabled]="!isAdmin && !(folder.permissions?.canDelete)"
+                          [class.disabled]="!isAdmin && !(folder.permissions?.canDelete)">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                  <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
+                    <i class="fas fa-user-lock"></i> Manage Permissions
+                  </button>
+                </div>
               </div>
-            </div>
+            </ng-container>
           </div>
         </section>
 
         <section class="files" *ngIf="currentFolderContents.files.length > 0">
           <h2>Files</h2>
-          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
-            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let file of currentFolderContents.files">
-              <div class="item-content">
-                <i class="fas" [ngClass]="getFileIcon(file)"></i>
-                <span>{{ file.name }}</span>
+          <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }">
+            
+            <!-- Grid view for files -->
+            <ng-container *ngIf="viewMode === 'grid'">
+              <div class="grid-item" *ngFor="let file of currentFolderContents.files">
+                <div class="item-content">
+                  <i class="fas" [ngClass]="getFileIcon(file)"></i>
+                  <span>{{ file.name }}</span>
+                </div>
+                <button class="menu-button" (click)="toggleFileMenu(file, $event)">
+                  <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
+                  <button (click)="downloadFile(file, $event)"
+                          [disabled]="!isAdmin && !(file.permissions?.canRead)"
+                          [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
+                    <i class="fas fa-download"></i> Download
+                  </button>
+                  <button (click)="showEditFileDialog(file, $event)"
+                          [disabled]="!isAdmin && !(file.permissions?.canUpdate)"
+                          [class.disabled]="!isAdmin && !(file.permissions?.canUpdate)">
+                    <i class="fas fa-edit"></i> Rename
+                  </button>
+                  <button (click)="deleteFile(file, $event)"
+                          [disabled]="!isAdmin && !(file.permissions?.canDelete)"
+                          [class.disabled]="!isAdmin && !(file.permissions?.canDelete)">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                </div>
               </div>
-              <button class="menu-button" (click)="toggleFileMenu(file, $event)">
-                <i class="fas fa-ellipsis-v"></i>
-              </button>
-              <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
-                <button (click)="downloadFile(file, $event)"
-                        [disabled]="!isAdmin && !(file.permissions?.canRead)"
-                        [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
-                  <i class="fas fa-download"></i> Download
-                </button>
-                <button (click)="showEditFileDialog(file, $event)"
-                        [disabled]="!isAdmin && !(file.permissions?.canUpdate)"
-                        [class.disabled]="!isAdmin && !(file.permissions?.canUpdate)">
-                  <i class="fas fa-edit"></i> Rename
-                </button>
-                <button (click)="deleteFile(file, $event)"
-                        [disabled]="!isAdmin && !(file.permissions?.canDelete)"
-                        [class.disabled]="!isAdmin && !(file.permissions?.canDelete)">
-                  <i class="fas fa-trash"></i> Delete
-                </button>
+            </ng-container>
+            
+            <!-- List view for files with additional details -->
+            <ng-container *ngIf="viewMode === 'list'">
+              <div class="list-item" *ngFor="let file of currentFolderContents.files">
+                <div class="item-content extended">
+                  <i class="fas" [ngClass]="getFileIcon(file)"></i>
+                  <div class="item-details">
+                    <span class="item-name">{{ file.name }}</span>
+                    <span class="item-meta">
+                      <span class="meta-item">
+                        <i class="fas fa-calendar-alt"></i> {{ file.updatedAt | date:'medium' }}
+                      </span>
+                      <span class="meta-item">
+                        <i class="fas fa-file-alt"></i> {{ getFileExtension(file.name) || 'Unknown' }}
+                      </span>
+                      <span class="meta-item" *ngIf="file.size">
+                        <i class="fas fa-weight"></i> {{ formatFileSize(file.size) }}
+                      </span>
+                    </span>
+                  </div>
+                  <button class="menu-button" (click)="toggleFileMenu(file, $event)">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                </div>
+                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
+                  <button (click)="downloadFile(file, $event)"
+                          [disabled]="!isAdmin && !(file.permissions?.canRead)"
+                          [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
+                    <i class="fas fa-download"></i> Download
+                  </button>
+                  <button (click)="showEditFileDialog(file, $event)"
+                          [disabled]="!isAdmin && !(file.permissions?.canUpdate)"
+                          [class.disabled]="!isAdmin && !(file.permissions?.canUpdate)">
+                    <i class="fas fa-edit"></i> Rename
+                  </button>
+                  <button (click)="deleteFile(file, $event)"
+                          [disabled]="!isAdmin && !(file.permissions?.canDelete)"
+                          [class.disabled]="!isAdmin && !(file.permissions?.canDelete)">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                </div>
               </div>
-            </div>
+            </ng-container>
           </div>
         </section>
       </div>

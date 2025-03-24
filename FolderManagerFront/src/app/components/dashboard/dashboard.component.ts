@@ -1523,5 +1523,23 @@ export class DashboardComponent implements OnInit {
     this.showConfirmModal = false;
     this.confirmAction = () => {};
   }
+
+  // Gets the file extension from the file name
+  getFileExtension(fileName: string): string {
+    if (!fileName) return '';
+    const parts = fileName.split('.');
+    return parts.length > 1 ? parts.pop()!.toUpperCase() : '';
+  }
+
+  // Formats the file size into a human-readable format
+  formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 Bytes';
+    
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
 }
 

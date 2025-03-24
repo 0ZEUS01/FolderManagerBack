@@ -8,12 +8,15 @@ import org.springframework.stereotype.Component;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Mapper for converting between File entity and FileDTO
  */
 @Component
 public class FileMapper {
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_DATE_TIME;
 
     /**
      * Convert File entity to FileDTO
@@ -41,6 +44,15 @@ public class FileMapper {
             // If we can't get the file info, just leave these fields null/default
             dto.setSize(0);
             dto.setContentType("application/octet-stream");
+        }
+        
+        // Map Spring Audit fields
+        if (file.getCreatedDate() != null) {
+            dto.setCreatedAt(file.getCreatedDate().format(DATE_FORMATTER));
+        }
+        
+        if (file.getLastModifiedDate() != null) {
+            dto.setUpdatedAt(file.getLastModifiedDate().format(DATE_FORMATTER));
         }
         
         return dto;

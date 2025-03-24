@@ -7,6 +7,7 @@ import com.cid.foldermanagerback.model.Folder;
 import com.cid.foldermanagerback.model.PermissionResult;
 import org.springframework.stereotype.Component;
 
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -16,6 +17,8 @@ import java.util.stream.Collectors;
  */
 @Component
 public class FolderMapper {
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_DATE_TIME;
 
     /**
      * Convert Folder entity to FolderDTO
@@ -50,6 +53,15 @@ public class FolderMapper {
             dto.setFileIds(fileIds);
         } else {
             dto.setFileIds(Collections.emptyList());
+        }
+        
+        // Map Spring Audit fields
+        if (folder.getCreatedDate() != null) {
+            dto.setCreatedAt(folder.getCreatedDate().format(DATE_FORMATTER));
+        }
+        
+        if (folder.getLastModifiedDate() != null) {
+            dto.setUpdatedAt(folder.getLastModifiedDate().format(DATE_FORMATTER));
         }
         
         // Set permissions
