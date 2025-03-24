@@ -12,6 +12,8 @@ import { UserService } from '../../services/user.service';
 import { User } from '../../models/user.model';
 import { ClickOutsideDirective } from '../../directives/click-outside.directive';
 import { ToastService } from '../../services/toast.service';
+import { TranslateModule } from '@ngx-translate/core';
+import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -21,7 +23,9 @@ import { ToastService } from '../../services/toast.service';
   imports: [
     CommonModule,
     FormsModule,
-    ClickOutsideDirective
+    ClickOutsideDirective,
+    TranslateModule,
+    LanguageSelectorComponent
   ]
 })
 export class DashboardComponent implements OnInit {

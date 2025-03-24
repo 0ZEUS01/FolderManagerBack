@@ -1,13 +1,18 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterModule } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-root',
-  template: '<router-outlet></router-outlet>',
-  styleUrls: ['./app.component.scss'],
   standalone: true,
-  imports: [RouterOutlet]
+  imports: [
+    RouterModule,
+    CommonModule,
+    TranslateModule
+  ],
+  template: `<router-outlet></router-outlet>`
 })
 export class AppComponent {
-  title = 'folder-manager';
+  title = 'FolderManagerFront';
 }
