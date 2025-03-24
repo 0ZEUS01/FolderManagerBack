@@ -1,4 +1,4 @@
-<div class="dashboard-container">
+<div class="dashboard-container" style="display: flex; flex-direction: column; height: 100vh;">
   <div class="header">
     <div class="logo-container">
       <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
@@ -22,8 +22,8 @@
     </div>
   </div>
 
-  <div class="main-content">
-    <div class="sidebar">
+  <div class="main-content" style="flex: 1; display: flex; overflow: hidden;">
+    <div class="sidebar" style="height: 100%; overflow-y: auto;">
       <div class="sidebar-header">
         <h2>{{ 'DASHBOARD.ROOT_FOLDERS' | translate }}</h2>
         <button class="create-root-button" (click)="showCreateFolderDialog()" *ngIf="isAdmin">
@@ -61,7 +61,7 @@
               <i class="fas fa-ellipsis-v"></i>
             </button>
           </div>
-          <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
+          <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
             <button (click)="showEditFolderDialog(folder, $event)"
                     [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
                     [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
@@ -84,7 +84,7 @@
       </ul>
     </div>
 
-    <div class="content-area">
+    <div class="content-area" style="flex: 1; height: 100%; display: flex; flex-direction: column; overflow: hidden;">
       <div class="navigation-bar">
         <div class="navigation-buttons">
           <button class="nav-button" [disabled]="!canGoBack()" (click)="goBack()">
@@ -114,6 +114,50 @@
         </div>
       </div>
 
+      <!-- Recent Items Section - Only shown on home page -->
+      <div class="recent-items" *ngIf="!currentFolder && (recentFolders.length > 0 || recentFiles.length > 0)" style="margin-bottom: 20px;">
+        <section class="recent-folders" *ngIf="recentFolders.length > 0">
+          <h2>{{ 'DASHBOARD.RECENT_FOLDERS' | translate }}</h2>
+          <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }">
+            <div [ngClass]="{ 'grid-item': viewMode === 'grid', 'list-item': viewMode === 'list' }" *ngFor="let folder of recentFolders">
+              <div class="item-content" (click)="onRecentItemClick(folder)">
+                <i class="fas fa-folder"></i>
+                <div class="item-details">
+                  <span class="item-name">{{ folder.name }}</span>
+                  <span class="item-meta" *ngIf="viewMode === 'list'">
+                    <span class="meta-item">
+                      <i class="fas fa-calendar-alt"></i> {{ folder.accessTime | date:'medium' }}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="recent-files" *ngIf="recentFiles.length > 0">
+          <h2>{{ 'DASHBOARD.RECENT_FILES' | translate }}</h2>
+          <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }">
+            <div [ngClass]="{ 'grid-item': viewMode === 'grid', 'list-item': viewMode === 'list' }" *ngFor="let file of recentFiles">
+              <div class="item-content" (click)="onRecentItemClick(file)">
+                <i class="fas fa-file"></i>
+                <div class="item-details">
+                  <span class="item-name">{{ file.name }}</span>
+                  <span class="item-meta" *ngIf="viewMode === 'list'">
+                    <span class="meta-item">
+                      <i class="fas fa-calendar-alt"></i> {{ file.accessTime | date:'medium' }}
+                    </span>
+                    <span class="meta-item">
+                      <i class="fas fa-file-alt"></i> {{ getFileExtension(file.name) || 'Unknown' }}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
       <!-- Buttons for creating subfolders and importing files -->
       <div class="action-buttons" *ngIf="currentFolder !== null && !loading">
         <button class="action-button" (click)="showCreateFolderDialog()"
@@ -131,7 +175,7 @@
       </div>
 
       <!-- Current Folder Contents -->
-      <div class="folder-contents">
+      <div class="folder-contents" style="flex: 1; overflow-y: auto;">
         <section class="folders" *ngIf="currentFolderContents.folders.length > 0">
           <h2>{{ 'DASHBOARD.FOLDERS' | translate }}</h2>
           <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }"
@@ -160,7 +204,13 @@
                     <i class="fas fa-thumbtack"></i>
                   </span>
                 </div>
-                <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
+                <button class="menu-button" 
+                        (click)="toggleFolderMenu(folder, $event)" 
+                        (mousedown)="$event.stopPropagation()"
+                        (mouseup)="$event.stopPropagation()">
+                  <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="showEditFolderDialog(folder, $event)"
                           [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
                           [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
@@ -223,7 +273,7 @@
                     <i class="fas fa-ellipsis-v"></i>
                   </button>
                 </div>
-                <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
+                <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="showEditFolderDialog(folder, $event)"
                           [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
                           [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">
@@ -261,7 +311,7 @@
                 <button class="menu-button" (click)="toggleFileMenu(file, $event)">
                   <i class="fas fa-ellipsis-v"></i>
                 </button>
-                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
+                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="downloadFile(file, $event)"
                           [disabled]="!isAdmin && !(file.permissions?.canRead)"
                           [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
@@ -304,7 +354,7 @@
                     <i class="fas fa-ellipsis-v"></i>
                   </button>
                 </div>
-                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()">
+                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="downloadFile(file, $event)"
                           [disabled]="!isAdmin && !(file.permissions?.canRead)"
                           [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
@@ -323,33 +373,6 @@
                 </div>
               </div>
             </ng-container>
-          </div>
-        </section>
-      </div>
-
-      <!-- Quick Access - Only shown when no folder is selected and not loading -->
-      <div class="quick-access" *ngIf="!currentFolder && !loading">
-        <section class="recent-folders" *ngIf="recentFolders.length > 0">
-          <h2>{{ 'DASHBOARD.RECENT_FOLDERS' | translate }}</h2>
-          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
-            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let folder of recentFolders">
-              <div class="item-content" (click)="onRecentItemClick(folder)">
-                <i class="fas fa-folder"></i>
-                <span>{{ folder.name }}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="recent-files" *ngIf="recentFiles.length > 0">
-          <h2>{{ 'DASHBOARD.RECENT_FILES' | translate }}</h2>
-          <div [class.grid-container]="viewMode === 'grid'" [class.list-container]="viewMode === 'list'">
-            <div [class.grid-item]="viewMode === 'grid'" [class.list-item]="viewMode === 'list'" *ngFor="let file of recentFiles">
-              <div class="item-content" (click)="onRecentItemClick(file)">
-                <i class="fas fa-file"></i>
-                <span>{{ file.name }}</span>
-              </div>
-            </div>
           </div>
         </section>
       </div>

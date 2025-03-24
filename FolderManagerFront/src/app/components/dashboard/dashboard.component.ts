@@ -93,6 +93,10 @@ export class DashboardComponent implements OnInit {
   confirmMessage = '';
   confirmAction: () => void = () => {}; // Function to call when user confirms
 
+  // Navigation history
+  private navigationHistory: (FolderDTO | null)[] = [null]; // Start with home
+  private navigationIndex: number = 0;
+
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
@@ -220,51 +224,30 @@ export class DashboardComponent implements OnInit {
 
     // Handle navigation history
     if (isHomeClick) {
-      this.folderHistory = [];
-      this.currentHistoryIndex = -1;
+      // For home clicks, clear history and start fresh
+      this.navigationHistory = [null];
+      this.navigationIndex = 0;
     } else {
-      if (this.currentHistoryIndex < this.folderHistory.length - 1) {
-        this.folderHistory = this.folderHistory.slice(0, this.currentHistoryIndex + 1);
+      // Remove any forward history if we're not at the end
+      if (this.navigationIndex < this.navigationHistory.length - 1) {
+        this.navigationHistory = this.navigationHistory.slice(0, this.navigationIndex + 1);
       }
-      
-      if (folder !== this.selectedFolderId) {
-        this.folderHistory.push(folder?.id || 0);
-        this.currentHistoryIndex = this.folderHistory.length - 1;
-      }
+      // Add the new folder to history
+      this.navigationHistory.push(folder);
+      this.navigationIndex++;
     }
 
     this.selectedFolderId = folder?.id || null;
+    this.currentFolder = folder;
     
     if (folder === null) {
-      // If at root level, show root folders and files
-      this.currentFolder = null;
-      this.currentFolderContents = { folders: [...this.rootFolders], files: [] };
+      // If at root level, show folders and files
+      this.currentFolderContents = { folders: [], files: [] };
       this.breadcrumb = [];
       
-      this.folderService.getRootFiles().subscribe({
-        next: (files) => {
-          this.currentFolderContents.files = files;
-          this.loading = false;
-          
-          // Load folder positions for root level
-          this.folderService.getFolderPositions(null).subscribe({
-            next: (positions) => {
-              this.applyFolderPositions(positions, 'sidebar');
-              // Sort folders with pinned ones at the top
-              this.sortFolders();
-            },
-            error: (error) => {
-              console.error('Error loading folder positions:', error);
-              this.initializeFolderPositions();
-              // Sort folders with pinned ones at the top
-              this.sortFolders();
-            }
-          });
-        },
-        error: (error) => {
-          console.error('Error loading root files:', error);
-          this.loading = false;
-        }
+      // Load recent items
+      this.loadRecentAccess().then(() => {
+        this.loading = false;
       });
     } else {
       // Load specific folder contents
@@ -281,13 +264,11 @@ export class DashboardComponent implements OnInit {
               this.folderService.getFolderPositions(folder.id).subscribe({
                 next: (positions) => {
                   this.applyFolderPositions(positions, 'content');
-                  // Sort folders with pinned ones at the top
                   this.sortFolders();
                 },
                 error: (error) => {
                   console.error('Error loading folder positions:', error);
                   this.initializeFolderPositions();
-                  // Sort folders with pinned ones at the top
                   this.sortFolders();
                 }
               });
@@ -317,26 +298,36 @@ export class DashboardComponent implements OnInit {
 
   goBack(): void {
     if (this.canGoBack()) {
-      this.currentHistoryIndex--;
-      const previousFolderId = this.currentHistoryIndex >= 0 ? this.folderHistory[this.currentHistoryIndex] : null;
-      this.loadFolderContentsById(previousFolderId, false);
-    }
-  }
-
-  goForward(): void {
-    if (this.canGoForward()) {
-      this.currentHistoryIndex++;
-      const nextFolderId = this.folderHistory[this.currentHistoryIndex];
-      this.loadFolderContentsById(nextFolderId, false);
+      this.navigationIndex--;
+      const previousFolder = this.navigationHistory[this.navigationIndex];
+      if (previousFolder) {
+        this.loadFolderContentsById(previousFolder.id, false);
+      } else {
+        // If null, we're going to home
+        this.loadFolderContents(null, false);
+      }
     }
   }
 
   canGoBack(): boolean {
-    return this.currentHistoryIndex > -1;
+    return this.navigationIndex > 0;
   }
 
   canGoForward(): boolean {
-    return this.currentHistoryIndex < this.folderHistory.length - 1;
+    return this.navigationIndex < this.navigationHistory.length - 1;
+  }
+
+  goForward(): void {
+    if (this.canGoForward()) {
+      this.navigationIndex++;
+      const nextFolder = this.navigationHistory[this.navigationIndex];
+      if (nextFolder) {
+        this.loadFolderContentsById(nextFolder.id, false);
+      } else {
+        // If null, we're going to home
+        this.loadFolderContents(null, false);
+      }
+    }
   }
 
   loadBreadcrumb(folderId: number): void {
@@ -1461,18 +1452,19 @@ export class DashboardComponent implements OnInit {
   goHome(): void {
     // Clear current folder selection
     this.currentFolder = null;
-    // Clear folder contents to hide the Folders section
-    this.currentFolderContents = { folders: [], files: [] };
-    // Reset navigation history as needed
-    this.resetNavigation();
+    // Load initial contents to show recent folders and files
+    this.loadInitialContents();
+    // Reset navigation history but in a way that doesn't break forward/back navigation
+    this.folderHistory = [0]; // Use 0 to represent home
+    this.currentHistoryIndex = 0;
     // Clear the saved folder ID
     localStorage.removeItem('currentFolderId');
   }
 
   resetNavigation(): void {
-    // Reset your navigation history as appropriate
-    this.folderHistory = [];
-    this.currentHistoryIndex = -1;
+    // Reset your navigation history
+    this.folderHistory = [0]; // Use 0 to represent home
+    this.currentHistoryIndex = 0;
   }
 
   // Add this new method to restore folder navigation
@@ -1498,7 +1490,7 @@ export class DashboardComponent implements OnInit {
   // Add this helper method to fetch a folder by ID and then load its contents
   private loadFolderContentsById(folderId: number | null, isHomeClick: boolean = false): void {
     if (folderId === null) {
-      // If null, load the root folder contents
+      // If null, load the home page with recent items
       this.loadFolderContents(null, isHomeClick);
       return;
     }
@@ -1509,17 +1501,17 @@ export class DashboardComponent implements OnInit {
         if (folder) {
           this.loadFolderContents(folder, isHomeClick);
         } else {
+          // If folder not found, go to home
           this.loadFolderContents(null, true);
           console.error(`Folder with ID ${folderId} not found`);
           localStorage.removeItem('currentFolderId');
         }
-        this.loading = false;
       },
       error: (error) => {
         console.error('Error loading folder:', error);
+        // If error, go to home
         this.loadFolderContents(null, true);
         localStorage.removeItem('currentFolderId');
-        this.loading = false;
       }
     });
   }
