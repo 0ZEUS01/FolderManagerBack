@@ -525,6 +525,7 @@ export class DashboardComponent implements OnInit {
     this.showCreateFolderModal = true;
     this.newFolderName = '';
     this.selectedUsers = [];
+    this.userSearchText = ''; // Clear any search filters
   }
 
   showFileUploadDialog(): void {

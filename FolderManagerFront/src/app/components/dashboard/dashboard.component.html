@@ -69,7 +69,7 @@
             </button>
             <button (click)="toggleFolderPin(folder, $event)" *ngIf="isAdmin || folder.permissions?.canUpdate">
               <i class="fas" [ngClass]="folder.pinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'"></i> 
-              {{ folder.pinned ? 'FOLDER_MENU.UNPIN' : 'FOLDER_MENU.PIN' | translate }}
+              {{ (folder.pinned ? 'FOLDER_MENU.UNPIN' : 'FOLDER_MENU.PIN') | translate }}
             </button>
             <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
               <i class="fas fa-user-lock"></i> {{ 'FOLDER_MENU.MANAGE_PERMISSIONS' | translate }}
@@ -168,7 +168,7 @@
                   </button>
                   <button (click)="toggleFolderPin(folder, $event)" *ngIf="isAdmin || folder.permissions?.canUpdate">
                     <i class="fas" [ngClass]="folder.pinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'"></i> 
-                    {{ folder.pinned ? 'FOLDER_MENU.UNPIN' : 'FOLDER_MENU.PIN' | translate }}
+                    {{ (folder.pinned ? 'FOLDER_MENU.UNPIN' : 'FOLDER_MENU.PIN') | translate }}
                   </button>
                   <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
                     <i class="fas fa-user-lock"></i> {{ 'FOLDER_MENU.MANAGE_PERMISSIONS' | translate }}
@@ -231,7 +231,7 @@
                   </button>
                   <button (click)="toggleFolderPin(folder, $event)" *ngIf="isAdmin || folder.permissions?.canUpdate">
                     <i class="fas" [ngClass]="folder.pinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'"></i> 
-                    {{ folder.pinned ? 'FOLDER_MENU.UNPIN' : 'FOLDER_MENU.PIN' | translate }}
+                    {{ (folder.pinned ? 'FOLDER_MENU.UNPIN' : 'FOLDER_MENU.PIN') | translate }}
                   </button>
                   <button (click)="showManagePermissionsDialog(folder, $event)" *ngIf="isAdmin">
                     <i class="fas fa-user-lock"></i> {{ 'FOLDER_MENU.MANAGE_PERMISSIONS' | translate }}
@@ -379,38 +379,42 @@
           <input type="text" placeholder="{{ 'PERMISSIONS.SEARCH_USERS' | translate }}" [(ngModel)]="userSearchText"/>
         </div>
         
-        <table class="permissions-table">
-          <thead>
-            <tr>
-              <th class="user-col">User</th>
-              <th class="perm-col">Read</th>
-              <th class="perm-col">Create</th>
-              <th class="perm-col">Update</th>
-              <th class="perm-col">Delete</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let user of filteredUsers">
-              <td class="user-col">
-                <input type="checkbox" class="left-checkbox" [checked]="isUserSelected(user.id || 0)" (change)="toggleUserSelection(user.id || 0)"/>
-                {{ user.username }}
-              </td>
-              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canRead')" (change)="togglePermission(user.id || 0, 'canRead')"/>
-              </td>
-              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canCreate')" (change)="togglePermission(user.id || 0, 'canCreate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
-              </td>
-              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canUpdate')" (change)="togglePermission(user.id || 0, 'canUpdate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
-              </td>
-              <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canDelete')" (change)="togglePermission(user.id || 0, 'canDelete')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
-              </td>
-              <td *ngIf="!isUserSelected(user.id || 0)" colspan="4"></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-container">
+          <table class="permissions-table">
+            <thead>
+              <tr>
+                <th class="user-col">{{ 'PERMISSIONS.USER' | translate }}</th>
+                <th class="perm-col">{{ 'PERMISSIONS.READ' | translate }}</th>
+                <th class="perm-col">{{ 'PERMISSIONS.CREATE' | translate }}</th>
+                <th class="perm-col">{{ 'PERMISSIONS.UPDATE' | translate }}</th>
+                <th class="perm-col">{{ 'PERMISSIONS.DELETE' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of filteredUsers">
+                <td class="user-col">
+                  <label class="user-checkbox-label">
+                    {{ user.username }}
+                    <input type="checkbox" class="right-checkbox" [checked]="isUserSelected(user.id || 0)" (change)="toggleUserSelection(user.id || 0)"/>
+                  </label>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canRead')" (change)="togglePermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canCreate')" (change)="togglePermission(user.id || 0, 'canCreate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canUpdate')" (change)="togglePermission(user.id || 0, 'canUpdate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canDelete')" (change)="togglePermission(user.id || 0, 'canDelete')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                </td>
+                <td *ngIf="!isUserSelected(user.id || 0)" colspan="4"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
@@ -523,43 +527,45 @@
         
         <!-- Current Permissions Tab -->
         <div class="tab-content" *ngIf="activePermTab === 'current'">
-          <table class="permissions-table" *ngIf="folderPermissions.length > 0">
-            <thead>
-              <tr>
-                <th class="user-col">{{ 'PERMISSIONS.USER' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.READ' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.CREATE' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.UPDATE' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.DELETE' | translate }}</th>
-                <th class="actions-col">{{ 'PERMISSIONS.ACTIONS' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let perm of folderPermissions">
-                <td class="user-col">{{ perm.username }}</td>
-                <td class="perm-col">
-                  <i class="fas" [ngClass]="perm.canRead ? 'fa-check' : 'fa-times'"></i>
-                </td>
-                <td class="perm-col">
-                  <i class="fas" [ngClass]="perm.canCreate ? 'fa-check' : 'fa-times'"></i>
-                </td>
-                <td class="perm-col">
-                  <i class="fas" [ngClass]="perm.canUpdate ? 'fa-check' : 'fa-times'"></i>
-                </td>
-                <td class="perm-col">
-                  <i class="fas" [ngClass]="perm.canDelete ? 'fa-check' : 'fa-times'"></i>
-                </td>
-                <td class="actions-col">
-                  <button class="action-btn edit" (click)="editPermission(perm)">
-                    <i class="fas fa-edit"></i>
-                  </button>
-                  <button class="action-btn delete" (click)="removePermission(perm)">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-container">
+            <table class="permissions-table" *ngIf="folderPermissions.length > 0">
+              <thead>
+                <tr>
+                  <th class="user-col">{{ 'PERMISSIONS.USER' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.READ' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.CREATE' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.UPDATE' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.DELETE' | translate }}</th>
+                  <th class="actions-col">{{ 'PERMISSIONS.ACTIONS' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let perm of folderPermissions">
+                  <td class="user-col">{{ perm.username }}</td>
+                  <td class="perm-col">
+                    <i class="fas" [ngClass]="perm.canRead ? 'fa-check' : 'fa-times'"></i>
+                  </td>
+                  <td class="perm-col">
+                    <i class="fas" [ngClass]="perm.canCreate ? 'fa-check' : 'fa-times'"></i>
+                  </td>
+                  <td class="perm-col">
+                    <i class="fas" [ngClass]="perm.canUpdate ? 'fa-check' : 'fa-times'"></i>
+                  </td>
+                  <td class="perm-col">
+                    <i class="fas" [ngClass]="perm.canDelete ? 'fa-check' : 'fa-times'"></i>
+                  </td>
+                  <td class="actions-col">
+                    <button class="action-btn edit" (click)="editPermission(perm)">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="action-btn delete" (click)="removePermission(perm)">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <div class="no-permissions" *ngIf="folderPermissions.length === 0">
             {{ 'PERMISSIONS.NO_PERMISSIONS' | translate }}
           </div>
@@ -567,38 +573,42 @@
         
         <!-- Add Permissions Tab -->
         <div class="tab-content" *ngIf="activePermTab === 'add'">
-          <table class="permissions-table" *ngIf="filteredUsers.length > 0; else noUsersTemplate">
-            <thead>
-              <tr>
-                <th class="user-col">{{ 'PERMISSIONS.USER' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.READ' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.CREATE' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.UPDATE' | translate }}</th>
-                <th class="perm-col">{{ 'PERMISSIONS.DELETE' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let user of filteredUsers">
-                <td class="user-col">
-                  <input type="checkbox" class="left-checkbox" [checked]="isUserSelected(user.id || 0)" (change)="toggleUserSelection(user.id || 0)"/>
-                  {{ user.username }}
-                </td>
-                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canRead')" (change)="togglePermission(user.id || 0, 'canRead')"/>
-                </td>
-                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canCreate')" (change)="togglePermission(user.id || 0, 'canCreate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
-                </td>
-                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canUpdate')" (change)="togglePermission(user.id || 0, 'canUpdate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
-                </td>
-                <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
-                  <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canDelete')" (change)="togglePermission(user.id || 0, 'canDelete')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
-                </td>
-                <td *ngIf="!isUserSelected(user.id || 0)" colspan="4"></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-container">
+            <table class="permissions-table" *ngIf="filteredUsers.length > 0; else noUsersTemplate">
+              <thead>
+                <tr>
+                  <th class="user-col">{{ 'PERMISSIONS.USER' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.READ' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.CREATE' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.UPDATE' | translate }}</th>
+                  <th class="perm-col">{{ 'PERMISSIONS.DELETE' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let user of filteredUsers">
+                  <td class="user-col">
+                    <label class="user-checkbox-label">
+                      {{ user.username }}
+                      <input type="checkbox" class="right-checkbox" [checked]="isUserSelected(user.id || 0)" (change)="toggleUserSelection(user.id || 0)"/>
+                    </label>
+                  </td>
+                  <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                    <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canRead')" (change)="togglePermission(user.id || 0, 'canRead')"/>
+                  </td>
+                  <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                    <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canCreate')" (change)="togglePermission(user.id || 0, 'canCreate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                  </td>
+                  <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                    <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canUpdate')" (change)="togglePermission(user.id || 0, 'canUpdate')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                  </td>
+                  <td class="perm-col" *ngIf="isUserSelected(user.id || 0)">
+                    <input type="checkbox" [checked]="getUserPermission(user.id || 0, 'canDelete')" (change)="togglePermission(user.id || 0, 'canDelete')" [disabled]="!getUserPermission(user.id || 0, 'canRead')"/>
+                  </td>
+                  <td *ngIf="!isUserSelected(user.id || 0)" colspan="4"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           
           <ng-template #noUsersTemplate>
             <div class="no-users-message">
@@ -625,40 +635,42 @@
       </button>
     </div>
     <div class="modal-body">
-      <table class="permissions-table">
-        <thead>
-          <tr>
-            <th class="perm-col">{{ 'PERMISSIONS.PERMISSION' | translate }}</th>
-            <th class="perm-col">{{ 'PERMISSIONS.ENABLED' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="user-col">{{ 'PERMISSIONS.READ' | translate }}</td>
-            <td class="perm-col">
-              <input type="checkbox" id="edit-perm-read" [(ngModel)]="editingPermission.canRead"/>
-            </td>
-          </tr>
-          <tr>
-            <td class="user-col">{{ 'PERMISSIONS.CREATE' | translate }}</td>
-            <td class="perm-col">
-              <input type="checkbox" id="edit-perm-create" [(ngModel)]="editingPermission.canCreate" [disabled]="!editingPermission.canRead"/>
-            </td>
-          </tr>
-          <tr>
-            <td class="user-col">{{ 'PERMISSIONS.UPDATE' | translate }}</td>
-            <td class="perm-col">
-              <input type="checkbox" id="edit-perm-update" [(ngModel)]="editingPermission.canUpdate" [disabled]="!editingPermission.canRead"/>
-            </td>
-          </tr>
-          <tr>
-            <td class="user-col">{{ 'PERMISSIONS.DELETE' | translate }}</td>
-            <td class="perm-col">
-              <input type="checkbox" id="edit-perm-delete" [(ngModel)]="editingPermission.canDelete" [disabled]="!editingPermission.canRead"/>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-container">
+        <table class="permissions-table">
+          <thead>
+            <tr>
+              <th class="user-col">{{ 'PERMISSIONS.PERMISSION' | translate }}</th>
+              <th class="perm-col">{{ 'PERMISSIONS.ENABLED' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="user-col">{{ 'PERMISSIONS.READ' | translate }}</td>
+              <td class="perm-col">
+                <input type="checkbox" id="edit-perm-read" [(ngModel)]="editingPermission.canRead"/>
+              </td>
+            </tr>
+            <tr>
+              <td class="user-col">{{ 'PERMISSIONS.CREATE' | translate }}</td>
+              <td class="perm-col">
+                <input type="checkbox" id="edit-perm-create" [(ngModel)]="editingPermission.canCreate" [disabled]="!editingPermission.canRead"/>
+              </td>
+            </tr>
+            <tr>
+              <td class="user-col">{{ 'PERMISSIONS.UPDATE' | translate }}</td>
+              <td class="perm-col">
+                <input type="checkbox" id="edit-perm-update" [(ngModel)]="editingPermission.canUpdate" [disabled]="!editingPermission.canRead"/>
+              </td>
+            </tr>
+            <tr>
+              <td class="user-col">{{ 'PERMISSIONS.DELETE' | translate }}</td>
+              <td class="perm-col">
+                <input type="checkbox" id="edit-perm-delete" [(ngModel)]="editingPermission.canDelete" [disabled]="!editingPermission.canRead"/>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="cancel-button" (click)="showEditPermissionModal = false">{{ 'COMMON.CANCEL' | translate }}</button>
