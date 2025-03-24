@@ -535,3 +535,24 @@
     </div>
   </div>
 </div>
+
+<!-- Confirmation Modal -->
+<div class="modal" *ngIf="showConfirmModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>{{ confirmTitle }}</h3>
+      <button class="close-button" (click)="cancelConfirmation()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-message">{{ confirmMessage }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-button" (click)="cancelConfirmation()">Cancel</button>
+      <button class="delete-button danger" (click)="confirmAction()">
+        <i class="fas fa-trash-alt"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>

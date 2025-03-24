@@ -82,6 +82,12 @@ export class DashboardComponent implements OnInit {
   activePermTab: 'current' | 'add' = 'current';
   showEditPermissionModal = false;
   editingPermission: any = null;
+  
+  // Properties for confirmation modal
+  showConfirmModal = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmAction: () => void = () => {}; // Function to call when user confirms
 
   constructor(
     private folderService: FolderService,
@@ -98,6 +104,16 @@ export class DashboardComponent implements OnInit {
     this.loadUsername();
     this.loadUsers();
     this.initializeFolderPositions();
+    
+    // Check if there's a saved folder ID and restore it
+    const savedFolderId = localStorage.getItem('currentFolderId');
+    if (savedFolderId) {
+      // Convert to number and fetch the folder
+      const folderId = parseInt(savedFolderId, 10);
+      if (!isNaN(folderId)) {
+        this.restoreFolderNavigation(folderId);
+      }
+    }
   }
 
   loadInitialContents(): void {
@@ -191,26 +207,27 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  loadFolderContents(folderId: number | null, addToHistory: boolean = true): void {
+  loadFolderContents(folder: FolderDTO | null, isHomeClick: boolean = false): void {
     this.loading = true;
 
     // Handle navigation history
-    if (addToHistory) {
-      // If we're not at the end of the history, remove forward history
+    if (isHomeClick) {
+      this.folderHistory = [];
+      this.currentHistoryIndex = -1;
+    } else {
       if (this.currentHistoryIndex < this.folderHistory.length - 1) {
         this.folderHistory = this.folderHistory.slice(0, this.currentHistoryIndex + 1);
       }
       
-      // Add current folder to history if it's different from the current one
-      if (folderId !== this.selectedFolderId) {
-        this.folderHistory.push(folderId || 0);
+      if (folder !== this.selectedFolderId) {
+        this.folderHistory.push(folder?.id || 0);
         this.currentHistoryIndex = this.folderHistory.length - 1;
       }
     }
 
-    this.selectedFolderId = folderId;
+    this.selectedFolderId = folder?.id || null;
     
-    if (folderId === null) {
+    if (folder === null) {
       // If at root level, show root folders and files
       this.currentFolder = null;
       this.currentFolderContents = { folders: [...this.rootFolders], files: [] };
@@ -239,17 +256,17 @@ export class DashboardComponent implements OnInit {
       });
     } else {
       // Load specific folder contents
-      this.folderService.getFolderById(folderId).subscribe({
+      this.folderService.getFolderById(folder.id).subscribe({
         next: (folder) => {
           this.currentFolder = folder;
           
-          this.folderService.getFolderContents(folderId).subscribe({
+          this.folderService.getFolderContents(folder.id).subscribe({
             next: (contents) => {
               this.currentFolderContents = contents;
               this.loading = false;
               
               // Load folder positions for this folder
-              this.folderService.getFolderPositions(folderId).subscribe({
+              this.folderService.getFolderPositions(folder.id).subscribe({
                 next: (positions) => {
                   this.applyFolderPositions(positions, 'content');
                 },
@@ -260,7 +277,7 @@ export class DashboardComponent implements OnInit {
               });
               
               // Load breadcrumb
-              this.loadBreadcrumb(folderId);
+              this.loadBreadcrumb(folder.id);
             },
             error: (error) => {
               console.error('Error loading folder contents:', error);
@@ -274,13 +291,19 @@ export class DashboardComponent implements OnInit {
         }
       });
     }
+
+    if (folder) {
+      localStorage.setItem('currentFolderId', folder.id?.toString() || '');
+    } else if (isHomeClick) {
+      localStorage.removeItem('currentFolderId');
+    }
   }
 
   goBack(): void {
     if (this.canGoBack()) {
       this.currentHistoryIndex--;
       const previousFolderId = this.currentHistoryIndex >= 0 ? this.folderHistory[this.currentHistoryIndex] : null;
-      this.loadFolderContents(previousFolderId, false);
+      this.loadFolderContentsById(previousFolderId, false);
     }
   }
 
@@ -288,7 +311,7 @@ export class DashboardComponent implements OnInit {
     if (this.canGoForward()) {
       this.currentHistoryIndex++;
       const nextFolderId = this.folderHistory[this.currentHistoryIndex];
-      this.loadFolderContents(nextFolderId, false);
+      this.loadFolderContentsById(nextFolderId, false);
     }
   }
 
@@ -363,7 +386,10 @@ export class DashboardComponent implements OnInit {
       return;
     }
     
-    if (confirm(`Are you sure you want to delete the file "${file.name}"?`)) {
+    this.confirmTitle = 'Delete File';
+    this.confirmMessage = `Are you sure you want to delete the file "${file.name}"?`;
+    
+    this.confirmAction = () => {
       this.fileService.deleteFile(file.id || 0).subscribe({
         next: () => {
           console.log('File deleted successfully');
@@ -373,18 +399,22 @@ export class DashboardComponent implements OnInit {
           
           this.closeMenus();
           this.toastService.show('File deleted successfully', 'success');
+          this.showConfirmModal = false;
         },
         error: (error) => {
           console.error('Error deleting file:', error);
           this.toastService.show('Failed to delete file', 'error');
+          this.showConfirmModal = false;
         }
       });
-    }
+    };
+    
+    this.showConfirmModal = true;
   }
 
   onFileUploaded(): void {
     if (this.selectedFolderId !== null) {
-      this.loadFolderContents(this.selectedFolderId);
+      this.loadFolderContentsById(this.selectedFolderId);
     } else {
       this.loadInitialContents();
     }
@@ -409,21 +439,14 @@ export class DashboardComponent implements OnInit {
   }
 
   onFolderClick(folder: FolderDTO): void {
-    this.accessHistoryService.recordFolderAccess(folder.id).subscribe({
-      next: () => {
-        this.loadFolderContents(folder.id, true);
-        this.loadRecentAccess(); // Refresh recent items
-      },
-      error: (error) => {
-        console.error('Error recording folder access:', error);
-        this.loadFolderContents(folder.id, true); // Still load contents even if recording fails
-      }
-    });
+    this.loadFolderContents(folder);
+    // Save the current folder ID to localStorage
+    localStorage.setItem('currentFolderId', folder.id?.toString() || '');
   }
 
   onFileDeleted(): void {
     if (this.selectedFolderId !== null) {
-      this.loadFolderContents(this.selectedFolderId);
+      this.loadFolderContentsById(this.selectedFolderId);
     } else {
       this.loadInitialContents();
     }
@@ -433,12 +456,12 @@ export class DashboardComponent implements OnInit {
     if (item.type === 'FOLDER') {
       this.accessHistoryService.recordFolderAccess(item.itemId).subscribe({
         next: () => {
-          this.loadFolderContents(item.itemId, true);
+          this.loadFolderContentsById(item.itemId, true);
           this.loadRecentAccess(); // Refresh recent items
         },
         error: (error) => {
           console.error('Error recording folder access:', error);
-          this.loadFolderContents(item.itemId, true); // Still load contents even if recording fails
+          this.loadFolderContentsById(item.itemId, true); // Still load contents even if recording fails
         }
       });
     } else {
@@ -511,7 +534,8 @@ export class DashboardComponent implements OnInit {
         }
         
         if (parentId) {
-          this.loadFolderContents(parentId);
+          // Use the loadFolderContentsById helper method
+          this.loadFolderContentsById(parentId);
         } else {
           this.loadRootFolders();
         }
@@ -622,31 +646,29 @@ export class DashboardComponent implements OnInit {
   }
 
   uploadFiles(files: File[]): void {
-    if (!this.currentFolder) {
-      console.error('No folder selected for file upload');
+    if (!files || files.length === 0) {
       return;
     }
-
-    const uploadPromises = files.map(file => {
-      return new Promise<void>((resolve, reject) => {
-        this.fileService.uploadFile(file, this.currentFolder!.id).subscribe({
-          next: () => resolve(),
-          error: (error) => {
-            console.error('Error uploading file:', error);
-            let errorMessage = 'Failed to upload file';
-            
-            if (error.status === 413 || 
-                (error.error && error.error.message && 
-                 error.error.message.includes('Maximum upload size exceeded'))) {
-              errorMessage = 'File is too large. Maximum size is 100MB.';
-            } else if (error.status === 500) {
-              errorMessage = 'Server error occurred while uploading file.';
-            }
-            
-            reject(errorMessage);
-          }
-        });
-      });
+    
+    const folderId = this.currentFolder ? this.currentFolder.id : null;
+    const formData = new FormData();
+    
+    // Add all files to the form data
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i]);
+    }
+    
+    // Add the folder ID if it exists
+    if (folderId !== null) {
+      formData.append('folderId', folderId.toString());
+    }
+    
+    // Upload all files at once
+    const uploadPromises: Promise<any>[] = [];
+    
+    files.forEach((file) => {
+      const uploadPromise = this.fileService.uploadFile(file, folderId).toPromise();
+      uploadPromises.push(uploadPromise);
     });
 
     Promise.all(uploadPromises)
@@ -654,7 +676,7 @@ export class DashboardComponent implements OnInit {
         this.showFileUploadModal = false; // Close modal after successful upload
         // Refresh both root folders and current folder contents
         if (this.currentFolder) {
-          this.loadFolderContents(this.currentFolder.id);
+          this.loadFolderContents(this.currentFolder);
         } else {
           this.loadInitialContents();
         }
@@ -667,7 +689,6 @@ export class DashboardComponent implements OnInit {
         } else {
           // Show error message to user
           console.error('Upload failed:', error);
-          alert(error);
         }
       });
   }
@@ -746,48 +767,34 @@ export class DashboardComponent implements OnInit {
   }
 
   updateFolder(): void {
-    if (!this.editingFolder || (!this.isAdmin && !(this.editingFolder.permissions?.canUpdate))) {
-      this.toastService.show('You do not have permission to update this folder', 'error');
-      this.showEditFolderModal = false;
+    if (!this.editingFolder) {
       return;
     }
-
-    // Update the folder name
-    this.folderService.updateFolder(this.editingFolder.id || 0, this.editingFolder.name).subscribe({
-      next: (updatedFolder) => {
-        console.log('Folder updated:', updatedFolder);
-        this.showEditFolderModal = false;
+    
+    this.folderService.updateFolder(this.editingFolder.id || 0, this.editingFolderName).subscribe({
+      next: (folder) => {
+        this.toastService.show(`Folder "${folder.name}" updated successfully`, 'success');
         
-        // Update the folder in the folders list
-        if (this.currentFolder?.id === updatedFolder.id) {
-          this.currentFolder = updatedFolder;
+        // Update the folder in the list
+        if (this.currentFolder && this.currentFolder.id === folder.id) {
+          this.currentFolder = folder;
         }
         
-        if (this.currentFolder === null) {
-          // Update in root folders
-          const index = this.rootFolders.findIndex(f => f.id === updatedFolder.id);
-          if (index !== -1) {
-            this.rootFolders[index] = updatedFolder;
-          }
+        // Reload the current content to reflect changes
+        if (this.currentFolder) {
+          this.loadFolderContents(this.currentFolder);
         } else {
-          // Update in current folder contents
-          const index = this.currentFolderContents.folders.findIndex(f => f.id === updatedFolder.id);
-          if (index !== -1) {
-            this.currentFolderContents.folders[index] = updatedFolder;
-          }
+          this.loadRootFolders().then(() => {
+            this.currentFolderContents = { folders: [...this.rootFolders], files: [] };
+          });
         }
         
-        // Update breadcrumb if the folder is in it
-        const breadcrumbIndex = this.breadcrumb.findIndex(f => f.id === updatedFolder.id);
-        if (breadcrumbIndex !== -1) {
-          this.breadcrumb[breadcrumbIndex] = updatedFolder;
-        }
-        
-        this.toastService.show('Folder renamed successfully', 'success');
+        this.showEditFolderModal = false;
+        this.editingFolder = null;
       },
       error: (error) => {
         console.error('Error updating folder:', error);
-        this.toastService.show('Failed to rename folder', 'error');
+        this.toastService.show('Failed to update folder', 'error');
       }
     });
   }
@@ -797,43 +804,55 @@ export class DashboardComponent implements OnInit {
       event.stopPropagation();
     }
     
-    if (!this.isAdmin && !(folder.permissions?.canDelete)) {
-      this.toastService.show('You do not have permission to delete this folder', 'error');
-      return;
-    }
+    this.confirmTitle = 'Delete Folder';
+    this.confirmMessage = `Are you sure you want to delete "${folder.name}"? This will also delete all subfolders and files.`;
     
-    if (confirm(`Are you sure you want to delete the folder "${folder.name}"? All contents will be deleted.`)) {
+    this.confirmAction = () => {
       this.folderService.deleteFolder(folder.id || 0).subscribe({
         next: () => {
-          console.log('Folder deleted successfully');
+          this.toastService.show(`Folder "${folder.name}" deleted successfully`, 'success');
           
-          // Remove from the appropriate list
-          if (this.currentFolder === null) {
-            // Remove from root folders
-            this.rootFolders = this.rootFolders.filter(f => f.id !== folder.id);
+          // Refresh the folder list
+          if (this.currentFolder) {
+            // If we're in a folder that's not being deleted, reload its contents
+            if (this.currentFolder.id !== folder.id) {
+              this.loadFolderContents(this.currentFolder);
+            } else {
+              // If we're deleting the current folder, go to parent or home
+              if (this.currentFolder.parentFolder) {
+                this.loadFolderContentsById(this.currentFolder.parentFolder.id);
+              } else {
+                this.loadFolderContents(null, true);
+              }
+            }
           } else {
-            // Remove from current folder contents
-            this.currentFolderContents.folders = this.currentFolderContents.folders.filter(f => f.id !== folder.id);
+            // If we're at root level, reload root folders
+            this.loadRootFolders().then(() => {
+              this.currentFolderContents = { folders: [...this.rootFolders], files: [] };
+            });
           }
           
-          this.closeMenus();
-          this.toastService.show('Folder deleted successfully', 'success');
+          this.activeFolderMenu = null;
+          this.showConfirmModal = false;
         },
         error: (error) => {
           console.error('Error deleting folder:', error);
           this.toastService.show('Failed to delete folder', 'error');
+          this.showConfirmModal = false;
         }
       });
-    }
+    };
+    
+    this.showConfirmModal = true;
   }
 
-  openFolder(folder: FolderDTO | RecentAccessDTO) {
-    if ('folderId' in folder) {
-      // Handle RecentAccessDTO
-      this.loadFolderContents(folder.folderId as number);
+  openFolder(item: FolderDTO | RecentAccessDTO): void {
+    if ('folderId' in item) {
+      // Handle RecentAccessDTO by using loadFolderContentsById
+      this.loadFolderContentsById(item.folderId as number);
     } else {
-      // Handle FolderDTO
-      this.loadFolderContents(folder.id);
+      // For FolderDTO, we can use a type assertion to make TypeScript happy
+      this.loadFolderContents(item as FolderDTO);
     }
   }
 
@@ -906,7 +925,7 @@ export class DashboardComponent implements OnInit {
   navigateToPreviousFolder(): void {
     if (this.currentFolder && this.currentFolder.parentFolder) {
       // Navigate to parent folder
-      this.loadFolderContents(this.currentFolder.parentFolder.id);
+      this.loadFolderContentsById(this.currentFolder.parentFolder.id);
     } else {
       // Navigate to root
       this.currentFolder = null;
@@ -986,18 +1005,25 @@ export class DashboardComponent implements OnInit {
     canDelete: boolean;
     canCreate: boolean;
   }): void {
-    if (confirm(`Are you sure you want to remove permissions for ${permission.username}?`)) {
+    this.confirmTitle = 'Remove Permissions';
+    this.confirmMessage = `Are you sure you want to remove permissions for ${permission.username}?`;
+    
+    this.confirmAction = () => {
       this.folderService.removeUserPermission(this.permissionsFolder?.id || 0, permission.userId).subscribe({
         next: () => {
           this.toastService.show('Permission removed successfully', 'success');
           this.loadFolderPermissions(this.permissionsFolder?.id || 0);
+          this.showConfirmModal = false;
         },
         error: (error: any) => {
           console.error('Error removing permission:', error);
           this.toastService.show('Failed to remove permission', 'error');
+          this.showConfirmModal = false;
         }
       });
-    }
+    };
+    
+    this.showConfirmModal = true;
   }
 
   // Update a permission
@@ -1433,12 +1459,69 @@ export class DashboardComponent implements OnInit {
     this.currentFolderContents = { folders: [], files: [] };
     // Reset navigation history as needed
     this.resetNavigation();
+    // Clear the saved folder ID
+    localStorage.removeItem('currentFolderId');
   }
 
   resetNavigation(): void {
     // Reset your navigation history as appropriate
     this.folderHistory = [];
     this.currentHistoryIndex = -1;
+  }
+
+  // Add this new method to restore folder navigation
+  private restoreFolderNavigation(folderId: number): void {
+    this.loading = true;
+    this.folderService.getFolderById(folderId).subscribe({
+      next: (folder) => {
+        if (folder) {
+          // Restore the folder
+          this.loadFolderContents(folder);
+        }
+        this.loading = false;
+      },
+      error: (error) => {
+        console.error('Error restoring folder navigation:', error);
+        this.loading = false;
+        // Clear the saved folder ID if we couldn't restore it
+        localStorage.removeItem('currentFolderId');
+      }
+    });
+  }
+
+  // Add this helper method to fetch a folder by ID and then load its contents
+  private loadFolderContentsById(folderId: number | null, isHomeClick: boolean = false): void {
+    if (folderId === null) {
+      // If null, load the root folder contents
+      this.loadFolderContents(null, isHomeClick);
+      return;
+    }
+    
+    this.loading = true;
+    this.folderService.getFolderById(folderId).subscribe({
+      next: (folder) => {
+        if (folder) {
+          this.loadFolderContents(folder, isHomeClick);
+        } else {
+          this.loadFolderContents(null, true);
+          console.error(`Folder with ID ${folderId} not found`);
+          localStorage.removeItem('currentFolderId');
+        }
+        this.loading = false;
+      },
+      error: (error) => {
+        console.error('Error loading folder:', error);
+        this.loadFolderContents(null, true);
+        localStorage.removeItem('currentFolderId');
+        this.loading = false;
+      }
+    });
+  }
+
+  // Method to cancel confirmation
+  cancelConfirmation(): void {
+    this.showConfirmModal = false;
+    this.confirmAction = () => {};
   }
 }
 

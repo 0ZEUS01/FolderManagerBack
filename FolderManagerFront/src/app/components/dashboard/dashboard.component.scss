@@ -1202,3 +1202,52 @@ button.disabled:hover {
     margin-right: 8px;
   }
 }
+
+/* Confirmation Modal Styles */
+.confirm-message {
+  font-size: 16px;
+  margin: 20px 0;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 15px 0 0;
+  border-top: 1px solid #e0e0e0;
+}
+
+.delete-button.danger {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.2s;
+}
+
+.delete-button.danger:hover {
+  background-color: #c82333;
+}
+
+.cancel-button {
+  background-color: #f8f9fa;
+  color: #212529;
+  border: 1px solid #ced4da;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.cancel-button:hover {
+  background-color: #e2e6ea;
+}
