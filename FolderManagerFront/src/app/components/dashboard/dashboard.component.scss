@@ -111,8 +111,10 @@
       padding: 20px 0;
       height: 100%;
       max-height: calc(100vh - 60px); /* Adjust based on your header height */
-      overflow-y: auto; /* Enable vertical scrolling */
       position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden; /* Hide overflow, but don't add scrollbars here */
 
       .sidebar-header {
         position: sticky;
@@ -154,6 +156,24 @@
         list-style: none;
         padding: 0 15px 15px 15px;
         margin: 0;
+        overflow-y: auto; /* Add vertical scrolling to the folder list only */
+        flex: 1; /* Allow the list to take remaining space */
+        &::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        &::-webkit-scrollbar-track {
+          background: #f1f1f1;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          background: #c1c1c1;
+          border-radius: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb:hover {
+          background: #a8a8a8;
+        }
 
         li {
           display: flex;
@@ -269,23 +289,6 @@
             }
           }
         }
-      }
-
-      &::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      &::-webkit-scrollbar-track {
-        background: #f1f1f1;
-      }
-
-      &::-webkit-scrollbar-thumb {
-        background: #c1c1c1;
-        border-radius: 4px;
-      }
-
-      &::-webkit-scrollbar-thumb:hover {
-        background: #a8a8a8;
       }
     }
 
@@ -780,6 +783,11 @@
       }
     }
   }
+}
+
+/* Remove scrollbar styles from sidebar since they've been moved to folder-list */
+.sidebar::-webkit-scrollbar {
+  display: none;
 }
 
 // Animations
