@@ -39,13 +39,18 @@
             (dragover)="onFolderDragOver(folder, $event, 'sidebar')"
             (dragleave)="onFolderDragLeave($event)"
             (drop)="onFolderDrop(folder, $event, 'sidebar')">
-          <div class="folder-item" (click)="onFolderClick(folder); $event.preventDefault()">
-            <i class="fas fa-folder"></i>
-            {{ folder.name }}
+          <div class="folder-item" 
+               (mousedown)="onFolderMouseDown(folder, $event)"
+               (mouseup)="onFolderMouseUp(folder, $event)"
+               (mousemove)="onFolderMouseMove($event)">
+            <div class="folder-content">
+              <i class="fas fa-folder"></i>
+              <span>{{ folder.name }}</span>
+            </div>
+            <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
+              <i class="fas fa-ellipsis-v"></i>
+            </button>
           </div>
-          <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
-            <i class="fas fa-ellipsis-v"></i>
-          </button>
           <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
             <button (click)="showEditFolderDialog(folder, $event)"
                     [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
@@ -154,13 +159,16 @@
                  (dragover)="onFolderDragOver(folder, $event, 'content')"
                  (dragleave)="onFolderDragLeave($event)"
                  (drop)="onFolderDrop(folder, $event, 'content')">
-              <div class="item-content" (click)="openFolder(folder); $event.preventDefault()">
+              <div class="item-content" 
+                   (mousedown)="onFolderMouseDown(folder, $event)"
+                   (mouseup)="onFolderMouseUp(folder, $event)"
+                   (mousemove)="onFolderMouseMove($event)">
                 <i class="fas fa-folder"></i>
                 <span>{{ folder.name }}</span>
+                <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
+                  <i class="fas fa-ellipsis-v"></i>
+                </button>
               </div>
-              <button class="menu-button" (click)="toggleFolderMenu(folder, $event)">
-                <i class="fas fa-ellipsis-v"></i>
-              </button>
               <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()">
                 <button (click)="showEditFolderDialog(folder, $event)"
                         [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"

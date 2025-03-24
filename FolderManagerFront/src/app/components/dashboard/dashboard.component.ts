@@ -55,6 +55,11 @@ export class DashboardComponent implements OnInit {
   editingFileName = '';
   viewMode: 'grid' | 'list' = 'grid';
   
+  // Properties for long press detection
+  private longPressTimer: any = null;
+  private readonly LONG_PRESS_DURATION = 500; // 500ms for long press
+  private isLongPress = false;
+  
   // Properties for drag and drop functionality
   draggedFolder: FolderDTO | null = null;
   dragOverFolder: FolderDTO | null = null;
@@ -333,7 +338,6 @@ export class DashboardComponent implements OnInit {
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
         
         this.closeMenus();
         this.toastService.show('File downloaded successfully', 'success');
@@ -1376,6 +1380,31 @@ export class DashboardComponent implements OnInit {
         const posB = this.folderPositions.get(b.id) || 0;
         return posA - posB;
       });
+    }
+  }
+
+  onFolderMouseDown(folder: FolderDTO, event: MouseEvent): void {
+    this.isLongPress = false;
+    this.longPressTimer = setTimeout(() => {
+      this.isLongPress = true;
+      // Start dragging
+      this.onFolderDragStart(folder, event as any, 'content');
+    }, this.LONG_PRESS_DURATION);
+  }
+
+  onFolderMouseUp(folder: FolderDTO, event: MouseEvent): void {
+    clearTimeout(this.longPressTimer);
+    if (!this.isLongPress) {
+      // If it wasn't a long press, handle as a click
+      this.openFolder(folder);
+    }
+    this.isLongPress = false;
+  }
+
+  onFolderMouseMove(event: MouseEvent): void {
+    if (this.longPressTimer) {
+      clearTimeout(this.longPressTimer);
+      this.isLongPress = false;
     }
   }
 }

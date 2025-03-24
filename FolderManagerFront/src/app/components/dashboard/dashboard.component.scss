@@ -164,14 +164,44 @@
           .folder-item {
             display: flex;
             align-items: center;
-            flex: 1;
+            justify-content: space-between;
             cursor: pointer;
-            padding-right: 24px;
+            width: 100%;
+            transition: background-color 0.2s;
 
-            i {
-              margin-right: 10px;
-              color: #f1c40f;
-              font-size: 16px;
+            .folder-content {
+              display: flex;
+              align-items: center;
+              flex: 1;
+              gap: 8px;
+
+              i {
+                font-size: 16px;
+                color: #f1c40f;
+              }
+
+              span {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+              }
+            }
+
+            .menu-button {
+              background: none;
+              border: none;
+              padding: 4px;
+              cursor: pointer;
+              opacity: 0;
+              transition: opacity 0.2s;
+
+              &:hover {
+                opacity: 1;
+              }
+            }
+
+            &:hover .menu-button {
+              opacity: 1;
             }
           }
 
@@ -430,11 +460,14 @@
         position: relative;
         z-index: 1;
         transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+        transition: background-color 0.2s;
 
         &:hover {
           transform: translateY(-2px);
           box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
           z-index: 2;
+          background-color: rgba(0, 0, 0, 0.05);
 
           .menu-button {
             opacity: 1;
@@ -451,11 +484,7 @@
 
           i {
             font-size: 24px;
-            color: #3498db;
-
-            &.fa-folder {
-              color: #f1c40f;
-            }
+            color: #f1c40f;
           }
 
           span {
@@ -522,6 +551,29 @@
             }
           }
         }
+
+        &.dragging {
+          opacity: 0.5;
+          transform: scale(0.95);
+          z-index: 100;
+          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+          
+          .item-content {
+            background-color: #f8f9fa;
+            border: 2px dashed #3498db;
+          }
+        }
+        
+        &.drag-over {
+          border: 2px dashed #3498db;
+          background-color: rgba(52, 152, 219, 0.1);
+          transform: scale(1.02);
+          z-index: 10;
+          
+          .item-content {
+            background-color: rgba(52, 152, 219, 0.1);
+          }
+        }
       }
 
       .list-container {
@@ -539,11 +591,14 @@
         position: relative;
         z-index: 1;
         transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+        transition: background-color 0.2s;
 
         &:hover {
           transform: translateY(-1px);
           box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
           z-index: 2;
+          background-color: rgba(0, 0, 0, 0.05);
 
           .menu-button {
             opacity: 1;
@@ -560,13 +615,9 @@
 
           i {
             font-size: 20px;
-            color: #3498db;
+            color: #f1c40f;
             width: 24px;
             text-align: center;
-
-            &.fa-folder {
-              color: #f1c40f;
-            }
           }
 
           span {
@@ -631,6 +682,14 @@
               background-color: #f5f5f5;
             }
           }
+        }
+
+        &.dragging {
+          opacity: 0.5;
+        }
+
+        &.drag-over {
+          background-color: rgba(0, 0, 0, 0.1);
         }
       }
     }
