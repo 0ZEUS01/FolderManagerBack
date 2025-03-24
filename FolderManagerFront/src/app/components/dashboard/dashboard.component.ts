@@ -923,10 +923,23 @@ export class DashboardComponent implements OnInit {
 
   // Get filtered users based on search text
   get filteredUsers() {
-    return this.users
-      .filter(user => !user.isAdmin && (this.userSearchText ? 
-        user.username.toLowerCase().includes(this.userSearchText.toLowerCase()) : true
-      ));
+    let filteredList = this.users.filter(user => 
+      // Always exclude admin users from the list
+      !user.isAdmin && 
+      // Apply search filter if there's search text
+      (this.userSearchText ? 
+        user.username.toLowerCase().includes(this.userSearchText.toLowerCase()) 
+        : true
+      )
+    );
+
+    // If we're in the Add Permissions tab, exclude users who already have permissions
+    if (this.activePermTab === 'add') {
+      const existingUserIds = new Set(this.folderPermissions.map(p => p.userId));
+      filteredList = filteredList.filter(user => !existingUserIds.has(user.id || 0));
+    }
+
+    return filteredList;
   }
 
   // Show the permissions management dialog
@@ -944,7 +957,12 @@ export class DashboardComponent implements OnInit {
   loadFolderPermissions(folderId: number): void {
     this.folderService.getFolderPermissions(folderId).subscribe({
       next: (permissions: FolderPermissions) => {
-        this.folderPermissions = permissions.userPermissions || [];
+        // Filter out admin users from the permissions list
+        this.folderPermissions = (permissions.userPermissions || [])
+          .filter(perm => {
+            const user = this.users.find(u => u.id === perm.userId);
+            return user && !user.isAdmin;
+          });
       },
       error: (error: any) => {
         console.error('Error loading folder permissions:', error);
@@ -1406,6 +1424,21 @@ export class DashboardComponent implements OnInit {
       clearTimeout(this.longPressTimer);
       this.isLongPress = false;
     }
+  }
+
+  goHome(): void {
+    // Clear current folder selection
+    this.currentFolder = null;
+    // Clear folder contents to hide the Folders section
+    this.currentFolderContents = { folders: [], files: [] };
+    // Reset navigation history as needed
+    this.resetNavigation();
+  }
+
+  resetNavigation(): void {
+    // Reset your navigation history as appropriate
+    this.folderHistory = [];
+    this.currentHistoryIndex = -1;
   }
 }
 
