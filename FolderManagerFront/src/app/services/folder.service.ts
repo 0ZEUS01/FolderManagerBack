@@ -81,8 +81,8 @@ export class FolderService {
     );
   }
 
-  moveFolder(id: number, newParentId: number | null): Observable<FolderDTO> {
-    return this.http.put<FolderDTO>(`${this.apiUrl}/api/folders/${id}/move`, { parentId: newParentId });
+  moveFolder(folderId: number, newParentId: number | null): Observable<FolderDTO> {
+    return this.http.put<FolderDTO>(`${this.apiUrl}/api/folders/${folderId}/move`, { parentId: newParentId });
   }
 
   getFolderPath(folderId: number): Observable<FolderDTO[]> {
@@ -103,5 +103,30 @@ export class FolderService {
 
   removeUserPermission(folderId: number, userId: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/api/permissions/user?folderId=${folderId}&userId=${userId}`);
+  }
+
+  // Save folder positions
+  saveFolderPosition(folderId: number, position: number, parentId: number | null): Observable<any> {
+    return this.http.post(`${this.apiUrl}/api/positions`, {
+      folderId: folderId,
+      position: position,
+      parentId: parentId
+    });
+  }
+
+  // Get folder positions for a parent folder
+  getFolderPositions(parentId: number | null): Observable<any> {
+    const endpoint = parentId ? `${this.apiUrl}/api/positions/${parentId}` : `${this.apiUrl}/api/positions/root`;
+    return this.http.get<any>(endpoint);
+  }
+
+  // Get root files
+  getRootFiles(): Observable<FileDTO[]> {
+    return this.http.get<FileDTO[]>(`${this.apiUrl}/api/files/root`);
+  }
+
+  // Get folder by ID
+  getFolderById(id: number): Observable<FolderDTO> {
+    return this.http.get<FolderDTO>(`${this.apiUrl}/api/folders/${id}`);
   }
 }

@@ -1,5 +1,6 @@
 package com.cid.foldermanagerback.service;
 
+import com.cid.foldermanagerback.exception.ResourceNotFoundException;
 import com.cid.foldermanagerback.model.Folder;
 import com.cid.foldermanagerback.model.PermissionType;
 import com.cid.foldermanagerback.model.User;
@@ -7,6 +8,7 @@ import com.cid.foldermanagerback.model.UserPermission;
 import com.cid.foldermanagerback.model.EntityPermission;
 import com.cid.foldermanagerback.repository.FolderRepository;
 import com.cid.foldermanagerback.repository.AccessHistoryRepository;
+import com.cid.foldermanagerback.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +24,16 @@ public class FolderServiceImpl implements FolderService {
     private final FolderRepository folderRepository;
     private final PermissionService permissionService;
     private final AccessHistoryRepository accessHistoryRepository;
+    private final UserRepository userRepository;
 
     public FolderServiceImpl(FolderRepository folderRepository, 
                            PermissionService permissionService,
-                           AccessHistoryRepository accessHistoryRepository) {
+                           AccessHistoryRepository accessHistoryRepository,
+                           UserRepository userRepository) {
         this.folderRepository = folderRepository;
         this.permissionService = permissionService;
         this.accessHistoryRepository = accessHistoryRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -263,5 +268,56 @@ public class FolderServiceImpl implements FolderService {
         }
         
         return path;
+    }
+
+    @Override
+    public boolean userCanAccessFolder(Long userId, Long folderId) {
+        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        if (!folderOpt.isPresent()) {
+            return false;
+        }
+        
+        // Get the user
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (!userOpt.isPresent()) {
+            return false;
+        }
+        
+        User user = userOpt.get();
+        Folder folder = folderOpt.get();
+        
+        // Admin users can access any folder
+        if (user.isAdmin()) {
+            return true;
+        }
+        
+        // Check if user has READ permission on the folder
+        return permissionService.hasPermission(user, folder, PermissionType.READ);
+    }
+
+    @Override
+    public Folder moveFolder(Long folderId, Long newParentId) {
+        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        if (!folderOpt.isPresent()) {
+            throw new ResourceNotFoundException("Folder not found with id: " + folderId);
+        }
+        
+        Folder folder = folderOpt.get();
+        
+        // If new parent ID is not null, make sure it exists
+        if (newParentId != null) {
+            Optional<Folder> newParentOpt = folderRepository.findById(newParentId);
+            if (!newParentOpt.isPresent()) {
+                throw new ResourceNotFoundException("Parent folder not found with id: " + newParentId);
+            }
+            
+            // Set the new parent
+            folder.setParentFolder(newParentOpt.get());
+        } else {
+            // Move to root
+            folder.setParentFolder(null);
+        }
+        
+        return folderRepository.save(folder);
     }
 }

@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import jakarta.persistence.Entity;
 import lombok.*;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Getter @Setter
@@ -26,4 +28,7 @@ public class Folder extends BaseEntity {
 
     @OneToMany(mappedBy = "parentFolder", cascade = CascadeType.ALL)
     private List<File> files;
+    
+    @OneToMany(mappedBy = "rootFolder", cascade = CascadeType.ALL)
+    private Set<UserPermission> permissions = new HashSet<>();
 }

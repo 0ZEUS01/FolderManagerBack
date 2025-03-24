@@ -109,10 +109,32 @@ export class DashboardComponent implements OnInit {
   }
 
   loadRootFolders(): Promise<void> {
-    return this.folderService.getRootFolders().toPromise()
-      .then(folders => {
-        this.rootFolders = folders || [];
+    return new Promise((resolve, reject) => {
+      this.folderService.getRootFolders().subscribe({
+        next: (folders) => {
+          this.rootFolders = folders;
+          
+          // Load folder positions for root folders
+          this.folderService.getFolderPositions(null).subscribe({
+            next: (positions) => {
+              // Apply positions from server
+              this.applyFolderPositions(positions, 'sidebar');
+              resolve();
+            },
+            error: (error) => {
+              console.error('Error loading folder positions:', error);
+              // Initialize positions anyway
+              this.initializeFolderPositions();
+              resolve();
+            }
+          });
+        },
+        error: (error) => {
+          console.error('Error loading root folders:', error);
+          reject(error);
+        }
       });
+    });
   }
 
   loadRootFiles(): Promise<void> {
@@ -165,44 +187,88 @@ export class DashboardComponent implements OnInit {
   }
 
   loadFolderContents(folderId: number | null, addToHistory: boolean = true): void {
-    if (folderId !== null && addToHistory) {
-      // Remove any forward history when navigating to a new location
-      this.folderHistory = this.folderHistory.slice(0, this.currentHistoryIndex + 1);
-      this.folderHistory.push(folderId);
-      this.currentHistoryIndex = this.folderHistory.length - 1;
-    } else if (folderId === null && addToHistory) {
-      this.folderHistory = [];
-      this.currentHistoryIndex = -1;
-    }
-    
-    this.selectedFolderId = folderId;
     this.loading = true;
-    
-    if (folderId === null) {
-      this.currentFolder = null;
-      this.loadInitialContents();
-      return;
+
+    // Handle navigation history
+    if (addToHistory) {
+      // If we're not at the end of the history, remove forward history
+      if (this.currentHistoryIndex < this.folderHistory.length - 1) {
+        this.folderHistory = this.folderHistory.slice(0, this.currentHistoryIndex + 1);
+      }
+      
+      // Add current folder to history if it's different from the current one
+      if (folderId !== this.selectedFolderId) {
+        this.folderHistory.push(folderId || 0);
+        this.currentHistoryIndex = this.folderHistory.length - 1;
+      }
     }
 
-    this.folderService.getFolderContents(folderId).subscribe({
-      next: (contents: FolderContents) => {
-        this.currentFolderContents = {
-          folders: contents.folders,
-          files: contents.files
-        };
-        this.currentFolder = contents.currentFolder;
-        this.loadBreadcrumb(folderId);
-        this.loading = false;
-      },
-      error: (error: any) => {
-        console.error('Error loading folder contents:', error);
-        if (error.status === 401) {
-          this.authService.logout();
+    this.selectedFolderId = folderId;
+    
+    if (folderId === null) {
+      // If at root level, show root folders and files
+      this.currentFolder = null;
+      this.currentFolderContents = { folders: [...this.rootFolders], files: [] };
+      this.breadcrumb = [];
+      
+      this.folderService.getRootFiles().subscribe({
+        next: (files) => {
+          this.currentFolderContents.files = files;
+          this.loading = false;
+          
+          // Load folder positions for root level
+          this.folderService.getFolderPositions(null).subscribe({
+            next: (positions) => {
+              this.applyFolderPositions(positions, 'sidebar');
+            },
+            error: (error) => {
+              console.error('Error loading folder positions:', error);
+              this.initializeFolderPositions();
+            }
+          });
+        },
+        error: (error) => {
+          console.error('Error loading root files:', error);
+          this.loading = false;
         }
-        this.currentFolderContents = { folders: [], files: [] };
-        this.loading = false;
-      }
-    });
+      });
+    } else {
+      // Load specific folder contents
+      this.folderService.getFolderById(folderId).subscribe({
+        next: (folder) => {
+          this.currentFolder = folder;
+          
+          this.folderService.getFolderContents(folderId).subscribe({
+            next: (contents) => {
+              this.currentFolderContents = contents;
+              this.loading = false;
+              
+              // Load folder positions for this folder
+              this.folderService.getFolderPositions(folderId).subscribe({
+                next: (positions) => {
+                  this.applyFolderPositions(positions, 'content');
+                },
+                error: (error) => {
+                  console.error('Error loading folder positions:', error);
+                  this.initializeFolderPositions();
+                }
+              });
+              
+              // Load breadcrumb
+              this.loadBreadcrumb(folderId);
+            },
+            error: (error) => {
+              console.error('Error loading folder contents:', error);
+              this.loading = false;
+            }
+          });
+        },
+        error: (error) => {
+          console.error('Error loading folder:', error);
+          this.loading = false;
+        }
+      });
+    }
   }
 
   goBack(): void {
@@ -249,7 +315,7 @@ export class DashboardComponent implements OnInit {
     }
     
     if (!this.isAdmin && !(file.permissions?.canRead)) {
-      this.toastService.showError('You do not have permission to download this file');
+      this.toastService.show('You do not have permission to download this file', 'error');
       return;
     }
     
@@ -270,14 +336,14 @@ export class DashboardComponent implements OnInit {
         document.body.removeChild(a);
         
         this.closeMenus();
-        this.toastService.showSuccess(`File "${file.name}" downloaded successfully`);
+        this.toastService.show('File downloaded successfully', 'success');
       },
       error: (error) => {
         console.error('Error downloading file:', error);
         if (error.status === 404) {
-          this.toastService.showError(`File "${file.name}" is no longer available on the server`);
+          this.toastService.show('File is no longer available on the server', 'error');
         } else {
-          this.toastService.showError('Error downloading file. Please try again');
+          this.toastService.show('Error downloading file. Please try again', 'error');
         }
       }
     });
@@ -289,7 +355,7 @@ export class DashboardComponent implements OnInit {
     }
     
     if (!this.isAdmin && !(file.permissions?.canDelete)) {
-      this.toastService.showError('You do not have permission to delete this file');
+      this.toastService.show('You do not have permission to delete this file', 'error');
       return;
     }
     
@@ -302,11 +368,11 @@ export class DashboardComponent implements OnInit {
           this.currentFolderContents.files = this.currentFolderContents.files.filter(f => f.id !== file.id);
           
           this.closeMenus();
-          this.toastService.showSuccess('File deleted successfully');
+          this.toastService.show('File deleted successfully', 'success');
         },
         error: (error) => {
           console.error('Error deleting file:', error);
-          this.toastService.showError('Failed to delete file');
+          this.toastService.show('Failed to delete file', 'error');
         }
       });
     }
@@ -677,7 +743,7 @@ export class DashboardComponent implements OnInit {
 
   updateFolder(): void {
     if (!this.editingFolder || (!this.isAdmin && !(this.editingFolder.permissions?.canUpdate))) {
-      this.toastService.showError('You do not have permission to update this folder');
+      this.toastService.show('You do not have permission to update this folder', 'error');
       this.showEditFolderModal = false;
       return;
     }
@@ -713,11 +779,11 @@ export class DashboardComponent implements OnInit {
           this.breadcrumb[breadcrumbIndex] = updatedFolder;
         }
         
-        this.toastService.showSuccess('Folder renamed successfully');
+        this.toastService.show('Folder renamed successfully', 'success');
       },
       error: (error) => {
         console.error('Error updating folder:', error);
-        this.toastService.showError('Failed to rename folder');
+        this.toastService.show('Failed to rename folder', 'error');
       }
     });
   }
@@ -728,7 +794,7 @@ export class DashboardComponent implements OnInit {
     }
     
     if (!this.isAdmin && !(folder.permissions?.canDelete)) {
-      this.toastService.showError('You do not have permission to delete this folder');
+      this.toastService.show('You do not have permission to delete this folder', 'error');
       return;
     }
     
@@ -747,11 +813,11 @@ export class DashboardComponent implements OnInit {
           }
           
           this.closeMenus();
-          this.toastService.showSuccess('Folder deleted successfully');
+          this.toastService.show('Folder deleted successfully', 'success');
         },
         error: (error) => {
           console.error('Error deleting folder:', error);
-          this.toastService.showError('Failed to delete folder');
+          this.toastService.show('Failed to delete folder', 'error');
         }
       });
     }
@@ -799,7 +865,7 @@ export class DashboardComponent implements OnInit {
 
   updateFile(): void {
     if (!this.editingFile || (!this.isAdmin && !(this.editingFile.permissions?.canUpdate))) {
-      this.toastService.showError('You do not have permission to update this file');
+      this.toastService.show('You do not have permission to update this file', 'error');
       this.showEditFileModal = false;
       return;
     }
@@ -815,11 +881,11 @@ export class DashboardComponent implements OnInit {
           this.currentFolderContents.files[index] = updatedFile;
         }
         
-        this.toastService.showSuccess('File renamed successfully');
+        this.toastService.show('File renamed successfully', 'success');
       },
       error: (error) => {
         console.error('Error updating file:', error);
-        this.toastService.showError('Failed to rename file');
+        this.toastService.show('Failed to rename file', 'error');
       }
     });
   }
@@ -878,7 +944,7 @@ export class DashboardComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('Error loading folder permissions:', error);
-        this.toastService.showError('Failed to load folder permissions');
+        this.toastService.show('Failed to load folder permissions', 'error');
       }
     });
   }
@@ -901,12 +967,12 @@ export class DashboardComponent implements OnInit {
     if (confirm(`Are you sure you want to remove permissions for ${permission.username}?`)) {
       this.folderService.removeUserPermission(this.permissionsFolder?.id || 0, permission.userId).subscribe({
         next: () => {
-          this.toastService.showSuccess('Permission removed successfully');
+          this.toastService.show('Permission removed successfully', 'success');
           this.loadFolderPermissions(this.permissionsFolder?.id || 0);
         },
         error: (error: any) => {
           console.error('Error removing permission:', error);
-          this.toastService.showError('Failed to remove permission');
+          this.toastService.show('Failed to remove permission', 'error');
         }
       });
     }
@@ -915,7 +981,7 @@ export class DashboardComponent implements OnInit {
   // Update a permission
   updatePermission(): void {
     if (!this.editingPermission || !this.permissionsFolder) {
-      this.toastService.showError('Error updating permission');
+      this.toastService.show('Error updating permission', 'error');
       return;
     }
     
@@ -937,13 +1003,13 @@ export class DashboardComponent implements OnInit {
       }
     ).subscribe({
       next: () => {
-        this.toastService.showSuccess('Permission updated successfully');
+        this.toastService.show('Permission updated successfully', 'success');
         this.showEditPermissionModal = false;
         this.loadFolderPermissions(this.permissionsFolder?.id || 0);
       },
       error: (error) => {
         console.error('Error updating permission:', error);
-        this.toastService.showError('Failed to update permission');
+        this.toastService.show('Failed to update permission', 'error');
       }
     });
   }
@@ -963,7 +1029,7 @@ export class DashboardComponent implements OnInit {
     const processNextPermission = (index: number) => {
       if (index >= this.selectedUsers.length) {
         // All permissions processed
-        this.toastService.showSuccess(`${savedCount} permissions saved successfully`);
+        this.toastService.show(`${savedCount} permissions saved successfully`, 'success');
         this.showManagePermissionsModal = false;
         this.selectedUsers = [];
         return;
@@ -1019,6 +1085,23 @@ export class DashboardComponent implements OnInit {
 
   // Update folder positions when folders are reordered
   updateFolderPositions(): void {
+    // Clear current positions
+    this.folderPositions.clear();
+    
+    // Set new positions for root folders
+    this.rootFolders.forEach((folder, index) => {
+      if (folder.id) {
+        this.folderPositions.set(folder.id, index);
+      }
+    });
+    
+    // Set new positions for current folder contents
+    this.currentFolderContents.folders.forEach((folder, index) => {
+      if (folder.id) {
+        this.folderPositions.set(folder.id, index);
+      }
+    });
+    
     // Sort folders based on positions
     this.rootFolders.sort((a, b) => {
       const posA = a.id ? this.folderPositions.get(a.id) || 0 : 0;
@@ -1031,9 +1114,6 @@ export class DashboardComponent implements OnInit {
       const posB = b.id ? this.folderPositions.get(b.id) || 0 : 0;
       return posA - posB;
     });
-    
-    // Here you would also update the backend with the new order
-    // This would require a new service method to save folder positions
   }
 
   // Folder drag and drop methods
@@ -1069,42 +1149,89 @@ export class DashboardComponent implements OnInit {
 
   onFolderDrop(folder: FolderDTO, event: DragEvent, target: 'sidebar' | 'content'): void {
     event.preventDefault();
-    event.stopPropagation();
     
-    if (!this.draggedFolder || this.draggedFolder.id === folder.id) {
+    if (!this.draggedFolder) return;
+    
+    // Reset UI states
+    this.dragOverFolder = null;
+    
+    // Don't do anything if dropping on itself
+    if (this.draggedFolder.id === folder.id) {
+      this.draggedFolder = null;
+      this.dragSource = null;
+      this.dragTarget = null;
       return;
     }
-
-    // Handle reordering within the same parent
-    if (this.dragSource === target) {
-      let folders = target === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
+    
+    // If moving between different areas, handle differently
+    if (this.dragSource !== target) {
+      // Handle moving from sidebar to content or vice versa
+      const parentId = target === 'content' ? this.currentFolder?.id || null : null;
       
-      // Get indices
-      const draggedIndex = folders.findIndex(f => f.id === this.draggedFolder?.id);
-      const targetIndex = folders.findIndex(f => f.id === folder.id);
-      
-      if (draggedIndex !== -1 && targetIndex !== -1) {
-        // Remove dragged folder from its current position
-        const [draggedFolder] = folders.splice(draggedIndex, 1);
-        
-        // Insert it at the new position
-        folders.splice(targetIndex, 0, draggedFolder);
-        
-        // Update UI - this would be replaced with a backend call in production
-        if (target === 'sidebar') {
-          this.rootFolders = [...folders];
-        } else {
-          this.currentFolderContents.folders = [...folders];
+      // Move the folder to a new parent
+      this.folderService.moveFolder(this.draggedFolder.id, parentId).subscribe({
+        next: () => {
+          // Update UI
+          if (this.dragSource === 'sidebar') {
+            // Remove from root folders
+            this.rootFolders = this.rootFolders.filter(f => f.id !== this.draggedFolder?.id);
+            // Add to current folder contents if visible
+            if (target === 'content') {
+              this.currentFolderContents.folders.push(this.draggedFolder!);
+            }
+          } else {
+            // Remove from current folder
+            this.currentFolderContents.folders = this.currentFolderContents.folders.filter(
+              f => f.id !== this.draggedFolder?.id
+            );
+            // Add to root folders if moved to sidebar
+            if (target === 'sidebar') {
+              this.rootFolders.push(this.draggedFolder!);
+            }
+          }
+          
+          // Update positions in the target container
+          this.updateFolderPositions();
+          this.saveFolderPositionsToServer(target === 'content' ? this.currentFolder?.id || null : null);
+          
+          this.toastService.show('Folder moved successfully', 'success');
+        },
+        error: (error) => {
+          console.error('Error moving folder:', error);
+          this.toastService.show('Failed to move folder', 'error');
+        },
+        complete: () => {
+          this.draggedFolder = null;
+          this.dragSource = null;
+          this.dragTarget = null;
         }
-        
-        // In a real application, you would call a service method to update folder order
-        // this.folderService.updateFolderOrder(folderId, newPosition);
-      }
+      });
+      
+      return;
+    }
+    
+    // Get the current container folders
+    const folders = target === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
+    
+    // Get the positions
+    const fromIndex = folders.findIndex(f => f.id === this.draggedFolder?.id);
+    const toIndex = folders.findIndex(f => f.id === folder.id);
+    
+    if (fromIndex !== -1 && toIndex !== -1) {
+      // Reorder the array
+      const [removed] = folders.splice(fromIndex, 1);
+      folders.splice(toIndex, 0, removed);
+      
+      // Update positions
+      this.updateFolderPositions();
+      
+      // Save positions to server
+      const parentId = target === 'content' ? this.currentFolder?.id || null : null;
+      this.saveFolderPositionsToServer(parentId);
     }
     
     // Reset drag state
     this.draggedFolder = null;
-    this.dragOverFolder = null;
     this.dragSource = null;
     this.dragTarget = null;
   }
@@ -1124,47 +1251,132 @@ export class DashboardComponent implements OnInit {
 
   onContainerDrop(event: DragEvent, target: 'sidebar' | 'content'): void {
     event.preventDefault();
-    event.stopPropagation();
     
-    if (!this.draggedFolder) {
+    if (!this.draggedFolder) return;
+    
+    // Reset UI states
+    this.dragOverFolder = null;
+    
+    // If moving between different areas, handle differently
+    if (this.dragSource !== target) {
+      // Handle moving from sidebar to content or vice versa
+      const parentId = target === 'content' ? this.currentFolder?.id || null : null;
+      
+      // Move the folder to a new parent
+      this.folderService.moveFolder(this.draggedFolder.id, parentId).subscribe({
+        next: () => {
+          // Update UI
+          if (this.dragSource === 'sidebar') {
+            // Remove from root folders
+            this.rootFolders = this.rootFolders.filter(f => f.id !== this.draggedFolder?.id);
+            // Add to current folder contents if visible
+            if (target === 'content') {
+              this.currentFolderContents.folders.push(this.draggedFolder!);
+            }
+          } else {
+            // Remove from current folder
+            this.currentFolderContents.folders = this.currentFolderContents.folders.filter(
+              f => f.id !== this.draggedFolder?.id
+            );
+            // Add to root folders if moved to sidebar
+            if (target === 'sidebar') {
+              this.rootFolders.push(this.draggedFolder!);
+            }
+          }
+          
+          // Update positions in the target container
+          this.updateFolderPositions();
+          this.saveFolderPositionsToServer(target === 'content' ? this.currentFolder?.id || null : null);
+          
+          this.toastService.show('Folder moved successfully', 'success');
+        },
+        error: (error) => {
+          console.error('Error moving folder:', error);
+          this.toastService.show('Failed to move folder', 'error');
+        },
+        complete: () => {
+          this.draggedFolder = null;
+          this.dragSource = null;
+          this.dragTarget = null;
+        }
+      });
+      
       return;
     }
     
-    // Add the folder to the end of the target container
-    if (this.dragSource !== target) {
-      let sourceContainer = this.dragSource === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
-      let targetContainer = target === 'sidebar' ? this.rootFolders : this.currentFolderContents.folders;
-      
-      // Remove from source container
-      const draggedIndex = sourceContainer.findIndex(f => f.id === this.draggedFolder?.id);
-      if (draggedIndex !== -1) {
-        const [draggedFolder] = sourceContainer.splice(draggedIndex, 1);
-        
-        // Add to target container
-        targetContainer.push(draggedFolder);
-        
-        // Update UI
-        if (this.dragSource === 'sidebar') {
-          this.rootFolders = [...sourceContainer];
-        } else {
-          this.currentFolderContents.folders = [...sourceContainer];
-        }
-        
-        if (target === 'sidebar') {
-          this.rootFolders = [...targetContainer];
-        } else {
-          this.currentFolderContents.folders = [...targetContainer];
-        }
-        
-        // In a real application, you would update the folder's parent
-        // this.folderService.moveFolder(draggedFolder.id, newParentId);
-      }
-    }
+    // When dropping on the container, just add to the end
+    // No need to reorder as the item is already in the array
+    
+    // Update positions
+    this.updateFolderPositions();
+    
+    // Save positions to server
+    const parentId = target === 'content' ? this.currentFolder?.id || null : null;
+    this.saveFolderPositionsToServer(parentId);
     
     // Reset drag state
     this.draggedFolder = null;
     this.dragSource = null;
     this.dragTarget = null;
+  }
+
+  // Save folder positions to the server
+  saveFolderPositionsToServer(parentId: number | null): void {
+    // Create an array of positions to save
+    const positions = Array.from(this.folderPositions.entries()).map(([folderId, position]) => {
+      return {
+        folderId: folderId,
+        position: position,
+        parentId: parentId
+      };
+    });
+    
+    // Save each position to the server
+    positions.forEach(pos => {
+      this.folderService.saveFolderPosition(pos.folderId, pos.position, pos.parentId).subscribe({
+        next: () => {
+          // Position saved successfully
+        },
+        error: (error) => {
+          // Skip 403 errors (permission denied) silently
+          if (error.status !== 403) {
+            console.error('Error saving folder position:', error);
+            this.toastService.show('Error saving folder position. Changes may not persist.', 'error');
+          }
+        }
+      });
+    });
+  }
+
+  // Apply folder positions from server data
+  applyFolderPositions(positions: Array<{folderId: number, position: number}>, target: 'sidebar' | 'content'): void {
+    if (!positions || positions.length === 0) {
+      this.initializeFolderPositions();
+      return;
+    }
+    
+    // Clear current positions
+    this.folderPositions.clear();
+    
+    // Add positions from server
+    positions.forEach(pos => {
+      this.folderPositions.set(pos.folderId, pos.position);
+    });
+    
+    // Sort the folders based on positions
+    if (target === 'sidebar') {
+      this.rootFolders.sort((a, b) => {
+        const posA = this.folderPositions.get(a.id) || 0;
+        const posB = this.folderPositions.get(b.id) || 0;
+        return posA - posB;
+      });
+    } else {
+      this.currentFolderContents.folders.sort((a, b) => {
+        const posA = this.folderPositions.get(a.id) || 0;
+        const posB = this.folderPositions.get(b.id) || 0;
+        return posA - posB;
+      });
+    }
   }
 }
 

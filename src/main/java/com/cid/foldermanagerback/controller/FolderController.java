@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -208,5 +209,56 @@ public class FolderController {
                 .collect(Collectors.toList());
         
         return ResponseEntity.ok(path);
+    }
+
+    /**
+     * Move a folder to a new parent
+     */
+    @PostMapping("/{id}/move")
+    public ResponseEntity<?> moveFolder(@PathVariable Long id, @RequestBody Map<String, Object> request) {
+        User currentUser = getCurrentUser();
+        if (currentUser == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated");
+        }
+        
+        Optional<Folder> folderOpt = folderService.getFolder(id, currentUser);
+        if (!folderOpt.isPresent()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Folder not found");
+        }
+        
+        Folder folder = folderOpt.get();
+        
+        // Check if user has permission to update the folder
+        PermissionResult permissions = permissionService.getUserPermissions(currentUser, folder);
+        if (!permissions.isCanUpdate() && !currentUser.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You don't have permission to move this folder");
+        }
+        
+        // Get new parent ID (null for root)
+        Long newParentId = null;
+        if (request.containsKey("parentId") && request.get("parentId") != null) {
+            newParentId = Long.valueOf(request.get("parentId").toString());
+            
+            // Check if user has permission to create in the new parent folder
+            if (newParentId != null) {
+                Optional<Folder> newParentOpt = folderService.getFolder(newParentId, currentUser);
+                if (!newParentOpt.isPresent()) {
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body("New parent folder not found");
+                }
+                
+                PermissionResult newParentPermissions = permissionService.getUserPermissions(currentUser, newParentOpt.get());
+                if (!newParentPermissions.isCanCreate() && !currentUser.isAdmin()) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You don't have permission to create in the new parent folder");
+                }
+            }
+        }
+        
+        try {
+            // Move the folder
+            Folder movedFolder = folderService.moveFolder(id, newParentId);
+            return ResponseEntity.ok(movedFolder);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error moving folder: " + e.getMessage());
+        }
     }
 }

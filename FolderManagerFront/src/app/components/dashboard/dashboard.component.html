@@ -39,7 +39,7 @@
             (dragover)="onFolderDragOver(folder, $event, 'sidebar')"
             (dragleave)="onFolderDragLeave($event)"
             (drop)="onFolderDrop(folder, $event, 'sidebar')">
-          <div class="folder-item" (click)="onFolderClick(folder)">
+          <div class="folder-item" (click)="onFolderClick(folder); $event.preventDefault()">
             <i class="fas fa-folder"></i>
             {{ folder.name }}
           </div>
@@ -79,10 +79,10 @@
           </button>
         </div>
         <div class="breadcrumb" *ngIf="currentFolder">
-          <span (click)="loadFolderContents(null, true)">Home</span>
+          <span (click)="loadFolderContents(null, true); $event.preventDefault()">Home</span>
           <span *ngFor="let folder of breadcrumb; let last = last">
             <span class="separator">/</span>
-            <a [class.active]="last" (click)="onFolderClick(folder)">{{ folder.name }}</a>
+            <a [class.active]="last" (click)="onFolderClick(folder); $event.preventDefault()">{{ folder.name }}</a>
           </span>
         </div>
         <div class="view-toggle">
@@ -154,7 +154,7 @@
                  (dragover)="onFolderDragOver(folder, $event, 'content')"
                  (dragleave)="onFolderDragLeave($event)"
                  (drop)="onFolderDrop(folder, $event, 'content')">
-              <div class="item-content" (click)="openFolder(folder)">
+              <div class="item-content" (click)="openFolder(folder); $event.preventDefault()">
                 <i class="fas fa-folder"></i>
                 <span>{{ folder.name }}</span>
               </div>

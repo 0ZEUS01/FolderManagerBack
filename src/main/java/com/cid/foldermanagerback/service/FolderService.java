@@ -15,4 +15,22 @@ public interface FolderService {
     Folder updateFolder(Folder folder, User user);
     boolean deleteFolder(Long id, User user);
     List<Folder> getFolderPath(Long folderId, User user);
+
+    /**
+     * Check if a user can access a folder
+     * 
+     * @param userId The user ID
+     * @param folderId The folder ID
+     * @return true if the user can access the folder, false otherwise
+     */
+    boolean userCanAccessFolder(Long userId, Long folderId);
+    
+    /**
+     * Move a folder to a new parent
+     * 
+     * @param folderId The folder ID to move
+     * @param newParentId The new parent folder ID (null for root)
+     * @return The updated folder
+     */
+    Folder moveFolder(Long folderId, Long newParentId);
 }
