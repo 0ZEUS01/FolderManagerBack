@@ -18,6 +18,8 @@ public class File extends BaseEntity {
     private String path;
     
     private String contentType;
+    
+    private Long size;
 
     @ManyToOne
     @JoinColumn(name = "parent_folder_id", nullable = true)

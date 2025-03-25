@@ -1,5 +1,7 @@
 package com.cid.foldermanagerback.service;
 
+import com.cid.foldermanagerback.dto.FilePreviewDTO;
+import com.cid.foldermanagerback.dto.ShapefileMetadataDTO;
 import com.cid.foldermanagerback.model.File;
 import com.cid.foldermanagerback.model.Folder;
 import com.cid.foldermanagerback.model.User;
@@ -7,6 +9,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface FileService {
@@ -82,4 +85,58 @@ public interface FileService {
      * @return The updated file
      */
     Optional<File> updateFile(Long id, String name, User user);
+    
+    /**
+     * Get file preview metadata for displaying in the UI
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return File preview metadata
+     */
+    FilePreviewDTO getFilePreview(Long id, User user);
+    
+    /**
+     * Get file content as a resource for streaming
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return The file resource
+     */
+    Resource getFileContent(Long id, User user);
+    
+    /**
+     * Get GeoJSON data from a shapefile
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return GeoJSON data as a map
+     */
+    Map<String, Object> getGeoJsonData(Long id, User user);
+    
+    /**
+     * Get shapefile metadata
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return Shapefile metadata
+     */
+    ShapefileMetadataDTO getShapefileMetadata(Long id, User user);
+    
+    /**
+     * Get attribute data from a shapefile
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return List of attribute data maps
+     */
+    List<Map<String, Object>> getShapefileAttributes(Long id, User user);
+    
+    /**
+     * Get bounding box of a shapefile
+     * 
+     * @param id The file ID
+     * @param user The user performing the operation
+     * @return Bounding box coordinates
+     */
+    Map<String, Double> getShapefileBounds(Long id, User user);
 }

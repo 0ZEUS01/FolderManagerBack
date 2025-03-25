@@ -1,0 +1,17 @@
+<div class="text-viewer-container">
+  <!-- Loading state -->
+  <div class="loading" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading text file...</p>
+  </div>
+
+  <!-- Error state -->
+  <div class="error-message" *ngIf="hasError && !isLoading">
+    <p>Error loading the text file. The file may be too large or unavailable.</p>
+  </div>
+
+  <!-- Text content -->
+  <div class="text-content" *ngIf="!isLoading && !hasError">
+    <pre>{{ textContent }}</pre>
+  </div>
+</div> 

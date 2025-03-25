@@ -1,10 +1,14 @@
 import { ApplicationConfig, importProvidersFrom, APP_INITIALIZER } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors, HttpClient } from '@angular/common/http';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { TranslateModule, TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
+import { ImageViewerComponent } from './components/image-viewer/image-viewer.component';
+import { PdfViewerComponent } from './components/pdf-viewer/pdf-viewer.component';
+import { MapViewerComponent } from './components/file-preview/map-viewer/map-viewer.component';
+import { TextViewerComponent } from './components/text-viewer/text-viewer.component';
 
 // AoT requires an exported function for factories
 export function HttpLoaderFactory(http: HttpClient) {
@@ -23,7 +27,7 @@ export function initializeTranslateFactory(translate: TranslateService) {
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
     provideHttpClient(
       withInterceptors([authInterceptor])
     ),
@@ -42,6 +46,10 @@ export const appConfig: ApplicationConfig = {
       useFactory: initializeTranslateFactory,
       deps: [TranslateService],
       multi: true
-    }
+    },
+    ImageViewerComponent,
+    PdfViewerComponent,
+    MapViewerComponent,
+    TextViewerComponent,
   ]
 };

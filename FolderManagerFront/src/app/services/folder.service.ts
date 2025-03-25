@@ -14,9 +14,9 @@ export interface FolderContents {
 
 export interface UserPermission {
   canRead: boolean;
+  canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
-  canCreate: boolean;
 }
 
 export interface FolderPermissions {

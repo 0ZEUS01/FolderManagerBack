@@ -11,6 +11,8 @@ Folder Manager is a web application designed to help users manage folders and fi
 - **View Toggle**: Switch between grid and list views for better visualization
 - **Responsive Design**: Works on various screen sizes
 - **User Authentication**: Secure login and registration
+- **File Preview**: View files directly in the application without downloading
+- **Geographic Data Visualization**: View .shp files on interactive maps
 
 ### Dashboard Component Features
 - **Advanced Navigation**
@@ -32,6 +34,14 @@ Folder Manager is a web application designed to help users manage folders and fi
   - Bulk permission management
   - Role-based access control
 
+- **File Preview System**
+  - Image preview (PNG, JPG, GIF, etc.)
+  - PDF document viewer
+  - Text file reader
+  - Geographic data visualization (.shp files)
+  - Preview size controls and zoom functionality
+  - Download option from preview screen
+
 ## Setup Instructions
 
 ### Prerequisites
@@ -40,6 +50,8 @@ Folder Manager is a web application designed to help users manage folders and fi
 - Java Development Kit (JDK 11+)
 - Spring Boot (v2.7+)
 - MySQL (v8.0+) or compatible database
+- Leaflet.js (for map visualization)
+- ShpJS or similar library for Shapefile parsing
 
 ### Frontend Setup
 1. Navigate to the frontend directory:
@@ -50,6 +62,7 @@ Folder Manager is a web application designed to help users manage folders and fi
 2. Install dependencies:
    ```bash
    npm install
+   npm install leaflet shpjs pdfjs-dist ngx-image-viewer
    ```
 
 3. Configure environment variables:
@@ -60,7 +73,17 @@ Folder Manager is a web application designed to help users manage folders and fi
      apiUrl: 'your-api-url',
      maxUploadSize: 100000000, // in bytes
      supportedFileTypes: ['*'],
-     defaultViewMode: 'grid'
+     defaultViewMode: 'grid',
+     previewableTypes: {
+       image: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'svg'],
+       document: ['pdf', 'txt', 'md'],
+       geo: ['shp']
+     },
+     mapConfig: {
+       defaultZoom: 5,
+       defaultCenter: [0, 0],
+       tileProvider: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+     }
    };
    ```
 
@@ -94,14 +117,32 @@ Folder Manager is a web application designed to help users manage folders and fi
    # JWT Configuration
    jwt.secret=your_jwt_secret
    jwt.expiration=86400000
+   
+   # SHP file processing
+   geo.shp.temp.directory=/tmp/shp
    ```
 
-3. Build the project:
+3. Add required dependencies to pom.xml:
+   ```xml
+   <!-- For SHP file processing -->
+   <dependency>
+       <groupId>org.geotools</groupId>
+       <artifactId>gt-shapefile</artifactId>
+       <version>27.0</version>
+   </dependency>
+   <dependency>
+       <groupId>org.geotools</groupId>
+       <artifactId>gt-epsg-hsql</artifactId>
+       <version>27.0</version>
+   </dependency>
+   ```
+
+4. Build the project:
    ```bash
    ./mvnw clean install
    ```
 
-4. Run the Spring Boot application:
+5. Run the Spring Boot application:
    ```bash
    ./mvnw spring-boot:run
    ```
@@ -120,14 +161,48 @@ Folder Manager is a web application designed to help users manage folders and fi
 ### File Operations
 - **POST /api/files/upload**: Upload file(s)
 - **GET /api/files/{id}**: Download file
+- **GET /api/files/{id}/preview**: Get file preview data
+- **GET /api/files/{id}/content**: Stream file content
 - **DELETE /api/files/{id}**: Delete file
 - **GET /api/files/recent**: Get recent files
+
+### Geographic File Operations
+- **GET /api/files/{id}/geo**: Get GeoJSON data for Shapefile
+- **GET /api/files/{id}/geo/metadata**: Get metadata for Shapefile
+- **GET /api/files/{id}/geo/attributes**: Get attribute data for Shapefile
+- **GET /api/files/{id}/geo/bounds**: Get bounding box for Shapefile
 
 ### Permission Management
 - **GET /api/permissions/{folderId}**: Get folder permissions
 - **POST /api/permissions**: Set permissions
 - **PUT /api/permissions**: Update permissions
 - **DELETE /api/permissions/{id}**: Remove permission
+
+## File Preview Component
+
+The File Preview system allows users to view files directly in the application without downloading them. It supports multiple file types including:
+
+### Supported File Types
+1. **Images**: PNG, JPG, JPEG, GIF, BMP, SVG
+2. **Documents**: PDF, TXT, MD
+3. **Geographic Data**: SHP
+
+### Features
+- **Contextual Preview**: Preview adapts based on file type
+- **Controls**: Zoom, rotate, and navigation controls for applicable file types
+- **Responsive Design**: Works on all screen sizes
+- **Full-screen Mode**: Expand preview to full screen
+- **Download Option**: Download file from preview interface
+
+### Geographic Data Visualization
+For SHP files, the system provides:
+- Interactive map display using Leaflet.js
+- Layer controls for multi-layer shapefiles
+- Attribute data display
+- Zoom and pan controls
+- Base map selection
+- Feature highlighting
+- Measurement tools
 
 ## Deployment
 
@@ -184,6 +259,8 @@ Folder Manager is a web application designed to help users manage folders and fi
 - Caching for frequently accessed items
 - Database indexing for quick searches
 - Connection pooling for database operations
+- Shapefile data caching and optimization
+- Pagination for large shapefile datasets
 
 ## Security Considerations
 1. **Authentication**
@@ -196,6 +273,7 @@ Folder Manager is a web application designed to help users manage folders and fi
    - Size restrictions
    - Malware scanning
    - Secure file storage
+   - Preview sanitization for text/html content
 
 3. **Permission System**
    - Role-based access control
@@ -219,6 +297,18 @@ Folder Manager is a web application designed to help users manage folders and fi
    - Verify user roles
    - Check permission inheritance
    - Validate token expiration
+   
+4. **File Preview Issues**
+   - Check browser compatibility
+   - Verify file format is valid
+   - Check for required plugins
+   - Ensure browser supports required features
+   
+5. **Shapefile Viewing Problems**
+   - Ensure all required shapefile components (.shp, .dbf, .shx) are present
+   - Check shapefile projection information
+   - Verify file is not corrupted
+   - Check browser WebGL support for complex shapefiles
 
 ## Contributing
 1. Fork the repository

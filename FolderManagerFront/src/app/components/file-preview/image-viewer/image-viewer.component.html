@@ -1,0 +1,52 @@
+<div class="image-viewer" [class.fullscreen]="isFullscreen">
+  <!-- Loading indicator -->
+  <div class="loading-overlay" *ngIf="isLoading">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+  
+  <!-- Error message -->
+  <div class="error-message" *ngIf="!isLoading && loadError">
+    <i class="fas fa-exclamation-triangle"></i>
+    <p>Failed to load image. The file might be unavailable or you don't have permission to access it.</p>
+  </div>
+  
+  <!-- Image tools -->
+  <div class="image-tools" *ngIf="!isLoading && !loadError">
+    <button (click)="zoomIn()" class="tool-button" title="Zoom In">
+      <i class="fas fa-search-plus"></i>
+    </button>
+    <button (click)="zoomOut()" class="tool-button" title="Zoom Out">
+      <i class="fas fa-search-minus"></i>
+    </button>
+    <button (click)="resetZoom()" class="tool-button" title="Reset Zoom">
+      <i class="fas fa-expand"></i>
+    </button>
+    <button (click)="rotateLeft()" class="tool-button" title="Rotate Left">
+      <i class="fas fa-undo"></i>
+    </button>
+    <button (click)="rotateRight()" class="tool-button" title="Rotate Right">
+      <i class="fas fa-redo"></i>
+    </button>
+    <button (click)="toggleFullscreen()" class="tool-button" title="Toggle Fullscreen">
+      <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand-arrows-alt'"></i>
+    </button>
+  </div>
+  
+  <!-- Image container -->
+  <div class="image-container" 
+       #imageContainer
+       (mousedown)="onMouseDown($event)"
+       (mousemove)="onMouseMove($event)"
+       (mouseup)="onMouseUp()"
+       (mouseleave)="onMouseLeave()"
+       *ngIf="!isLoading && !loadError">
+    <img *ngIf="authenticatedImageUrl" 
+         [src]="authenticatedImageUrl" 
+         (error)="onImageError()" 
+         [style.transform]="getTransformStyle()"
+         class="preview-image"
+         alt="Image preview" />
+  </div>
+</div> 

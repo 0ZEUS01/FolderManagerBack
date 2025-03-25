@@ -1,6 +1,8 @@
 package com.cid.foldermanagerback.controller;
 
 import com.cid.foldermanagerback.dto.FileDTO;
+import com.cid.foldermanagerback.dto.FilePreviewDTO;
+import com.cid.foldermanagerback.dto.ShapefileMetadataDTO;
 import com.cid.foldermanagerback.mapper.FileMapper;
 import com.cid.foldermanagerback.model.File;
 import com.cid.foldermanagerback.model.Folder;
@@ -27,7 +29,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/files")
-@CrossOrigin(origins = "*") // For development - restrict in production
+@CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
 public class FileController {
 
     private final FileService fileService;
@@ -186,5 +188,117 @@ public class FileController {
                     return ResponseEntity.ok(fileDTO);
                 })
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Get file preview metadata
+     */
+    @GetMapping("/{id}/preview")
+    public ResponseEntity<FilePreviewDTO> getFilePreview(@PathVariable Long id) {
+        try {
+            User currentUser = getCurrentUser();
+            FilePreviewDTO preview = fileService.getFilePreview(id, currentUser);
+            return ResponseEntity.ok(preview);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    /**
+     * Stream file content
+     */
+    @GetMapping("/{id}/content")
+    public ResponseEntity<Resource> getFileContent(@PathVariable Long id) {
+        try {
+            User currentUser = getCurrentUser();
+            Resource fileResource = fileService.getFileContent(id, currentUser);
+            File file = fileService.getFileMetadata(id, currentUser);
+            
+            String contentType = file.getContentType() != null ? 
+                file.getContentType() : "application/octet-stream";
+                
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getName() + "\"")
+                    .body(fileResource);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    /**
+     * Get GeoJSON data from shapefile
+     */
+    @GetMapping("/{id}/geo")
+    public ResponseEntity<Map<String, Object>> getGeoJsonData(@PathVariable Long id) {
+        try {
+            User currentUser = getCurrentUser();
+            Map<String, Object> geoJson = fileService.getGeoJsonData(id, currentUser);
+            return ResponseEntity.ok(geoJson);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    /**
+     * Get shapefile metadata
+     */
+    @GetMapping("/{id}/geo/metadata")
+    public ResponseEntity<ShapefileMetadataDTO> getShapefileMetadata(@PathVariable Long id) {
+        try {
+            User currentUser = getCurrentUser();
+            ShapefileMetadataDTO metadata = fileService.getShapefileMetadata(id, currentUser);
+            return ResponseEntity.ok(metadata);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    /**
+     * Get shapefile attributes
+     */
+    @GetMapping("/{id}/geo/attributes")
+    public ResponseEntity<List<Map<String, Object>>> getShapefileAttributes(@PathVariable Long id) {
+        try {
+            User currentUser = getCurrentUser();
+            List<Map<String, Object>> attributes = fileService.getShapefileAttributes(id, currentUser);
+            return ResponseEntity.ok(attributes);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    
+    /**
+     * Get shapefile bounds
+     */
+    @GetMapping("/{id}/geo/bounds")
+    public ResponseEntity<Map<String, Double>> getShapefileBounds(@PathVariable Long id) {
+        try {
+            User currentUser = getCurrentUser();
+            Map<String, Double> bounds = fileService.getShapefileBounds(id, currentUser);
+            return ResponseEntity.ok(bounds);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 }

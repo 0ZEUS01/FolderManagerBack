@@ -14,6 +14,7 @@ import { ClickOutsideDirective } from '../../directives/click-outside.directive'
 import { ToastService } from '../../services/toast.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
+import { FilePreviewComponent } from '../file-preview/file-preview.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -25,7 +26,8 @@ import { LanguageSelectorComponent } from '../language-selector/language-selecto
     FormsModule,
     ClickOutsideDirective,
     TranslateModule,
-    LanguageSelectorComponent
+    LanguageSelectorComponent,
+    FilePreviewComponent
   ]
 })
 export class DashboardComponent implements OnInit {
@@ -96,6 +98,10 @@ export class DashboardComponent implements OnInit {
   // Navigation history
   private navigationHistory: (FolderDTO | null)[] = [null]; // Start with home
   private navigationIndex: number = 0;
+
+  // Add these properties for file preview
+  selectedFile: FileDTO | null = null;
+  isPreviewOpen: boolean = false;
 
   constructor(
     private folderService: FolderService,
@@ -468,39 +474,28 @@ export class DashboardComponent implements OnInit {
     } else {
       this.accessHistoryService.recordFileAccess(item.itemId, 'FILE_OPEN').subscribe({
         next: () => {
-          this.fileService.downloadFile(item.itemId).subscribe({
-            next: (response: any) => {
-              const blob = new Blob([response], { type: 'application/octet-stream' });
-              const url = window.URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = item.name;
-              link.click();
-              window.URL.revokeObjectURL(url);
-              this.loadRecentAccess(); // Refresh recent items
-            },
-            error: (error: any) => {
-              console.error('Error downloading file:', error);
+          // Create a temporary FileDTO to pass to previewFile
+          const tempFile: FileDTO = {
+            id: item.itemId,
+            name: item.name,
+            size: 0,
+            mimeType: '',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            permissions: {
+              canRead: true,
+              canUpdate: true,
+              canDelete: true,
+              canCreate: true
             }
-          });
+          };
+          
+          // Preview file directly
+          this.previewFile(tempFile);
+          this.loadRecentAccess(); // Refresh recent items
         },
         error: (error) => {
           console.error('Error recording file access:', error);
-          // Still try to download even if recording fails
-          this.fileService.downloadFile(item.itemId).subscribe({
-            next: (response: any) => {
-              const blob = new Blob([response], { type: 'application/octet-stream' });
-              const url = window.URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = item.name;
-              link.click();
-              window.URL.revokeObjectURL(url);
-            },
-            error: (error: any) => {
-              console.error('Error downloading file:', error);
-            }
-          });
         }
       });
     }
@@ -709,12 +704,11 @@ export class DashboardComponent implements OnInit {
         canRead: true,
         canUpdate: true,
         canDelete: true,
-        canCreate: true,
-        isUserSpecific: false
+        canCreate: true
       };
     }
     
-    this.activeFileMenu = this.activeFileMenu === file.id ? null : file.id;
+    this.activeFileMenu = file.id !== undefined ? (this.activeFileMenu === file.id ? null : file.id) : null;
     this.activeFolderMenu = null; // Close any open folder menu
   }
 
@@ -977,17 +971,27 @@ export class DashboardComponent implements OnInit {
   // Load the permissions for a folder
   loadFolderPermissions(folderId: number): void {
     this.folderService.getFolderPermissions(folderId).subscribe({
-      next: (permissions: FolderPermissions) => {
-        // Filter out admin users from the permissions list
-        this.folderPermissions = (permissions.userPermissions || [])
-          .filter(perm => {
-            const user = this.users.find(u => u.id === perm.userId);
-            return user && !user.isAdmin;
-          });
+      next: (permissions) => {
+        // Assuming permissions has a userPermissions property based on the FolderPermissions interface
+        if (permissions.userPermissions) {
+          this.folderPermissions = permissions.userPermissions.map(p => ({
+            userId: p.userId,
+            username: p.username,
+            canRead: p.canRead,
+            canCreate: p.canCreate,
+            canUpdate: p.canUpdate,
+            canDelete: p.canDelete
+          }));
+        } else {
+          // Handle the case where userPermissions is not available
+          this.folderPermissions = [];
+        }
+        
+        this.showManagePermissionsModal = true;
       },
-      error: (error: any) => {
-        console.error('Error loading folder permissions:', error);
-        this.toastService.show('Failed to load folder permissions', 'error');
+      error: (err) => {
+        console.error('Error loading folder permissions:', err);
+        this.toastService.show('Could not load permissions', 'error');
       }
     });
   }
@@ -1521,7 +1525,7 @@ export class DashboardComponent implements OnInit {
   getFileExtension(fileName: string): string {
     if (!fileName) return '';
     const parts = fileName.split('.');
-    return parts.length > 1 ? parts.pop()!.toUpperCase() : '';
+    return parts.length > 1 ? parts.pop()!.toLowerCase() : '';
   }
 
   // Formats the file size into a human-readable format
@@ -1607,6 +1611,121 @@ export class DashboardComponent implements OnInit {
         return posA - posB;
       });
     }
+  }
+
+  // Add this method to handle file click for preview
+  onFileClick(file: FileDTO): void {
+    // Record this access in history
+    if (file.id) {
+      this.accessHistoryService.recordFileAccess(file.id, 'FILE_OPEN').subscribe();
+    }
+    
+    // Preview file directly instead of showing menu
+    this.previewFile(file);
+  }
+  
+  // Add this method to close the preview
+  closePreview(): void {
+    this.isPreviewOpen = false;
+    this.selectedFile = null;
+  }
+
+  // Add this method to get the preview type from a file
+  getPreviewType(mimeType: string, fileName: string): string {
+    return this.fileService.getPreviewType(mimeType, fileName);
+  }
+
+  showFolderPermissions(folder: FolderDTO, event: Event): void {
+    event.stopPropagation();
+    this.permissionsFolder = folder;
+    
+    // Get current permissions
+    this.folderService.getFolderPermissions(folder.id).subscribe({
+      next: (permissions) => {
+        this.folderPermissions = permissions.userPermissions.map((p: {
+          userId: number;
+          username: string;
+          canRead: boolean;
+          canCreate: boolean;
+          canUpdate: boolean;
+          canDelete: boolean;
+        }) => ({
+          userId: p.userId,
+          username: p.username,
+          canRead: p.canRead,
+          canCreate: p.canCreate,
+          canUpdate: p.canUpdate,
+          canDelete: p.canDelete
+        }));
+        
+        this.showManagePermissionsModal = true;
+      },
+      error: (err) => {
+        console.error('Error loading folder permissions:', err);
+        this.toastService.show('Could not load permissions', 'error');
+      }
+    });
+  }
+
+  // Add a method to preview files
+  previewFile(file: FileDTO, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    
+    // Record this access in history if it has an ID
+    if (file.id) {
+      this.accessHistoryService.recordFileAccess(file.id, 'FILE_OPEN').subscribe();
+    }
+    
+    // Set current file for preview
+    this.selectedFile = file;
+    
+    // Always try to get extension for better detection
+    const extension = this.getFileExtension(file.name).toLowerCase();
+    console.log('Detected extension:', extension);
+    
+    // Force MIME type based on extension regardless of original mime type
+    let mimeType = file.mimeType || '';
+    
+    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension)) {
+      mimeType = `image/${extension}`;
+    } else if (extension === 'pdf') {
+      mimeType = 'application/pdf';
+    } else if (extension === 'shp') {
+      mimeType = 'application/x-shapefile';
+    } else if (extension === 'txt') {
+      mimeType = 'text/plain';
+    } else if (['html', 'htm'].includes(extension)) {
+      mimeType = 'text/html';
+    } else if (extension === 'json') {
+      mimeType = 'application/json';
+    } else if (extension === 'xml') {
+      mimeType = 'application/xml';
+    } else if (extension === 'csv') {
+      mimeType = 'text/csv';
+    }
+    
+    console.log('Final MIME type for preview check:', mimeType);
+    console.log('Can preview?', this.fileService.canPreview(mimeType));
+    
+    // Check if file can be previewed
+    if (this.fileService.canPreview(mimeType)) {
+      // Force the correct mime type on the file for use in the preview component
+      this.selectedFile.mimeType = mimeType;
+      this.isPreviewOpen = true;
+    } else {
+      // If not previewable, download the file instead
+      this.downloadFile(file);
+    }
+    
+    this.closeMenus();
+  }
+
+  // Handle fullscreen changes from the preview component
+  onPreviewFullscreenChange(isFullscreen: boolean): void {
+    console.log('Preview fullscreen changed:', isFullscreen);
+    // You can add additional actions here if needed when fullscreen changes
   }
 }
 

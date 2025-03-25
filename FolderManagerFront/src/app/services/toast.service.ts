@@ -36,6 +36,42 @@ export class ToastService {
   }
 
   /**
+   * Show an error toast
+   * @param message Message to display
+   * @param duration Duration in milliseconds (default: 3000)
+   */
+  showError(message: string, duration: number = 3000): void {
+    this.show(message, 'error', duration);
+  }
+
+  /**
+   * Show a success toast
+   * @param message Message to display
+   * @param duration Duration in milliseconds (default: 3000)
+   */
+  showSuccess(message: string, duration: number = 3000): void {
+    this.show(message, 'success', duration);
+  }
+
+  /**
+   * Show an info toast
+   * @param message Message to display
+   * @param duration Duration in milliseconds (default: 3000)
+   */
+  showInfo(message: string, duration: number = 3000): void {
+    this.show(message, 'info', duration);
+  }
+
+  /**
+   * Show a warning toast
+   * @param message Message to display
+   * @param duration Duration in milliseconds (default: 3000)
+   */
+  showWarning(message: string, duration: number = 3000): void {
+    this.show(message, 'warning', duration);
+  }
+
+  /**
    * Remove a toast by ID
    */
   private remove(id: number): void {

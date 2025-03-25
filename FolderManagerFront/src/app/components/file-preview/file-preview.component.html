@@ -1,0 +1,73 @@
+<div class="file-preview-container fade-in">
+  <div class="preview-dialog" [class.fullscreen]="isFullscreen">
+    <div class="preview-header">
+      <h4 class="file-name">{{ fileName }}</h4>
+      
+      <div class="preview-actions">
+        <button class="action-button" (click)="downloadFile()" title="Download">
+          <i class="fas fa-download"></i>
+        </button>
+        <button class="action-button" (click)="toggleFullscreen()" title="Toggle fullscreen">
+          <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
+        </button>
+        <button class="action-button close-button" (click)="closePreview()" title="Close">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+    
+    <div class="preview-content">
+      <!-- Loading state -->
+      <div class="loading-container" *ngIf="isLoading">
+        <div class="spinner-border text-primary loading-spinner" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p>Loading preview...</p>
+      </div>
+      
+      <!-- Error state -->
+      <div class="error-container" *ngIf="!isLoading && error">
+        <i class="fas fa-exclamation-triangle fa-3x text-danger"></i>
+        <p class="error-message">{{ errorMessage }}</p>
+        <div class="buttons-container">
+          <button class="btn btn-primary" (click)="retryPreview()">
+            <i class="fas fa-sync-alt me-2"></i> Retry
+          </button>
+          <button class="btn btn-secondary" (click)="downloadFile()">
+            <i class="fas fa-download me-2"></i> Download Instead
+          </button>
+        </div>
+      </div>
+      
+      <!-- PDF Viewer -->
+      <app-pdf-viewer 
+        *ngIf="!isLoading && !error && isPdfFile"
+        [fileUrl]="fileUrl"
+        [fileName]="fileName"
+        [withCredentials]="true"
+        (error)="onViewerError()">
+      </app-pdf-viewer>
+      
+      <!-- Image Viewer -->
+      <app-image-viewer 
+        *ngIf="!isLoading && !error && isImageFile"
+        [fileUrl]="fileUrl"
+        [fileName]="fileName"
+        [withCredentials]="true"
+        (error)="onViewerError()"
+        (fullscreenChanged)="onViewerFullscreenChange($event)">
+      </app-image-viewer>
+      
+      <!-- Unsupported file type message -->
+      <div class="error-container" *ngIf="!isLoading && !error && !isPdfFile && !isImageFile && !isTextFile">
+        <i class="fas fa-file-alt fa-3x text-secondary"></i>
+        <p class="error-message">This file type cannot be previewed in the browser.</p>
+        <div class="buttons-container">
+          <button class="btn btn-primary" (click)="downloadFile()">
+            <i class="fas fa-download me-2"></i> Download File
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> 

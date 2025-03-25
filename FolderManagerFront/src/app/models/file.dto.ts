@@ -1,16 +1,16 @@
 export interface FileDTO {
-  id: number;
+  id?: number;
   name: string;
-  size: number;
-  mimeType: string;
-  folderId: number | null;
-  createdAt: string;
-  updatedAt: string;
+  path?: string;
+  contentType?: string;
+  mimeType?: string;
+  size?: number;
+  createdAt?: Date;
+  updatedAt?: Date;
   permissions?: {
-    canCreate: boolean;
     canRead: boolean;
     canUpdate: boolean;
     canDelete: boolean;
-    isUserSpecific: boolean;
+    canCreate: boolean;
   };
 } 

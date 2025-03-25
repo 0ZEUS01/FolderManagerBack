@@ -50,6 +50,7 @@
   },
   "FILE_MENU": {
     "OPEN": "Ouvrir",
+    "PREVIEW": "Prévisualiser",
     "DOWNLOAD": "Télécharger",
     "RENAME": "Renommer",
     "DELETE": "Supprimer"

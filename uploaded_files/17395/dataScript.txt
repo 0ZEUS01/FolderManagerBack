@@ -1,0 +1,117 @@
+-- BEGIN: Insert new test data structure
+DO $$
+DECLARE
+    project_id BIGINT;
+    volet_id BIGINT;
+    mission_id BIGINT;
+    bassin_id BIGINT;
+    subfolder_id BIGINT;
+    doc_sig_id BIGINT;
+    file_id BIGINT;
+    file_extensions TEXT[] := ARRAY['pdf', 'docx', 'xlsx', 'png', 'jpg', 'txt', 'pptx', 'zip', 'csv', 'dwg'];
+    content_types TEXT[] := ARRAY[
+        'application/pdf', 
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'image/png',
+        'image/jpeg',
+        'text/plain',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/zip',
+        'text/csv',
+        'application/acad'
+    ];
+    ext_index INTEGER;
+    creator_id INTEGER := 2; -- Creator of all folders
+BEGIN
+    -- Create 3 Projects
+    FOR p IN 1..3 LOOP
+        -- Insert Project folder
+        INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+        VALUES ('Projet ' || p, NULL, 'user2', NOW(), 'user2', NOW())
+        RETURNING id INTO project_id;
+
+        -- Create 10 Volets per Project
+        FOR v IN 1..2 LOOP
+            -- Insert Volet folder
+            INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+            VALUES ('Volet ' || v, project_id, 'user2', NOW(), 'user2', NOW())
+            RETURNING id INTO volet_id;
+
+            -- Create 3 Missions per Volet
+            FOR m IN 1..3 LOOP
+                -- Insert Mission folder
+                INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                VALUES ('Mission ' || m, volet_id, 'user2', NOW(), 'user2', NOW())
+                RETURNING id INTO mission_id;
+
+                -- Create 10 Bassins per Mission
+                FOR b IN 1..10 LOOP
+                    -- Insert Bassin folder
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Bassin ' || b, mission_id, 'user2', NOW(), 'user2', NOW())
+                    RETURNING id INTO bassin_id;
+
+                    -- Create the three standard folders per Bassin
+                    -- 1. Versions définitives
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Versions définitives', bassin_id, 'user2', NOW(), 'user2', NOW())
+                    RETURNING id INTO subfolder_id;
+
+                    -- Add random files to Versions définitives
+                    FOR f IN 1..floor(random() * 5 + 2)::INT LOOP
+                        ext_index := floor(random() * array_length(file_extensions, 1) + 1)::INT;
+                        INSERT INTO file (name, path, parent_folder_id, content_type, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (
+                            'Fichier_Def_' || f || '.' || file_extensions[ext_index],
+                            'uploaded_files/' || subfolder_id || '/Fichier_Def_' || f || '.' || file_extensions[ext_index],
+                            subfolder_id,
+                            content_types[ext_index],
+                            'user2', NOW(), 'user2', NOW()
+                        );
+                    END LOOP;
+
+                    -- 2. Doc Sig
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Doc Sig', bassin_id, 'user2', NOW(), 'user2', NOW())
+                    RETURNING id INTO doc_sig_id;
+
+                    -- Add random files to Doc Sig
+                    FOR f IN 1..floor(random() * 4 + 1)::INT LOOP
+                        ext_index := floor(random() * array_length(file_extensions, 1) + 1)::INT;
+                        INSERT INTO file (name, path, parent_folder_id, content_type, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (
+                            'Sig_Doc_' || f || '.' || file_extensions[ext_index],
+                            'uploaded_files/' || doc_sig_id || '/Sig_Doc_' || f || '.' || file_extensions[ext_index],
+                            doc_sig_id,
+                            content_types[ext_index],
+                            'user2', NOW(), 'user2', NOW()
+                        );
+                    END LOOP;
+
+                    -- 3. Versions Intermédiaires
+                    INSERT INTO folder (name, parent_folder_id, created_by, created_date, last_modified_by, last_modified_date)
+                    VALUES ('Versions Intermédiaires', bassin_id, 'user2', NOW(), 'user2', NOW())
+                    RETURNING id INTO subfolder_id;
+
+                    -- Add random files to Versions Intermédiaires
+                    FOR f IN 1..floor(random() * 7 + 3)::INT LOOP
+                        ext_index := floor(random() * array_length(file_extensions, 1) + 1)::INT;
+                        INSERT INTO file (name, path, parent_folder_id, content_type, created_by, created_date, last_modified_by, last_modified_date)
+                        VALUES (
+                            'Intermediaire_' || f || '.' || file_extensions[ext_index],
+                            'uploaded_files/' || subfolder_id || '/Intermediaire_' || f || '.' || file_extensions[ext_index],
+                            subfolder_id,
+                            content_types[ext_index],
+                            'user2', NOW(), 'user2', NOW()
+                        );
+                    END LOOP;
+
+                END LOOP; -- End Bassin loop
+            END LOOP; -- End Mission loop
+        END LOOP; -- End Volet loop
+    END LOOP; -- End Project loop
+
+    -- Log completion
+    RAISE NOTICE 'Test data structure created successfully with no permissions assigned';
+END $$;

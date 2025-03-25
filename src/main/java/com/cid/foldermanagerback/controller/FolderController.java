@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/folders")
-@CrossOrigin(origins = "*") // For development - restrict in production
+@CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
 public class FolderController {
 
     private final FolderService folderService;

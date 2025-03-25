@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/permissions")
-@CrossOrigin(origins = "*") // For development - restrict in production
+@CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
 public class PermissionController {
 
     private final PermissionService permissionService;
