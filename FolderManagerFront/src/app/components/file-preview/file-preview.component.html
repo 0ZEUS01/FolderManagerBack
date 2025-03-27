@@ -40,34 +40,27 @@
       </div>
       
       <!-- PDF Viewer -->
-      <app-pdf-viewer 
-        *ngIf="!isLoading && !error && isPdfFile"
-        [fileUrl]="fileUrl"
-        [fileName]="fileName"
-        [withCredentials]="true"
-        (error)="onViewerError()">
-      </app-pdf-viewer>
-      
-      <!-- Image Viewer -->
-      <app-image-viewer 
-        *ngIf="!isLoading && !error && isImageFile"
-        [fileUrl]="fileUrl"
-        [fileName]="fileName"
-        [withCredentials]="true"
-        (error)="onViewerError()"
-        (fullscreenChanged)="onViewerFullscreenChange($event)">
-      </app-image-viewer>
-      
-      <!-- Unsupported file type message -->
-      <div class="error-container" *ngIf="!isLoading && !error && !isPdfFile && !isImageFile && !isTextFile">
-        <i class="fas fa-file-alt fa-3x text-secondary"></i>
-        <p class="error-message">This file type cannot be previewed in the browser.</p>
-        <div class="buttons-container">
-          <button class="btn btn-primary" (click)="downloadFile()">
-            <i class="fas fa-download me-2"></i> Download File
-          </button>
+      <ng-container [ngSwitch]="previewType">
+        <app-image-viewer 
+          *ngSwitchCase="'image'"
+          [authenticatedImageUrl]="fileUrl">
+        </app-image-viewer>
+        
+        <app-pdf-viewer
+          *ngSwitchCase="'pdf'"
+          [authenticatedPdfUrl]="fileUrl">
+        </app-pdf-viewer>
+        
+        <app-text-viewer
+          *ngSwitchCase="'text'"
+          [authenticatedTextUrl]="fileUrl">
+        </app-text-viewer>
+
+        <div *ngSwitchDefault class="no-preview">
+          <p>No preview available for this file type</p>
+          <button (click)="downloadFile()">Download Instead</button>
         </div>
-      </div>
+      </ng-container>
     </div>
   </div>
 </div> 

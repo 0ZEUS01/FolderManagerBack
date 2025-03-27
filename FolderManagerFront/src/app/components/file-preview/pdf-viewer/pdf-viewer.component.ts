@@ -19,7 +19,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/js/pdf.worker.min.js';
   styleUrls: ['./pdf-viewer.component.scss']
 })
 export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
-  @Input() fileUrl: string = '';
+  @Input() authenticatedPdfUrl: string = '';
   @Input() fileName: string = '';
   @Input() directFilePath: string = '';
   @Input() withCredentials: boolean = true;
@@ -59,7 +59,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   ngOnInit(): void {
     this.scale = this.initialZoom;
     
-    if (!this.fileUrl) {
+    if (!this.authenticatedPdfUrl) {
       console.error('PDF URL is not provided');
       this.pdfLoadError = true;
       this.errorMessage = 'PDF URL is not provided.';
@@ -109,10 +109,10 @@ export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.pdfLoadError = false;
     this.loadAttempts++;
     
-    console.log('Loading PDF from URL:', this.fileUrl);
+    console.log('Loading PDF from URL:', this.authenticatedPdfUrl);
     
     // Use HTTP client to get the PDF with credentials
-    this.http.get(this.fileUrl, {
+    this.http.get(this.authenticatedPdfUrl, {
       responseType: 'arraybuffer',
       withCredentials: this.withCredentials
     }).subscribe({
@@ -178,7 +178,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   downloadPdf(): void {
     // Create a link and trigger download
     const link = document.createElement('a');
-    link.href = this.fileUrl;
+    link.href = this.authenticatedPdfUrl;
     link.download = this.fileName || 'document.pdf';
     link.target = '_blank';
     link.click();

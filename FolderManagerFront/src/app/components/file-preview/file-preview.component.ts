@@ -9,6 +9,7 @@ import { ToastService } from '../../services/toast.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { TextViewerComponent } from './text-viewer/text-viewer.component';
 
 @Component({
   selector: 'app-file-preview',
@@ -17,6 +18,7 @@ import { environment } from '../../../environments/environment';
     CommonModule,
     ImageViewerComponent,
     PdfViewerComponent,
+    TextViewerComponent,
     TranslateModule
   ],
   templateUrl: './file-preview.component.html',
@@ -52,6 +54,8 @@ export class FilePreviewComponent implements OnInit {
   public previewAvailable: boolean = false;
   public filePreview: FilePreviewDTO | null = null;
   public safeUrl: SafeResourceUrl | SafeUrl | null = null;
+  
+  public authenticatedTextUrl: string = '';
   
   private readonly apiUrl = environment.apiUrl;
   private subscriptions: Subscription[] = [];
@@ -113,6 +117,10 @@ export class FilePreviewComponent implements OnInit {
       const apiFileUrl = `${this.apiUrl}/api/files/${this.fileId}/content`;
       this.fileUrl = apiFileUrl;
       
+      if (this.previewType === 'text') {
+        this.authenticatedTextUrl = this.fileUrl;
+      }
+      
       console.log('Preview URL:', this.fileUrl);
       console.log('Direct file path:', this.directFilePath);
       console.log('Preview type:', this.previewType);
@@ -138,44 +146,26 @@ export class FilePreviewComponent implements OnInit {
     
     if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension)) {
       this.previewType = 'image';
-      console.log('Setting preview type to image based on extension');
       return;
     } 
     
     if (extension === 'pdf') {
       this.previewType = 'pdf';
-      console.log('Setting preview type to pdf based on extension');
       return;
     }
     
     if (extension === 'shp' || extension === 'geojson') {
       this.previewType = 'map';
-      console.log('Setting preview type to map based on extension');
       return;
     }
     
-    if (mimeType.startsWith('image/')) {
-      this.previewType = 'image';
-    } else if (mimeType === 'application/pdf' || mimeType === 'application/x-pdf') {
-      this.previewType = 'pdf';
-    } else if (
-      mimeType === 'application/geo+json' || 
-      mimeType === 'application/x-esri-shape'
-    ) {
-      this.previewType = 'map';
-    } else if (
-      mimeType === 'text/plain' ||
-      mimeType === 'text/html' ||
-      mimeType === 'text/css' ||
-      mimeType === 'text/javascript' ||
-      mimeType === 'application/json' ||
-      mimeType === 'application/xml' ||
-      mimeType === 'text/csv' ||
-      mimeType === 'text/markdown'
-    ) {
+    if (mimeType.startsWith('text/') || 
+        ['txt', 'md', 'json', 'xml', 'html', 'css', 'js'].includes(extension)) {
       this.previewType = 'text';
+      return;
     }
     
+    this.previewType = 'unknown';
     console.log('Final preview type:', this.previewType);
     
     if (this.previewType === 'unknown') {
@@ -240,5 +230,18 @@ export class FilePreviewComponent implements OnInit {
     this.error = true;
     this.errorMessage = message;
     this.isLoading = false;
+  }
+
+  getPreviewComponent(): any {
+    switch (this.previewType) {
+      case 'image':
+        return ImageViewerComponent;
+      case 'pdf':
+        return PdfViewerComponent;
+      case 'text':
+        return TextViewerComponent;
+      default:
+        return null;
+    }
   }
 } 

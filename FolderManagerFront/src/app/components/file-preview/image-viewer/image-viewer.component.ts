@@ -16,6 +16,7 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
   @Input() directFilePath: string = '';
   @Input() withCredentials: boolean = true;
   @Input() initialZoom: number = 1.0;
+  @Input() authenticatedImageUrl: string | SafeResourceUrl = '';
   
   @Output() error = new EventEmitter<void>();
   @Output() fullscreenChanged = new EventEmitter<boolean>();
@@ -32,9 +33,6 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
   isLoading: boolean = true;
   loadError: boolean = false;
   isFullscreen: boolean = false;
-  
-  // For handling authentication
-  authenticatedImageUrl: SafeResourceUrl | SafeUrl | null = null;
   
   constructor(
     private sanitizer: DomSanitizer,
@@ -65,15 +63,14 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.loadError = false;
     
-    // Use HttpClient to get the image with credentials
     this.http.get(url, {
       responseType: 'blob',
       withCredentials: this.withCredentials
     }).subscribe({
       next: (blob: Blob) => {
-        // Create a blob URL from the response
         const blobUrl = URL.createObjectURL(blob);
-        this.authenticatedImageUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+        // Cast the SafeResourceUrl back to string when assigning
+        this.authenticatedImageUrl = blobUrl;
         this.isLoading = false;
       },
       error: (err) => {

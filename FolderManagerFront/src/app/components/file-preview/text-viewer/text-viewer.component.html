@@ -1,0 +1,35 @@
+<div class="text-viewer" [class.fullscreen]="isFullscreen">
+  <!-- Loading indicator -->
+  <div class="loading-overlay" *ngIf="isLoading">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Error message -->
+  <div class="error-message" *ngIf="!isLoading && loadError">
+    <i class="fas fa-exclamation-triangle"></i>
+    <p>Failed to load text file. The file might be unavailable or you don't have permission to access it.</p>
+  </div>
+
+  <!-- Text tools -->
+  <div class="text-tools" *ngIf="!isLoading && !loadError">
+    <button (click)="increaseFontSize()" class="tool-button" title="Increase Font Size">
+      <i class="fas fa-search-plus"></i>
+    </button>
+    <button (click)="decreaseFontSize()" class="tool-button" title="Decrease Font Size">
+      <i class="fas fa-search-minus"></i>
+    </button>
+    <button (click)="resetFontSize()" class="tool-button" title="Reset Font Size">
+      <i class="fas fa-sync-alt"></i>
+    </button>
+    <button (click)="toggleFullscreen()" class="tool-button" title="Toggle Fullscreen">
+      <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
+    </button>
+  </div>
+
+  <!-- Text container -->
+  <div class="text-container" *ngIf="!isLoading && !loadError">
+    <pre [style.fontSize.px]="fontSize">{{ textContent }}</pre>
+  </div>
+</div> 
