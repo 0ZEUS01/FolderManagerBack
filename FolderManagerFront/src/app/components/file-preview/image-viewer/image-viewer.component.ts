@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, Output, EventEmitter, ElementRef, ViewChild, OnDestroy } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, ElementRef, ViewChild, OnDestroy, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SafeResourceUrl, SafeUrl, DomSanitizer } from '@angular/platform-browser';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -10,7 +10,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
   templateUrl: './image-viewer.component.html',
   styleUrls: ['./image-viewer.component.scss']
 })
-export class ImageViewerComponent implements OnInit, OnDestroy {
+export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   @Input() fileUrl: string = '';
   @Input() fileName: string = '';
   @Input() directFilePath: string = '';
@@ -48,7 +48,9 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
       return;
     }
     
-    // Fetch the image with credentials to handle authentication
+    console.log('Image viewer attempting to load file from URL:', this.fileUrl);
+    
+    // Always use the HTTP client to fetch the image with credentials
     this.fetchImageWithCredentials(this.fileUrl);
   }
   
@@ -63,13 +65,20 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.loadError = false;
     
+    console.log('Fetching image with credentials from:', url);
+    
     this.http.get(url, {
       responseType: 'blob',
-      withCredentials: this.withCredentials
+      withCredentials: true,
+      headers: new HttpHeaders({
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      })
     }).subscribe({
       next: (blob: Blob) => {
         const blobUrl = URL.createObjectURL(blob);
-        // Cast the SafeResourceUrl back to string when assigning
+        console.log('Successfully created blob URL:', blobUrl);
         this.authenticatedImageUrl = blobUrl;
         this.isLoading = false;
       },
@@ -83,7 +92,9 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
   }
   
   onImageError(): void {
+    console.error('Failed to load image:', this.authenticatedImageUrl);
     this.loadError = true;
+    this.isLoading = false;
     this.error.emit();
   }
   
@@ -175,5 +186,10 @@ export class ImageViewerComponent implements OnInit, OnDestroy {
         (document as any).msExitFullscreen();
       }
     }
+  }
+  
+  ngAfterViewInit() {
+    console.log('Image viewer initialized with URL:', this.authenticatedImageUrl);
+    // If using HttpClient to load the image, make sure to handle errors
   }
 } 

@@ -43,7 +43,11 @@
       <ng-container [ngSwitch]="previewType">
         <app-image-viewer 
           *ngSwitchCase="'image'"
-          [authenticatedImageUrl]="fileUrl">
+          [fileUrl]="fileUrl"
+          [initialZoom]="initialZoom"
+          [withCredentials]="true"
+          (error)="onViewerError()"
+          (fullscreenChanged)="onViewerFullscreenChange($event)">
         </app-image-viewer>
         
         <app-pdf-viewer

@@ -112,17 +112,16 @@ export class FilePreviewComponent implements OnInit {
     }
     
     try {
-      this.directFilePath = this.fileService.getDirectFilePath(this.fileId, this.fileName);
-      
+      // Always use the API endpoint for secure file access
       const apiFileUrl = `${this.apiUrl}/api/files/${this.fileId}/content`;
       this.fileUrl = apiFileUrl;
       
+      // For text files, set the authenticatedTextUrl
       if (this.previewType === 'text') {
         this.authenticatedTextUrl = this.fileUrl;
       }
       
       console.log('Preview URL:', this.fileUrl);
-      console.log('Direct file path:', this.directFilePath);
       console.log('Preview type:', this.previewType);
       
       this.isLoading = false;

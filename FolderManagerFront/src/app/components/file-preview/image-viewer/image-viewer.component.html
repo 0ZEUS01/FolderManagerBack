@@ -42,11 +42,14 @@
        (mouseup)="onMouseUp()"
        (mouseleave)="onMouseLeave()"
        *ngIf="!isLoading && !loadError">
+    <!-- Add crossorigin attribute if needed -->
     <img *ngIf="authenticatedImageUrl" 
          [src]="authenticatedImageUrl" 
+         (load)="isLoading = false"
          (error)="onImageError()" 
          [style.transform]="getTransformStyle()"
          class="preview-image"
+         style="max-width: 100%; max-height: 100%; display: block;"
          alt="Image preview" />
   </div>
 </div> 
