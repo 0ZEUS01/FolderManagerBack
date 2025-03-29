@@ -5,11 +5,6 @@ import { provideHttpClient, withInterceptors, HttpClient } from '@angular/common
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { TranslateModule, TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
-import { ImageViewerComponent } from './components/image-viewer/image-viewer.component';
-import { PdfViewerComponent } from './components/pdf-viewer/pdf-viewer.component';
-import { MapViewerComponent } from './components/file-preview/map-viewer/map-viewer.component';
-import { TextViewerComponent } from './components/text-viewer/text-viewer.component';
-
 // AoT requires an exported function for factories
 export function HttpLoaderFactory(http: HttpClient) {
   return new TranslateHttpLoader(http, './assets/i18n/', '.json');
@@ -47,9 +42,6 @@ export const appConfig: ApplicationConfig = {
       deps: [TranslateService],
       multi: true
     },
-    ImageViewerComponent,
-    PdfViewerComponent,
-    MapViewerComponent,
-    TextViewerComponent,
+
   ]
 };
