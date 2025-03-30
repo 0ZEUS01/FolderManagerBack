@@ -22,6 +22,7 @@ public class ShapefileMetadataDTO {
     private BoundsDTO bounds;
     private Integer layerCount;
     private List<String> attributeFields;
+    private Integer featureCount; // Number of features in the shapefile
     
     @Data
     @Builder

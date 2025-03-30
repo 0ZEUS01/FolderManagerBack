@@ -60,17 +60,69 @@ public class FileStorageServiceImpl implements FileStorageService {
     
     @Override
     public Resource getFileAsResource(String filePath) {
+        System.out.println("Getting file as resource from path: " + filePath);
+        
         try {
+            if (filePath == null || filePath.trim().isEmpty()) {
+                throw new RuntimeException("File path is null or empty");
+            }
+
             Path path = Paths.get(filePath);
+            
+            // Check if the file exists before even creating a resource
+            if (!Files.exists(path)) {
+                System.err.println("File does not exist at path: " + path.toAbsolutePath());
+                
+                // For shapefiles specifically, check parent directory to help with debugging
+                if (path.toString().toLowerCase().endsWith(".shp") || 
+                    path.toString().toLowerCase().endsWith(".dbf") ||
+                    path.toString().toLowerCase().endsWith(".shx")) {
+                    
+                    Path parentDir = path.getParent();
+                    if (Files.exists(parentDir)) {
+                        System.out.println("Parent directory exists. Files in directory:");
+                        try {
+                            Files.list(parentDir).forEach(p -> 
+                                System.out.println("  - " + p.getFileName() + 
+                                (Files.isReadable(p) ? " (readable)" : " (NOT readable)")));
+                        } catch (IOException e) {
+                            System.err.println("Error listing parent directory: " + e.getMessage());
+                        }
+                    } else {
+                        System.err.println("Parent directory does not exist: " + parentDir);
+                    }
+                }
+                
+                throw new RuntimeException("File is not readable or does not exist: " + filePath);
+            }
+            
+            // Check if the file is readable
+            if (!Files.isReadable(path)) {
+                System.err.println("File exists but is not readable: " + path.toAbsolutePath());
+                throw new RuntimeException("File exists but is not readable: " + filePath);
+            }
+            
             Resource resource = new UrlResource(path.toUri());
             
             if (resource.exists() && resource.isReadable()) {
+                System.out.println("Successfully loaded resource: " + path.toAbsolutePath());
                 return resource;
             } else {
+                System.err.println("Resource exists=" + resource.exists() + ", readable=" + resource.isReadable());
                 throw new RuntimeException("File is not readable or does not exist: " + filePath);
             }
         } catch (MalformedURLException ex) {
+            System.err.println("Malformed URL for file: " + filePath + " - " + ex.getMessage());
             throw new RuntimeException("Malformed URL for file: " + filePath, ex);
+        } catch (RuntimeException ex) {
+            // Rethrow runtime exceptions with the original message
+            System.err.println("Runtime exception accessing file: " + ex.getMessage());
+            throw ex;
+        } catch (Exception ex) {
+            // Catch any other unexpected exceptions
+            System.err.println("Unexpected error accessing file: " + ex.getMessage());
+            ex.printStackTrace();
+            throw new RuntimeException("Unexpected error accessing file: " + filePath, ex);
         }
     }
     

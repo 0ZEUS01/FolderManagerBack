@@ -45,6 +45,7 @@ import java.util.HashMap;
 import java.util.ArrayList;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 @Service
 public class FileServiceImpl implements FileService {
@@ -477,6 +478,44 @@ public class FileServiceImpl implements FileService {
         }
         
         try {
+            // For large files, check if we should skip processing and return a placeholder
+            long fileSize = 0;
+            try {
+                Path filePath = Paths.get(file.getPath());
+                if (Files.exists(filePath)) {
+                    fileSize = Files.size(filePath);
+                    if (fileSize > 300 * 1024 * 1024) { // 300MB threshold
+                        System.out.println("Extremely large shapefile detected (" + (fileSize / (1024*1024)) + 
+                                          "MB). Using progressive loading approach.");
+                        
+                        // For very large files, return a simplified placeholder with metadata
+                        Map<String, Object> placeholderJson = createPlaceholderGeoJson(file);
+                        placeholderJson.put("largeFile", true);
+                        placeholderJson.put("fileSizeMB", fileSize / (1024*1024));
+                        placeholderJson.put("progressiveLoading", true);
+                        
+                        // Try to get at least the metadata
+                        try {
+                            ShapefileMetadataDTO metadata = getShapefileMetadata(id, user);
+                            if (metadata != null) {
+                                Map<String, Object> metadataMap = new HashMap<>();
+                                metadataMap.put("geometryType", metadata.getGeometryType());
+                                metadataMap.put("featureCount", metadata.getFeatureCount());
+                                metadataMap.put("attributeFields", metadata.getAttributeFields());
+                                placeholderJson.put("metadata", metadataMap);
+                            }
+                        } catch (Exception e) {
+                            System.out.println("Could not get metadata for large file: " + e.getMessage());
+                        }
+                        
+                        return placeholderJson;
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Error checking file size: " + e.getMessage());
+                // Continue with normal processing if file size check fails
+            }
+            
             // Get file resource
             Resource fileResource = fileStorageService.getFileAsResource(file.getPath());
             System.out.println("Fetched file resource from path: " + file.getPath());
@@ -619,6 +658,7 @@ public class FileServiceImpl implements FileService {
                     .bounds(boundsDTO)
                     .layerCount(1)
                     .attributeFields(attributeFields)
+                    .featureCount(featureCount)
                     .build();
             } catch (Exception e) {
                 System.err.println("Error extracting metadata with GeoTools: " + e.getMessage());
@@ -635,6 +675,7 @@ public class FileServiceImpl implements FileService {
                     .bounds(new ShapefileMetadataDTO.BoundsDTO(90.0, -90.0, 180.0, -180.0))
                     .layerCount(1)
                     .attributeFields(Arrays.asList("id", "name", "value"))
+                    .featureCount(0)
                     .build();
             }
         } catch (Exception e) {
@@ -650,6 +691,7 @@ public class FileServiceImpl implements FileService {
                 .bounds(new ShapefileMetadataDTO.BoundsDTO(90.0, -90.0, 180.0, -180.0))
                 .layerCount(1)
                 .attributeFields(Arrays.asList("id", "name", "value"))
+                .featureCount(0)
                 .build();
         }
     }
@@ -744,12 +786,22 @@ public class FileServiceImpl implements FileService {
     }
     
     private boolean isShapefile(File file) {
+        if (file == null) return false;
+        
+        String contentType = file.getContentType();
         String extension = getFileExtension(file.getName()).toLowerCase();
-        return isShapefileByContentTypeOrExtension(file.getContentType(), extension);
+        
+        return isShapefileByContentTypeOrExtension(contentType, extension);
     }
     
     private boolean isShapefileByContentTypeOrExtension(String contentType, String extension) {
-        return GEO_MIMETYPES.contains(contentType) || GEO_EXTENSIONS.contains(extension.toLowerCase());
+        // First check by content type
+        if (contentType != null && GEO_MIMETYPES.contains(contentType.toLowerCase())) {
+            return true;
+        }
+        
+        // Then check by extension
+        return extension != null && SHAPEFILE_EXTENSIONS.contains(extension.toLowerCase());
     }
 
     /**
