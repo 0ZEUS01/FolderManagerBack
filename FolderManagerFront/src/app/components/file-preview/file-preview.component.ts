@@ -195,8 +195,32 @@ export class FilePreviewComponent implements OnInit {
       this.downloadRequested.emit(this.fileId);
       this.fileService.downloadFile(this.fileId)
         .subscribe({
-          next: () => {
-            this.toastService.show('File download started', 'success');
+          next: (response) => {
+            const blob = response.data;
+            
+            // Get the appropriate filename
+            let fileName = this.fileName;
+            
+            // Use filename from response headers if available
+            if (response.filename) {
+              fileName = response.filename;
+            } else if (this.isShapefileComponent(this.fileName)) {
+              // For shapefiles, use the base name for the zip
+              const baseName = this.getFileBaseName(this.fileName);
+              fileName = `${baseName}.zip`;
+            }
+            
+            // Create a download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            this.toastService.show('File downloaded successfully', 'success');
           },
           error: (err) => {
             console.error('Download error:', err);
@@ -213,6 +237,26 @@ export class FilePreviewComponent implements OnInit {
       link.click();
       document.body.removeChild(link);
     }
+  }
+  
+  // Helper method to check if a file is a shapefile component
+  private isShapefileComponent(fileName: string): boolean {
+    if (!fileName) return false;
+    
+    const extension = this.getFileExtension(fileName).toLowerCase();
+    return ['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension);
+  }
+  
+  // Get file extension
+  private getFileExtension(fileName: string): string {
+    const parts = fileName.split('.');
+    return parts.length > 1 ? parts[parts.length - 1] : '';
+  }
+  
+  // Get file base name (without extension)
+  private getFileBaseName(fileName: string): string {
+    const lastDotIndex = fileName.lastIndexOf('.');
+    return lastDotIndex > 0 ? fileName.substring(0, lastDotIndex) : fileName;
   }
   
   retryPreview(): void {

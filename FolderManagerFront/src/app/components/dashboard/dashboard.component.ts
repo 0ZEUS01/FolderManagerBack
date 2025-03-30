@@ -355,18 +355,36 @@ export class DashboardComponent implements OnInit {
     }
     
     this.fileService.downloadFile(file.id || 0).subscribe({
-      next: (blob) => {
+      next: (response) => {
+        // Get the blob from the response
+        const blob = response.data;
+        
+        // Get the file name from Content-Disposition header if available
+        let fileName = file.name;
+        
+        // If the response has a filename, use it (this will handle shapefile zips correctly)
+        if (response.filename) {
+          fileName = response.filename;
+          console.log('Using filename from response:', fileName);
+        } else if (this.isShapefileComponent(file.name)) {
+          // Fallback: If it's a shapefile, use the base name for the zip file
+          const baseName = this.getFileBaseName(file.name);
+          fileName = `${baseName}.zip`;
+          console.log('Using shapefile base name for zip:', fileName);
+        }
+        
         // Create a URL for the blob
         const url = window.URL.createObjectURL(blob);
         
         // Create an anchor element and set its href to the blob URL
         const a = document.createElement('a');
         a.href = url;
-        a.download = file.name; // Set the file name
+        a.download = fileName; // Set the file name
         
         // Append the anchor to the body, click it, and then remove it
         document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
         
         this.closeMenus();
@@ -381,6 +399,26 @@ export class DashboardComponent implements OnInit {
         }
       }
     });
+  }
+
+  // Helper method to check if a file is a shapefile component
+  private isShapefileComponent(fileName: string): boolean {
+    if (!fileName) return false;
+    
+    const extension = this.getFileExtension(fileName).toLowerCase();
+    return ['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension);
+  }
+  
+  // Get file extension - making this public as it's used in templates
+  public getFileExtension(fileName: string): string {
+    const parts = fileName.split('.');
+    return parts.length > 1 ? parts[parts.length - 1] : '';
+  }
+  
+  // Get file base name (without extension)
+  private getFileBaseName(fileName: string): string {
+    const lastDotIndex = fileName.lastIndexOf('.');
+    return lastDotIndex > 0 ? fileName.substring(0, lastDotIndex) : fileName;
   }
 
   deleteFile(file: FileDTO, event?: Event): void {
@@ -1519,13 +1557,6 @@ export class DashboardComponent implements OnInit {
   cancelConfirmation(): void {
     this.showConfirmModal = false;
     this.confirmAction = () => {};
-  }
-
-  // Gets the file extension from the file name
-  getFileExtension(fileName: string): string {
-    if (!fileName) return '';
-    const parts = fileName.split('.');
-    return parts.length > 1 ? parts.pop()!.toLowerCase() : '';
   }
 
   // Formats the file size into a human-readable format

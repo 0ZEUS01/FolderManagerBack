@@ -8,8 +8,15 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.nio.file.*;
+import java.util.List;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import com.cid.foldermanagerback.model.File;
 
 @Service
 public class FileStorageServiceImpl implements FileStorageService {
@@ -77,5 +84,49 @@ public class FileStorageServiceImpl implements FileStorageService {
             System.err.println("Error deleting file: " + ex.getMessage());
             return false;
         }
+    }
+
+    @Override
+    public Resource createZipFromFiles(List<File> files, String zipBaseName) throws IOException {
+        if (files == null || files.isEmpty()) {
+            throw new IllegalArgumentException("No files provided for zip creation");
+        }
+        
+        System.out.println("Creating zip from " + files.size() + " files with base name: " + zipBaseName);
+        
+        // Create a temporary directory to store the zip file
+        Path tempDir = Paths.get(uploadDir, "temp");
+        Files.createDirectories(tempDir);
+        
+        // Create a unique name for the zip file to avoid collisions
+        String zipFileName = zipBaseName + "_" + UUID.randomUUID().toString() + ".zip";
+        Path zipFile = tempDir.resolve(zipFileName);
+        
+        System.out.println("Creating zip file at: " + zipFile);
+        
+        // Create the zip file with all components
+        try (OutputStream os = Files.newOutputStream(zipFile);
+             ZipOutputStream zos = new ZipOutputStream(os)) {
+            
+            for (File file : files) {
+                Path filePath = Paths.get(file.getPath());
+                System.out.println("Adding to zip: " + file.getName() + " from " + filePath);
+                
+                if (Files.exists(filePath)) {
+                    // Add file to zip with just the file name (not the full path)
+                    ZipEntry zipEntry = new ZipEntry(file.getName());
+                    zos.putNextEntry(zipEntry);
+                    Files.copy(filePath, zos);
+                    zos.closeEntry();
+                    System.out.println("Added " + file.getName() + " to zip successfully");
+                } else {
+                    System.out.println("WARNING: File does not exist at path: " + filePath);
+                }
+            }
+        }
+        
+        // Return the zip file as a resource
+        System.out.println("Zip creation complete: " + zipFile);
+        return new UrlResource(zipFile.toUri());
     }
 }

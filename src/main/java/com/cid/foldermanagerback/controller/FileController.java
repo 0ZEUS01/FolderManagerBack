@@ -86,16 +86,45 @@ public class FileController {
     public ResponseEntity<Resource> getFile(@PathVariable Long id) {
         User currentUser = getCurrentUser();
         
-        Resource fileResource = fileService.getFile(id, currentUser);
-        File file = fileService.getFileMetadata(id, currentUser);
-        
-        String contentType = file.getContentType() != null ? 
-            file.getContentType() : "application/octet-stream";
+        try {
+            // Get the file metadata
+            File file = fileService.getFileMetadata(id, currentUser);
+            System.out.println("Downloading file: " + file.getName() + " (ID: " + id + ")");
             
-        return ResponseEntity.ok()
+            // Check explicitly if this is a shapefile component
+            boolean isShapefileComponent = fileService.isShapefileComponent(file);
+            System.out.println("Is shapefile component: " + isShapefileComponent);
+            
+            // Get the appropriate resource based on file type
+            Resource fileResource;
+            String contentType;
+            String filename;
+            
+            // If this is a shapefile component, bundle all components in a zip
+            if (isShapefileComponent) {
+                System.out.println("Creating zip for shapefile components");
+                String baseName = fileService.getShapefileBaseName(file.getName());
+                // Important: Directly use getShapefileComponentsAsZip instead of getFile
+                fileResource = fileService.getShapefileComponentsAsZip(file, currentUser);
+                contentType = "application/zip";
+                filename = baseName + ".zip";
+                System.out.println("Zip created with name: " + filename);
+            } else {
+                System.out.println("Downloading single file");
+                fileResource = fileService.getFileAsResource(file.getPath());
+                contentType = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
+                filename = file.getName();
+            }
+            
+            System.out.println("Preparing response with content type: " + contentType);
+            return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.getName() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .body(fileResource);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @GetMapping("/metadata/{id}")
@@ -213,8 +242,18 @@ public class FileController {
     public ResponseEntity<Resource> getFileContent(@PathVariable Long id) {
         try {
             User currentUser = getCurrentUser();
-            Resource fileResource = fileService.getFileContent(id, currentUser);
             File file = fileService.getFileMetadata(id, currentUser);
+            
+            // For shapefile components, we don't provide inline preview
+            // Instead we direct to the download endpoint
+            if (fileService.isShapefileComponent(file)) {
+                return ResponseEntity.status(HttpStatus.FOUND)
+                    .header(HttpHeaders.LOCATION, "/api/files/" + id)
+                    .build();
+            }
+            
+            // For regular files, stream the content
+            Resource fileResource = fileService.getFileContent(id, currentUser);
             
             String contentType = file.getContentType() != null ? 
                 file.getContentType() : "application/octet-stream";

@@ -50,6 +50,11 @@ public class FileServiceImpl implements FileService {
     private static final Set<String> GEO_EXTENSIONS = new HashSet<>(Arrays.asList(
         "shp", "kml", "geojson"
     ));
+    
+    // Shapefile related extensions
+    private static final Set<String> SHAPEFILE_EXTENSIONS = new HashSet<>(Arrays.asList(
+        "shp", "shx", "dbf", "prj", "cpg"
+    ));
 
     public FileServiceImpl(FileRepository fileRepository, 
                            FolderRepository folderRepository,
@@ -111,9 +116,30 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public Resource getFile(Long id, User user) {
+        // Get the file metadata
         File file = getFileMetadata(id, user);
         
-        // Return the physical file as a resource
+        // If this is a shapefile component, always return all related components as a zip
+        if (isShapefileComponent(file)) {
+            try {
+                // Get the base name of the file
+                String baseName = getShapefileBaseName(file.getName());
+                
+                // Find the parent folder ID
+                Folder parentFolder = file.getParentFolder();
+                Long folderId = parentFolder != null ? parentFolder.getId() : null;
+                
+                // Find all related components
+                List<File> components = findRelatedShapefileComponents(folderId, baseName);
+                
+                // Create and return a zip with all components
+                return fileStorageService.createZipFromFiles(components, baseName);
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to create zip file for shapefile components: " + e.getMessage(), e);
+            }
+        }
+        
+        // For non-shapefile files, return the single file as a resource
         return fileStorageService.getFileAsResource(file.getPath());
     }
 
@@ -138,31 +164,84 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public List<File> getFilesByFolder(Long folderId, User user) {
+        List<File> files;
+        
         if (folderId == null) {
             // Return files without a parent folder
-            return fileRepository.findByParentFolderIsNull();
+            files = fileRepository.findByParentFolderIsNull();
+        } else {
+            Optional<Folder> folderOpt = folderRepository.findById(folderId);
+            
+            if (folderOpt.isEmpty()) {
+                return Collections.emptyList();
+            }
+            
+            Folder folder = folderOpt.get();
+            
+            // Admin users can see all files
+            if (user.isAdmin()) {
+                files = fileRepository.findByParentFolder(folder);
+            } else {
+                // Check if user has read permission in the folder
+                if (!permissionService.hasPermission(user, folder, PermissionType.READ)) {
+                    return Collections.emptyList();
+                }
+                
+                // Return all files in this folder
+                files = fileRepository.findByParentFolder(folder);
+            }
         }
         
-        Optional<Folder> folderOpt = folderRepository.findById(folderId);
-        
-        if (folderOpt.isEmpty()) {
+        // Group shapefile components and return only the .shp file (or first component if .shp not present)
+        return groupShapefileComponents(files);
+    }
+
+    /**
+     * Groups shapefile components together and returns a list where each shapefile group
+     * is represented by a single file (preferably the .shp file)
+     * 
+     * @param files List of all files
+     * @return List with shapefile groups consolidated
+     */
+    private List<File> groupShapefileComponents(List<File> files) {
+        if (files == null || files.isEmpty()) {
             return Collections.emptyList();
         }
         
-        Folder folder = folderOpt.get();
+        List<File> result = new ArrayList<>();
+        Map<String, List<File>> shapefileGroups = new HashMap<>();
         
-        // Admin users can see all files
-        if (user.isAdmin()) {
-            return fileRepository.findByParentFolder(folder);
+        // First pass: identify shapefile components and group them by base name
+        for (File file : files) {
+            if (isShapefileComponent(file)) {
+                String baseName = getShapefileBaseName(file.getName());
+                shapefileGroups.computeIfAbsent(baseName, k -> new ArrayList<>()).add(file);
+            } else {
+                // Non-shapefile files are added directly to the result
+                result.add(file);
+            }
         }
         
-        // Check if user has read permission in the folder
-        if (!permissionService.hasPermission(user, folder, PermissionType.READ)) {
-            return Collections.emptyList();
+        // Second pass: for each shapefile group, select a representative file (prioritize .shp)
+        for (List<File> components : shapefileGroups.values()) {
+            if (components.isEmpty()) {
+                continue;
+            }
+            
+            // Try to find the .shp file first, as it's the main file
+            Optional<File> shpFile = components.stream()
+                .filter(f -> f.getName().toLowerCase().endsWith(".shp"))
+                .findFirst();
+            
+            if (shpFile.isPresent()) {
+                result.add(shpFile.get());
+            } else {
+                // If no .shp file, use the first component
+                result.add(components.get(0));
+            }
         }
         
-        // Return all files in this folder
-        return fileRepository.findByParentFolder(folder);
+        return result;
     }
 
     @Override
@@ -187,8 +266,29 @@ public class FileServiceImpl implements FileService {
         }
         
         try {
-            deleteFileInternal(file);
-            return true;
+            // If this is a shapefile component, delete all related files
+            if (isShapefileComponent(file)) {
+                // Get the base name
+                String baseName = getShapefileBaseName(file.getName());
+                
+                // Get parent folder ID
+                Folder parentFolder = file.getParentFolder();
+                Long folderId = parentFolder != null ? parentFolder.getId() : null;
+                
+                // Find all related components
+                List<File> components = findRelatedShapefileComponents(folderId, baseName);
+                
+                // Delete each component
+                for (File component : components) {
+                    deleteFileInternal(component);
+                }
+                
+                return true;
+            } else {
+                // Regular file deletion
+                deleteFileInternal(file);
+                return true;
+            }
         } catch (Exception e) {
             System.err.println("Error during file deletion: " + e.getMessage());
             e.printStackTrace();
@@ -233,9 +333,38 @@ public class FileServiceImpl implements FileService {
             return Optional.empty();
         }
         
-        // Update the file
-        file.setName(name.trim());
-        return Optional.of(fileRepository.save(file));
+        // If this is a shapefile component, update all related files
+        if (isShapefileComponent(file)) {
+            // Get the base name and new base name
+            String currentBaseName = getShapefileBaseName(file.getName());
+            String newBaseName = name.trim();
+            
+            // If new name has extension, extract just the base name
+            if (newBaseName.contains(".")) {
+                newBaseName = getShapefileBaseName(newBaseName);
+            }
+            
+            // Get parent folder ID
+            Folder parentFolder = file.getParentFolder();
+            Long folderId = parentFolder != null ? parentFolder.getId() : null;
+            
+            // Find all related components
+            List<File> components = findRelatedShapefileComponents(folderId, currentBaseName);
+            
+            // Update each component name
+            for (File component : components) {
+                String extension = getFileExtension(component.getName());
+                component.setName(newBaseName + "." + extension);
+                fileRepository.save(component);
+            }
+            
+            // Return the updated main file
+            return Optional.of(file);
+        } else {
+            // Regular file update
+            file.setName(name.trim());
+            return Optional.of(fileRepository.save(file));
+        }
     }
 
     @Override
@@ -496,5 +625,112 @@ public class FileServiceImpl implements FileService {
     
     private boolean isShapefileByContentTypeOrExtension(String contentType, String extension) {
         return GEO_MIMETYPES.contains(contentType) || GEO_EXTENSIONS.contains(extension.toLowerCase());
+    }
+
+    /**
+     * Check if a file is part of a shapefile group (has .shp, .shx, .dbf, .prj, or .cpg extension)
+     */
+    @Override
+    public boolean isShapefileComponent(File file) {
+        if (file == null || file.getName() == null) {
+            return false;
+        }
+        
+        String extension = getFileExtension(file.getName()).toLowerCase();
+        return SHAPEFILE_EXTENSIONS.contains(extension);
+    }
+    
+    /**
+     * Get the base name of a shapefile (without extension)
+     */
+    @Override
+    public String getShapefileBaseName(String filename) {
+        if (filename == null) {
+            return null;
+        }
+        
+        int lastDotIndex = filename.lastIndexOf('.');
+        if (lastDotIndex > 0) {
+            return filename.substring(0, lastDotIndex);
+        }
+        
+        return filename;
+    }
+    
+    /**
+     * Get all related shapefile components as a zip resource for download
+     */
+    @Override
+    public Resource getShapefileComponentsAsZip(File file, User user) {
+        if (file == null || !isShapefileComponent(file)) {
+            throw new IllegalArgumentException("Not a valid shapefile component");
+        }
+        
+        // Get base file name
+        String baseName = getShapefileBaseName(file.getName());
+        
+        // Find the parent folder
+        Folder parentFolder = file.getParentFolder();
+        Long folderId = parentFolder != null ? parentFolder.getId() : null;
+        
+        // Get all related components
+        List<File> components = findRelatedShapefileComponents(folderId, baseName);
+        
+        if (components.isEmpty()) {
+            throw new IllegalArgumentException("No shapefile components found");
+        }
+        
+        // Create a zip with all the components
+        try {
+            return fileStorageService.createZipFromFiles(components, baseName);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to create zip file: " + e.getMessage(), e);
+        }
+    }
+    
+    /**
+     * Find all related shapefile components with the same base name
+     * @param folderId The folder ID to search in
+     * @param baseName The base filename without extension
+     * @return List of files that are part of the same shapefile group
+     */
+    private List<File> findRelatedShapefileComponents(Long folderId, String baseName) {
+        if (folderId == null || baseName == null) {
+            return Collections.emptyList();
+        }
+        
+        // Get all files in the folder
+        Folder folder = folderRepository.findById(folderId).orElse(null);
+        if (folder == null) {
+            return Collections.emptyList();
+        }
+        
+        System.out.println("Looking for shapefile components with base name: " + baseName);
+        
+        // Find files with the same base name and shapefile extensions
+        List<File> components = fileRepository.findByParentFolder(folder).stream()
+            .filter(file -> {
+                String fileName = file.getName();
+                String fileBaseName = getShapefileBaseName(fileName);
+                String extension = getFileExtension(fileName).toLowerCase();
+                
+                boolean isMatch = baseName.equals(fileBaseName) && SHAPEFILE_EXTENSIONS.contains(extension);
+                if (isMatch) {
+                    System.out.println("Found shapefile component: " + fileName);
+                }
+                return isMatch;
+            })
+            .collect(Collectors.toList());
+        
+        System.out.println("Total shapefile components found: " + components.size());
+        return components;
+    }
+
+    /**
+     * Get the file as a resource directly from storage
+     */
+    @Override
+    public Resource getFileAsResource(String filePath) {
+        return fileStorageService.getFileAsResource(filePath);
     }
 }

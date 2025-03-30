@@ -139,4 +139,37 @@ public interface FileService {
      * @return Bounding box coordinates
      */
     Map<String, Double> getShapefileBounds(Long id, User user);
+
+    /**
+     * Check if a file is part of a shapefile group (has .shp, .shx, .dbf, .prj, or .cpg extension)
+     * 
+     * @param file The file to check
+     * @return true if the file is a shapefile component
+     */
+    boolean isShapefileComponent(File file);
+    
+    /**
+     * Get the base name of a shapefile (without extension)
+     * 
+     * @param filename The filename to extract base name from
+     * @return The base name without extension
+     */
+    String getShapefileBaseName(String filename);
+    
+    /**
+     * Get all related shapefile components as a zip resource for download
+     * 
+     * @param file One of the shapefile components
+     * @param user The user performing the operation
+     * @return Resource containing a zip of all related components
+     */
+    Resource getShapefileComponentsAsZip(File file, User user);
+
+    /**
+     * Get the file as a resource directly from storage
+     * 
+     * @param filePath The file path to get
+     * @return Resource pointing to the file
+     */
+    Resource getFileAsResource(String filePath);
 }

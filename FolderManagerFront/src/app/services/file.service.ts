@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { FileDTO } from '../models/file.dto';
 import { environment } from '../../environments/environment';
-import { map, catchError } from 'rxjs/operators';
+import { map, catchError, tap } from 'rxjs/operators';
 import { ToastService } from '../services/toast.service';
 
 export interface FilePreviewDTO {
@@ -64,11 +64,44 @@ export class FileService {
     return this.http.get<FileDTO[]>(`${this.apiUrl}/folder/${folderId}`);
   }
 
-  downloadFile(fileId: number): Observable<Blob> {
+  downloadFile(fileId: number): Observable<any> {
+    console.log('Downloading file with ID:', fileId);
     return this.http.get(`${this.apiUrl}/${fileId}`, {
       responseType: 'blob',
+      observe: 'response',
       withCredentials: true
-    });
+    }).pipe(
+      map(response => {
+        const blob = response.body;
+        const headers = response.headers;
+        console.log('Downloaded file size:', blob?.size, 'bytes');
+        console.log('Response headers:', headers);
+        
+        // Extract content-disposition header if present
+        const contentDisposition = headers.get('content-disposition');
+        let filename = '';
+        
+        if (contentDisposition) {
+          // Extract filename from content-disposition
+          const matches = /filename="([^"]+)"/.exec(contentDisposition);
+          if (matches && matches.length > 1) {
+            filename = matches[1];
+            console.log('Extracted filename from headers:', filename);
+          }
+        }
+        
+        return {
+          data: blob,
+          filename,
+          headers
+        };
+      }),
+      catchError(error => {
+        console.error('Error downloading file:', error);
+        this.toastService.show('Error downloading file', 'error');
+        throw error;
+      })
+    );
   }
 
   getFileContent(fileId: number): Observable<Blob> {
