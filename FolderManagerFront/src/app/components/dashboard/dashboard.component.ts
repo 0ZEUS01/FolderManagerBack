@@ -1698,7 +1698,7 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  // Add a method to preview files
+  // Add this method to preview files
   previewFile(file: FileDTO, event?: Event): void {
     if (event) {
       event.stopPropagation();
@@ -1723,8 +1723,9 @@ export class DashboardComponent implements OnInit {
       mimeType = `image/${extension}`;
     } else if (extension === 'pdf') {
       mimeType = 'application/pdf';
-    } else if (extension === 'shp') {
-      mimeType = 'application/x-shapefile';
+    } else if (['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension)) {
+      // For any shapefile component, use shapefile mime type
+      mimeType = 'application/x-esri-shape';
     } else if (extension === 'txt') {
       mimeType = 'text/plain';
     } else if (['html', 'htm'].includes(extension)) {

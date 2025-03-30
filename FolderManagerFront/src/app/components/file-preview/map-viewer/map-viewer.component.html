@@ -1,0 +1,98 @@
+<div class="map-viewer-container" [class.fullscreen]="isFullscreen">
+  <div class="map-toolbar">
+    <h3 class="file-name" *ngIf="fileName">{{ fileName }}</h3>
+    
+    <div class="toolbar-actions">
+      <button class="btn toolbar-btn" (click)="toggleFullscreen()">
+        <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
+        {{ isFullscreen ? 'Exit Fullscreen' : 'Fullscreen' }}
+      </button>
+    </div>
+  </div>
+  
+  <div class="loading-overlay" *ngIf="isLoading">
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <div class="loading-text">Loading shapefile data...</div>
+      <div class="progress-bar">
+        <div class="progress-bar-inner" [style.width.%]="loadingProgress"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Error message for debugging -->
+  <div class="error-message" *ngIf="!isLoading && (!geoJsonData || !metadata)" style="padding: 20px; text-align: center; color: red;">
+    <p><strong>Failed to load shapefile data.</strong></p>
+    <p>Please check the console for detailed error messages.</p>
+    <p>The shapefile components may be missing or inaccessible.</p>
+  </div>
+  
+  <!-- Placeholder data warning banner -->
+  <div class="placeholder-data-warning" *ngIf="geoJsonData && geoJsonData.features?.length && isPlaceholderData">
+    <div class="warning-icon">⚠️</div>
+    <div class="warning-message">
+      <strong>Shapefile Processing Notice:</strong> 
+      <p>There was an issue processing this shapefile. The system has attempted to use GeoTools to process the actual data.</p>
+      <p>If you're seeing a point at coordinates (0,0), it means the shapefile couldn't be fully processed. Check the server logs for details.</p>
+    </div>
+  </div>
+  
+  <!-- Component type info panel -->
+  <div class="component-info-panel" *ngIf="isNonShpComponent && !isLoading">
+    <div class="panel-title">{{ componentInfo.title }}</div>
+    <div class="info-content">
+      <div class="component-icon">
+        <i class="fas fa-{{ componentInfo.icon }}"></i>
+      </div>
+      <div class="component-description">
+        <p>{{ componentInfo.description }}</p>
+        <p>This file is part of the shapefile set with base name: <strong>{{ baseFileName }}</strong></p>
+        <p>All files in this set work together:</p>
+        <ul>
+          <li><strong>.shp</strong> - Contains the geometry data</li>
+          <li><strong>.dbf</strong> - Contains attribute data for each shape</li>
+          <li><strong>.shx</strong> - Spatial index for faster access</li>
+          <li><strong>.prj</strong> - Projection information</li>
+          <li><strong>.cpg</strong> - Character encoding specification</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Shapefile metadata panel -->
+  <div class="map-info-panel" *ngIf="metadata && !isLoading">
+    <div class="panel-title">{{ componentInfo.title }}</div>
+    <div class="info-content">
+      <div class="info-row" *ngIf="metadata.name">
+        <span class="info-label">Name:</span>
+        <span class="info-value">{{ metadata.name }}</span>
+      </div>
+      <div class="info-row" *ngIf="metadata.description">
+        <span class="info-label">Description:</span>
+        <span class="info-value">{{ metadata.description }}</span>
+      </div>
+      <div class="info-row" *ngIf="metadata.geometryType">
+        <span class="info-label">Type:</span>
+        <span class="info-value">{{ metadata.geometryType }}</span>
+      </div>
+      <div class="info-row" *ngIf="metadata.featureCount !== undefined">
+        <span class="info-label">Features:</span>
+        <span class="info-value">{{ metadata.featureCount }}</span>
+      </div>
+      <div class="info-row" *ngIf="metadata.attributeFields && metadata.attributeFields.length > 0">
+        <span class="info-label">Attributes:</span>
+        <span class="info-value">{{ metadata.attributeFields.join(', ') }}</span>
+      </div>
+      <div class="info-row" *ngIf="metadata.crs">
+        <span class="info-label">CRS:</span>
+        <span class="info-value">{{ metadata.crs }}</span>
+      </div>
+      <div class="info-row" *ngIf="isNonShpComponent">
+        <span class="info-label">Currently Viewing:</span>
+        <span class="info-value">{{ fileExtension.toUpperCase() }} Component</span>
+      </div>
+    </div>
+  </div>
+  
+  <div #mapContainer class="map-container"></div>
+</div> 

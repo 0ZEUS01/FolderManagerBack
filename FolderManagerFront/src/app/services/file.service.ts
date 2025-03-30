@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { FileDTO } from '../models/file.dto';
 import { environment } from '../../environments/environment';
 import { map, catchError, tap } from 'rxjs/operators';
@@ -149,24 +149,66 @@ export class FileService {
   
   // GeoJSON methods for Shapefile processing
   getGeoJsonData(fileId: number): Observable<GeoJsonData> {
+    if (!fileId && fileId !== 0) {
+      console.error('[FileService] getGeoJsonData: File ID is required');
+      return throwError(() => new Error('File ID is required'));
+    }
+    
+    console.log(`[FileService] Requesting GeoJSON data for file ID: ${fileId}`);
+    
     return this.http.get<GeoJsonData>(`${this.apiUrl}/${fileId}/geo`, {
       withCredentials: true
-    });
+    }).pipe(
+      tap(data => {
+        console.log(`[FileService] Received GeoJSON data for file ID: ${fileId}`);
+        console.log(`[FileService] GeoJSON type: ${data.type}`);
+        console.log(`[FileService] GeoJSON features count: ${data.features?.length || 0}`);
+      }),
+      catchError(error => {
+        console.error(`[FileService] Error fetching GeoJSON data for file ID: ${fileId}`, error);
+        return throwError(() => error);
+      })
+    );
   }
   
   getShapefileMetadata(fileId: number): Observable<ShapefileMetadata> {
+    if (!fileId && fileId !== 0) {
+      console.error('[FileService] getShapefileMetadata: File ID is required');
+      return throwError(() => new Error('File ID is required'));
+    }
+    
+    console.log(`[FileService] Requesting shapefile metadata for file ID: ${fileId}`);
+    
     return this.http.get<ShapefileMetadata>(`${this.apiUrl}/${fileId}/geo/metadata`, {
       withCredentials: true
-    });
+    }).pipe(
+      tap(metadata => {
+        console.log(`[FileService] Received shapefile metadata for file ID: ${fileId}`);
+        console.log(`[FileService] Shapefile name: ${metadata.name}`);
+        console.log(`[FileService] Geometry type: ${metadata.geometryType || 'unknown'}`);
+      }),
+      catchError(error => {
+        console.error(`[FileService] Error fetching shapefile metadata for file ID: ${fileId}`, error);
+        return throwError(() => error);
+      })
+    );
   }
   
   getShapefileAttributes(fileId: number): Observable<any[]> {
+    if (!fileId && fileId !== 0) {
+      return throwError(() => new Error('File ID is required'));
+    }
+    
     return this.http.get<any[]>(`${this.apiUrl}/${fileId}/geo/attributes`, {
       withCredentials: true
     });
   }
   
   getShapefileBounds(fileId: number): Observable<any> {
+    if (!fileId && fileId !== 0) {
+      return throwError(() => new Error('File ID is required'));
+    }
+    
     return this.http.get<any>(`${this.apiUrl}/${fileId}/geo/bounds`, {
       withCredentials: true
     });
@@ -293,5 +335,28 @@ export class FileService {
     
     console.log('Unable to determine preview type, returning unknown');
     return 'unknown';
+  }
+
+  // Find shapefile component with specific extension
+  findShapefileComponent(fileId: number, extension: string = 'shp'): Observable<number> {
+    if (!fileId && fileId !== 0) {
+      console.error('[FileService] findShapefileComponent: File ID is required');
+      return throwError(() => new Error('File ID is required'));
+    }
+    
+    console.log(`[FileService] Requesting shapefile component with extension '${extension}' for file ID: ${fileId}`);
+    
+    return this.http.get<number>(`${this.apiUrl}/${fileId}/shapefile/find-component?extension=${extension}`, {
+      withCredentials: true
+    }).pipe(
+      tap(componentId => {
+        console.log(`[FileService] Found ${extension} component with ID: ${componentId} for file ID: ${fileId}`);
+      }),
+      catchError(error => {
+        console.error(`[FileService] Error finding ${extension} component for file ID: ${fileId}`, error);
+        console.error(`[FileService] Error status: ${error.status}, message: ${error.message}`);
+        return throwError(() => error);
+      })
+    );
   }
 }

@@ -84,12 +84,22 @@
 
 .preview-content {
   flex: 1;
-  overflow: hidden;
-  position: relative;
+  padding: 0;
   display: flex;
-  justify-content: center;
   align-items: center;
-  background-color: #f5f5f5;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  min-height: 300px;
+  height: calc(100% - 60px); /* Subtract header height */
+  width: 100%;
+  
+  /* Ensure map viewer has full height */
+  app-map-viewer {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
 }
 
 /* Make all viewers take full size */

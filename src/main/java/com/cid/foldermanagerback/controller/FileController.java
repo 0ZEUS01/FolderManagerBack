@@ -25,6 +25,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -275,14 +276,23 @@ public class FileController {
     @GetMapping("/{id}/geo")
     public ResponseEntity<Map<String, Object>> getGeoJsonData(@PathVariable Long id) {
         try {
+            System.out.println("GET /api/files/" + id + "/geo - Request for GeoJSON data");
             User currentUser = getCurrentUser();
             Map<String, Object> geoJson = fileService.getGeoJsonData(id, currentUser);
+            System.out.println("GeoJSON data generated for file ID: " + id);
+            System.out.println("GeoJSON data type: " + geoJson.get("type"));
+            System.out.println("GeoJSON features count: " + 
+                (geoJson.containsKey("features") ? ((List<?>) geoJson.get("features")).size() : "none"));
             return ResponseEntity.ok(geoJson);
         } catch (SecurityException e) {
+            System.err.println("Security exception when accessing GeoJSON data: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         } catch (IllegalArgumentException e) {
+            System.err.println("Invalid argument when accessing GeoJSON data: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } catch (Exception e) {
+            System.err.println("Error generating GeoJSON data: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
@@ -293,14 +303,22 @@ public class FileController {
     @GetMapping("/{id}/geo/metadata")
     public ResponseEntity<ShapefileMetadataDTO> getShapefileMetadata(@PathVariable Long id) {
         try {
+            System.out.println("GET /api/files/" + id + "/geo/metadata - Request for shapefile metadata");
             User currentUser = getCurrentUser();
             ShapefileMetadataDTO metadata = fileService.getShapefileMetadata(id, currentUser);
+            System.out.println("Shapefile metadata generated for file ID: " + id);
+            System.out.println("Shapefile name: " + metadata.getName());
+            System.out.println("Shapefile geometry type: " + metadata.getGeometryType());
             return ResponseEntity.ok(metadata);
         } catch (SecurityException e) {
+            System.err.println("Security exception when accessing shapefile metadata: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         } catch (IllegalArgumentException e) {
+            System.err.println("Invalid argument when accessing shapefile metadata: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } catch (Exception e) {
+            System.err.println("Error generating shapefile metadata: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
@@ -337,6 +355,42 @@ public class FileController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Find a shapefile component with the given extension in the same folder
+     */
+    @GetMapping("/{id}/shapefile/find-component")
+    public ResponseEntity<Long> findShapefileComponent(
+            @PathVariable Long id,
+            @RequestParam(value = "extension", defaultValue = "shp") String extension) {
+        try {
+            System.out.println("GET /api/files/" + id + "/shapefile/find-component?extension=" + extension);
+            User currentUser = getCurrentUser();
+            
+            // Get the file metadata
+            File file = fileService.getFileMetadata(id, currentUser);
+            System.out.println("Finding " + extension + " component for file: " + file.getName() + " (ID: " + id + ")");
+            
+            // Try to find a component with the specified extension
+            Optional<File> componentFile = fileService.findShapefileComponentByExtension(file, extension, currentUser);
+            
+            if (componentFile.isPresent()) {
+                System.out.println("Found " + extension + " component: " + componentFile.get().getName() + 
+                    " (ID: " + componentFile.get().getId() + ")");
+                return ResponseEntity.ok(componentFile.get().getId());
+            } else {
+                System.out.println("No " + extension + " component found for file: " + file.getName());
+                return ResponseEntity.notFound().build();
+            }
+        } catch (SecurityException e) {
+            System.err.println("Security exception when finding shapefile component: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        } catch (Exception e) {
+            System.err.println("Error finding shapefile component: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

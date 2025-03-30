@@ -172,4 +172,14 @@ public interface FileService {
      * @return Resource pointing to the file
      */
     Resource getFileAsResource(String filePath);
+
+    /**
+     * Find a shapefile component by base name in the same folder
+     * 
+     * @param file The file to find related components for
+     * @param extension The specific extension to find (e.g. "shp")
+     * @param user The user performing the operation
+     * @return Optional containing the matching file if found
+     */
+    Optional<File> findShapefileComponentByExtension(File file, String extension, User user);
 }

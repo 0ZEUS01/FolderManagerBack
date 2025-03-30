@@ -59,6 +59,15 @@
           *ngSwitchCase="'text'"
           [authenticatedTextUrl]="fileUrl">
         </app-text-viewer>
+        
+        <app-map-viewer
+          *ngSwitchCase="'map'"
+          [fileId]="fileId || 0"
+          [fileName]="fileName"
+          [fileUrl]="fileUrl"
+          (error)="onViewerError()"
+          (fullscreenChange)="onViewerFullscreenChange($event)">
+        </app-map-viewer>
 
         <div *ngSwitchDefault class="no-preview">
           <p>No preview available for this file type</p>

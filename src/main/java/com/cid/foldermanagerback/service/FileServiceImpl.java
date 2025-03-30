@@ -16,6 +16,20 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+// GeoTools imports
+import org.geotools.data.shapefile.ShapefileDataStore;
+import org.geotools.data.simple.SimpleFeatureCollection;
+import org.geotools.data.simple.SimpleFeatureIterator;
+import org.geotools.data.simple.SimpleFeatureSource;
+import org.geotools.geometry.jts.ReferencedEnvelope;
+import org.geotools.referencing.CRS;
+import org.opengis.feature.simple.SimpleFeature;
+import org.opengis.feature.simple.SimpleFeatureType;
+import org.opengis.feature.type.AttributeDescriptor;
+import org.opengis.feature.type.GeometryDescriptor;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.locationtech.jts.geom.Geometry;
+
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.io.IOException;
@@ -29,6 +43,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.ArrayList;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class FileServiceImpl implements FileService {
@@ -452,47 +468,91 @@ public class FileServiceImpl implements FileService {
     public Map<String, Object> getGeoJsonData(Long id, User user) {
         // Get the file with permission check
         File file = getFileMetadata(id, user);
+        System.out.println("getGeoJsonData called for file: " + file.getName() + " (ID: " + id + ")");
         
         // Verify it's a shapefile
         if (!isShapefile(file)) {
+            System.err.println("File is not a shapefile: " + file.getName());
             throw new IllegalArgumentException("File is not a shapefile");
         }
         
         try {
             // Get file resource
             Resource fileResource = fileStorageService.getFileAsResource(file.getPath());
+            System.out.println("Fetched file resource from path: " + file.getPath());
             
-            // This is a placeholder for shapefile processing
-            // In a real implementation, you would:
-            // 1. Use a library like GeoTools to read the shapefile
-            // 2. Convert to GeoJSON
-            // 3. Return the GeoJSON data
-            
-            // For now, return a simple placeholder GeoJSON
-            Map<String, Object> geoJson = new HashMap<>();
-            geoJson.put("type", "FeatureCollection");
-            
-            List<Map<String, Object>> features = new ArrayList<>();
-            Map<String, Object> feature = new HashMap<>();
-            feature.put("type", "Feature");
-            
-            Map<String, Object> geometry = new HashMap<>();
-            geometry.put("type", "Point");
-            geometry.put("coordinates", new double[] {0, 0});
-            
-            Map<String, Object> properties = new HashMap<>();
-            properties.put("name", file.getName());
-            
-            feature.put("geometry", geometry);
-            feature.put("properties", properties);
-            features.add(feature);
-            
-            geoJson.put("features", features);
-            
-            return geoJson;
+            try {
+                // Get URL from resource
+                URL shapefileUrl = fileResource.getURL();
+                System.out.println("Processing actual shapefile data at URL: " + shapefileUrl);
+                
+                try {
+                    // Use ShapefileUtil to convert to GeoJSON with explicit try-catch for debugging
+                    Map<String, Object> geoJson = com.cid.foldermanagerback.util.ShapefileUtil.shapefileToGeoJson(shapefileUrl);
+                    
+                    List<Map<String, Object>> features = (List<Map<String, Object>>) geoJson.get("features");
+                    System.out.println("Generated GeoJSON with " + (features != null ? features.size() : 0) + " features from actual shapefile data");
+                    
+                    return geoJson;
+                } catch (OutOfMemoryError oom) {
+                    System.err.println("OUT OF MEMORY ERROR processing shapefile: " + oom.getMessage());
+                    oom.printStackTrace();
+                    // Handle memory error specifically
+                    Map<String, Object> errorJson = createPlaceholderGeoJson(file);
+                    errorJson.put("error", "Memory limit exceeded while processing shapefile");
+                    return errorJson;
+                } catch (Exception e) {
+                    System.err.println("DETAILED ERROR processing shapefile: " + e.getMessage());
+                    e.printStackTrace();
+                    
+                    // Fall back to placeholder data with error info
+                    Map<String, Object> errorJson = createPlaceholderGeoJson(file);
+                    errorJson.put("error", "Error details: " + e.getClass().getName() + " - " + e.getMessage());
+                    return errorJson;
+                }
+            } catch (Exception e) {
+                System.err.println("Error getting URL from resource: " + e.getMessage());
+                e.printStackTrace();
+                
+                // Fall back to placeholder data if there's an error
+                System.out.println("Falling back to placeholder data due to error: " + e.getMessage());
+                
+                return createPlaceholderGeoJson(file);
+            }
         } catch (Exception e) {
+            System.err.println("Error generating GeoJSON data: " + e.getMessage());
+            e.printStackTrace();
             throw new RuntimeException("Failed to process shapefile: " + e.getMessage(), e);
         }
+    }
+    
+    /**
+     * Create a placeholder GeoJSON object with a single point
+     */
+    private Map<String, Object> createPlaceholderGeoJson(File file) {
+        Map<String, Object> geoJson = new HashMap<>();
+        geoJson.put("type", "FeatureCollection");
+        
+        List<Map<String, Object>> features = new ArrayList<>();
+        Map<String, Object> feature = new HashMap<>();
+        feature.put("type", "Feature");
+        
+        Map<String, Object> geometry = new HashMap<>();
+        geometry.put("type", "Point");
+        geometry.put("coordinates", new double[] {0, 0});
+        
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("name", file.getName());
+        properties.put("error", "Error processing shapefile - using placeholder data");
+        
+        feature.put("geometry", geometry);
+        feature.put("properties", properties);
+        features.add(feature);
+        
+        geoJson.put("features", features);
+        
+        System.out.println("Created placeholder GeoJSON with 1 feature");
+        return geoJson;
     }
     
     @Override
@@ -508,24 +568,89 @@ public class FileServiceImpl implements FileService {
         try {
             // Get file resource
             Resource fileResource = fileStorageService.getFileAsResource(file.getPath());
+            System.out.println("Fetching metadata for shapefile: " + file.getPath());
             
-            // This is a placeholder for shapefile metadata extraction
-            // In a real implementation, you would:
-            // 1. Use a library like GeoTools to read the shapefile
-            // 2. Extract metadata
-            // 3. Return the metadata DTO
+            try {
+                // Get URL from resource
+                URL shapefileUrl = fileResource.getURL();
+                
+                // Use ShapefileUtil to get metadata
+                Map<String, Object> metadata = com.cid.foldermanagerback.util.ShapefileUtil.getShapefileMetadata(shapefileUrl);
+                
+                // Build DTO from metadata
+                String geometryType = metadata.get("geometryType") != null ? metadata.get("geometryType").toString() : "Point";
+                String projectionInfo = metadata.get("projectionInfo") != null ? metadata.get("projectionInfo").toString() : "Unknown";
+                
+                @SuppressWarnings("unchecked")
+                Map<String, Double> bounds = (Map<String, Double>) metadata.get("bounds");
+                ShapefileMetadataDTO.BoundsDTO boundsDTO = null;
+                
+                if (bounds != null) {
+                    boundsDTO = new ShapefileMetadataDTO.BoundsDTO(
+                        bounds.get("north"),
+                        bounds.get("south"),
+                        bounds.get("east"),
+                        bounds.get("west")
+                    );
+                } else {
+                    // Default bounds if not available
+                    boundsDTO = new ShapefileMetadataDTO.BoundsDTO(90.0, -90.0, 180.0, -180.0);
+                }
+                
+                @SuppressWarnings("unchecked")
+                List<String> attributeFields = (List<String>) metadata.get("attributeFields");
+                if (attributeFields == null) {
+                    attributeFields = Arrays.asList("id", "name", "value");
+                }
+                
+                Integer featureCount = metadata.get("featureCount") != null 
+                    ? ((Number) metadata.get("featureCount")).intValue() 
+                    : 0;
+                
+                System.out.println("Extracted metadata from shapefile: geometry=" + geometryType + 
+                                  ", projection=" + projectionInfo + 
+                                  ", features=" + featureCount);
+                
+                return ShapefileMetadataDTO.builder()
+                    .name(file.getName())
+                    .description("Shapefile data")
+                    .geometryType(geometryType)
+                    .projectionInfo(projectionInfo)
+                    .bounds(boundsDTO)
+                    .layerCount(1)
+                    .attributeFields(attributeFields)
+                    .build();
+            } catch (Exception e) {
+                System.err.println("Error extracting metadata with GeoTools: " + e.getMessage());
+                e.printStackTrace();
+                
+                // Fall back to placeholder metadata
+                System.out.println("Falling back to placeholder metadata due to error: " + e.getMessage());
+                
+                return ShapefileMetadataDTO.builder()
+                    .name(file.getName())
+                    .description("Shapefile data")
+                    .geometryType("Point")
+                    .projectionInfo("EPSG:4326 - WGS 84")
+                    .bounds(new ShapefileMetadataDTO.BoundsDTO(90.0, -90.0, 180.0, -180.0))
+                    .layerCount(1)
+                    .attributeFields(Arrays.asList("id", "name", "value"))
+                    .build();
+            }
+        } catch (Exception e) {
+            System.err.println("Error extracting shapefile metadata: " + e.getMessage());
+            e.printStackTrace();
             
-            // For now, return placeholder metadata
+            // Fall back to placeholder metadata
             return ShapefileMetadataDTO.builder()
                 .name(file.getName())
                 .description("Shapefile data")
+                .geometryType("Point")
                 .projectionInfo("EPSG:4326 - WGS 84")
                 .bounds(new ShapefileMetadataDTO.BoundsDTO(90.0, -90.0, 180.0, -180.0))
                 .layerCount(1)
                 .attributeFields(Arrays.asList("id", "name", "value"))
                 .build();
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to extract shapefile metadata: " + e.getMessage(), e);
         }
     }
     
@@ -732,5 +857,66 @@ public class FileServiceImpl implements FileService {
     @Override
     public Resource getFileAsResource(String filePath) {
         return fileStorageService.getFileAsResource(filePath);
+    }
+
+    /**
+     * Find a shapefile component by base name in the same folder
+     */
+    @Override
+    public Optional<File> findShapefileComponentByExtension(File file, String extension, User user) {
+        if (file == null) {
+            System.out.println("findShapefileComponentByExtension: Input file is null");
+            return Optional.empty();
+        }
+
+        // Get the base name of the file (without extension)
+        String fileName = file.getName();
+        String baseName = getShapefileBaseName(fileName);
+        System.out.println("Looking for " + extension + " component for base name: " + baseName);
+        
+        // Find the parent folder
+        Folder parentFolder = file.getParentFolder();
+        if (parentFolder == null) {
+            System.out.println("Parent folder not found for file: " + fileName);
+            return Optional.empty();
+        }
+        
+        // Get all files in the same folder
+        List<File> folderFiles;
+        if (user.isAdmin()) {
+            folderFiles = fileRepository.findByParentFolder(parentFolder);
+        } else {
+            // Check if user has read permission in the folder
+            if (!permissionService.hasPermission(user, parentFolder, PermissionType.READ)) {
+                System.out.println("User doesn't have read permission for folder: " + parentFolder.getName());
+                return Optional.empty();
+            }
+            folderFiles = fileRepository.findByParentFolder(parentFolder);
+        }
+        
+        System.out.println("Found " + folderFiles.size() + " files in folder");
+        
+        // Find the file with the same base name and the specified extension
+        Optional<File> result = folderFiles.stream()
+            .filter(f -> {
+                String fName = f.getName();
+                String fExt = getFileExtension(fName).toLowerCase();
+                String fBase = getShapefileBaseName(fName);
+                
+                boolean matches = fBase.equals(baseName) && fExt.equals(extension.toLowerCase());
+                if (matches) {
+                    System.out.println("Found matching component: " + fName);
+                }
+                return matches;
+            })
+            .findFirst();
+        
+        if (result.isPresent()) {
+            System.out.println("Returning component: " + result.get().getName() + " (ID: " + result.get().getId() + ")");
+        } else {
+            System.out.println("No " + extension + " component found for base name: " + baseName);
+        }
+        
+        return result;
     }
 }

@@ -17,6 +17,7 @@ import java.util.List;
 public class ShapefileMetadataDTO {
     private String name;
     private String description;
+    private String geometryType;
     private String projectionInfo;
     private BoundsDTO bounds;
     private Integer layerCount;

@@ -10,6 +10,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { TextViewerComponent } from './text-viewer/text-viewer.component';
+import { MapViewerComponent } from './map-viewer/map-viewer.component';
+import { NgSwitch, NgSwitchCase, NgSwitchDefault, NgIf, NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-file-preview',
@@ -19,7 +21,13 @@ import { TextViewerComponent } from './text-viewer/text-viewer.component';
     ImageViewerComponent,
     PdfViewerComponent,
     TextViewerComponent,
-    TranslateModule
+    TranslateModule,
+    NgSwitch,
+    NgSwitchCase,
+    NgSwitchDefault,
+    NgIf,
+    NgClass,
+    MapViewerComponent
   ],
   templateUrl: './file-preview.component.html',
   styleUrls: ['./file-preview.component.scss']
@@ -283,6 +291,8 @@ export class FilePreviewComponent implements OnInit {
         return PdfViewerComponent;
       case 'text':
         return TextViewerComponent;
+      case 'map':
+        return MapViewerComponent;
       default:
         return null;
     }
