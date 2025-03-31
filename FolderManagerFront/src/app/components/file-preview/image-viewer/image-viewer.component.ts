@@ -48,8 +48,6 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     
-    console.log('Image viewer attempting to load file from URL:', this.fileUrl);
-    
     // Always use the HTTP client to fetch the image with credentials
     this.fetchImageWithCredentials(this.fileUrl);
   }
@@ -65,8 +63,6 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isLoading = true;
     this.loadError = false;
     
-    console.log('Fetching image with credentials from:', url);
-    
     this.http.get(url, {
       responseType: 'blob',
       withCredentials: true,
@@ -78,12 +74,10 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     }).subscribe({
       next: (blob: Blob) => {
         const blobUrl = URL.createObjectURL(blob);
-        console.log('Successfully created blob URL:', blobUrl);
         this.authenticatedImageUrl = blobUrl;
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Error loading image:', err);
         this.loadError = true;
         this.isLoading = false;
         this.error.emit();
@@ -92,7 +86,6 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
   
   onImageError(): void {
-    console.error('Failed to load image:', this.authenticatedImageUrl);
     this.loadError = true;
     this.isLoading = false;
     this.error.emit();
@@ -162,9 +155,7 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
       const element = this.imageContainer?.nativeElement || document.documentElement;
       
       if (element.requestFullscreen) {
-        element.requestFullscreen().catch(err => {
-          console.error(`Error attempting to enable full-screen mode: ${err.message}`);
-        });
+        element.requestFullscreen();
       } else if ((element as any).mozRequestFullScreen) { /* Firefox */
         (element as any).mozRequestFullScreen();
       } else if ((element as any).webkitRequestFullscreen) { /* Chrome, Safari and Opera */
@@ -175,9 +166,7 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     } else {
       // Exit fullscreen
       if (document.exitFullscreen) {
-        document.exitFullscreen().catch(err => {
-          console.error(`Error attempting to exit full-screen mode: ${err.message}`);
-        });
+        document.exitFullscreen();
       } else if ((document as any).mozCancelFullScreen) { /* Firefox */
         (document as any).mozCancelFullScreen();
       } else if ((document as any).webkitExitFullscreen) { /* Chrome, Safari and Opera */
@@ -189,7 +178,6 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
   
   ngAfterViewInit() {
-    console.log('Image viewer initialized with URL:', this.authenticatedImageUrl);
-    // If using HttpClient to load the image, make sure to handle errors
+    // Component initialized
   }
 } 

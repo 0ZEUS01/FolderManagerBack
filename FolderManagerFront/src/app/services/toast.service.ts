@@ -29,10 +29,6 @@ export class ToastService {
     setTimeout(() => {
       this.remove(id);
     }, duration);
-    
-    // For now, just show in console
-    const style = this.getConsoleStyle(type);
-    console.log(`%c${type.toUpperCase()}: ${message}`, style);
   }
 
   /**
@@ -40,7 +36,7 @@ export class ToastService {
    * @param message Message to display
    * @param duration Duration in milliseconds (default: 3000)
    */
-  showError(message: string, duration: number = 3000): void {
+  error(message: string, duration: number = 3000): void {
     this.show(message, 'error', duration);
   }
 
@@ -49,7 +45,7 @@ export class ToastService {
    * @param message Message to display
    * @param duration Duration in milliseconds (default: 3000)
    */
-  showSuccess(message: string, duration: number = 3000): void {
+  success(message: string, duration: number = 3000): void {
     this.show(message, 'success', duration);
   }
 
@@ -58,7 +54,7 @@ export class ToastService {
    * @param message Message to display
    * @param duration Duration in milliseconds (default: 3000)
    */
-  showInfo(message: string, duration: number = 3000): void {
+  info(message: string, duration: number = 3000): void {
     this.show(message, 'info', duration);
   }
 
@@ -67,7 +63,7 @@ export class ToastService {
    * @param message Message to display
    * @param duration Duration in milliseconds (default: 3000)
    */
-  showWarning(message: string, duration: number = 3000): void {
+  warning(message: string, duration: number = 3000): void {
     this.show(message, 'warning', duration);
   }
 

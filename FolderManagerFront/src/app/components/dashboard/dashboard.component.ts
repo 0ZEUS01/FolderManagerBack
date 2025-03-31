@@ -102,6 +102,7 @@ export class DashboardComponent implements OnInit {
   // Add these properties for file preview
   selectedFile: FileDTO | null = null;
   isPreviewOpen: boolean = false;
+  isPreviewFullscreen: boolean = false;
 
   constructor(
     private folderService: FolderService,
@@ -159,7 +160,6 @@ export class DashboardComponent implements OnInit {
               resolve();
             },
             error: (error) => {
-              console.error('Error loading folder positions:', error);
               // Initialize positions anyway
               this.initializeFolderPositions();
               // Sort folders with pinned ones at the top
@@ -169,7 +169,6 @@ export class DashboardComponent implements OnInit {
           });
         },
         error: (error) => {
-          console.error('Error loading root folders:', error);
           reject(error);
         }
       });
@@ -277,7 +276,7 @@ export class DashboardComponent implements OnInit {
                                 this.sortFolders();
                             },
                             error: (error) => {
-                                console.error('Error loading folder positions:', error);
+                                // Initialize positions anyway
                                 this.initializeFolderPositions();
                                 this.sortFolders();
                             }
@@ -336,7 +335,6 @@ export class DashboardComponent implements OnInit {
         this.breadcrumb = path;
       },
       error: (error: any) => {
-        console.error('Error loading breadcrumb:', error);
         if (error.status === 401) {
           this.authService.logout();
         }
@@ -356,42 +354,9 @@ export class DashboardComponent implements OnInit {
     
     this.fileService.downloadFile(file.id || 0).subscribe({
       next: (response) => {
-        // Get the blob from the response
-        const blob = response.data;
-        
-        // Get the file name from Content-Disposition header if available
-        let fileName = file.name;
-        
-        // If the response has a filename, use it (this will handle shapefile zips correctly)
-        if (response.filename) {
-          fileName = response.filename;
-          console.log('Using filename from response:', fileName);
-        } else if (this.isShapefileComponent(file.name)) {
-          // Fallback: If it's a shapefile, use the base name for the zip file
-          const baseName = this.getFileBaseName(file.name);
-          fileName = `${baseName}.zip`;
-          console.log('Using shapefile base name for zip:', fileName);
-        }
-        
-        // Create a URL for the blob
-        const url = window.URL.createObjectURL(blob);
-        
-        // Create an anchor element and set its href to the blob URL
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName; // Set the file name
-        
-        // Append the anchor to the body, click it, and then remove it
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        
-        this.closeMenus();
-        this.toastService.show('File downloaded successfully', 'success');
+        this.handleDownloadResponse(response);
       },
       error: (error) => {
-        console.error('Error downloading file:', error);
         if (error.status === 404) {
           this.toastService.show('File is no longer available on the server', 'error');
         } else {
@@ -399,6 +364,34 @@ export class DashboardComponent implements OnInit {
         }
       }
     });
+  }
+
+  private handleDownloadResponse(response: any): void {
+    const blob = response.data;
+    let fileName = 'download';
+    
+    // Get the appropriate filename
+    if (response.filename) {
+      fileName = response.filename;
+    } else if (this.selectedFile && this.isShapefileComponent(this.selectedFile.name)) {
+      // For shapefiles, use the base name for the zip
+      const baseName = this.getFileBaseName(this.selectedFile.name);
+      fileName = `${baseName}.zip`;
+    } else if (this.selectedFile) {
+      fileName = this.selectedFile.name;
+    }
+    
+    // Create a download link
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    this.toastService.show('File downloaded successfully', 'success');
   }
 
   // Helper method to check if a file is a shapefile component
@@ -437,8 +430,6 @@ export class DashboardComponent implements OnInit {
     this.confirmAction = () => {
       this.fileService.deleteFile(file.id || 0).subscribe({
         next: () => {
-          console.log('File deleted successfully');
-          
           // Remove from current folder contents
           this.currentFolderContents.files = this.currentFolderContents.files.filter(f => f.id !== file.id);
           
@@ -447,7 +438,6 @@ export class DashboardComponent implements OnInit {
           this.showConfirmModal = false;
         },
         error: (error) => {
-          console.error('Error deleting file:', error);
           this.toastService.show('Failed to delete file', 'error');
           this.showConfirmModal = false;
         }
@@ -505,7 +495,6 @@ export class DashboardComponent implements OnInit {
           this.loadRecentAccess(); // Refresh recent items
         },
         error: (error) => {
-          console.error('Error recording folder access:', error);
           this.loadFolderContentsById(item.itemId, true); // Still load contents even if recording fails
         }
       });
@@ -533,7 +522,6 @@ export class DashboardComponent implements OnInit {
           this.loadRecentAccess(); // Refresh recent items
         },
         error: (error) => {
-          console.error('Error recording file access:', error);
         }
       });
     }
@@ -594,7 +582,6 @@ export class DashboardComponent implements OnInit {
         canCreate: user.canCreate
       }).subscribe({
         next: () => {
-          console.log(`Permissions set for user ${user.userId} on folder ${folderId}`);
         },
         error: (error) => {
           console.error(`Error setting permissions for user ${user.userId}:`, error);
@@ -723,7 +710,6 @@ export class DashboardComponent implements OnInit {
           this.authService.logout();
         } else {
           // Show error message to user
-          console.error('Upload failed:', error);
         }
       });
   }
@@ -732,9 +718,6 @@ export class DashboardComponent implements OnInit {
     if (event) {
       event.stopPropagation();
     }
-    
-    // Log permissions for debugging
-    console.log(`File: ${file.name}, Permissions:`, file.permissions);
     
     // Make sure permissions are properly initialized if they're undefined
     if (!file.permissions) {
@@ -753,22 +736,6 @@ export class DashboardComponent implements OnInit {
   toggleFolderMenu(folder: FolderDTO | RecentAccessDTO, event?: Event): void {
     if (event) {
       event.stopPropagation();
-    }
-    
-    // Log permissions for debugging
-    if ('permissions' in folder) {
-      console.log(`Folder: ${folder.name}, Permissions:`, folder.permissions);
-      
-      // Make sure permissions are properly initialized if they're undefined
-      if (!folder.permissions) {
-        folder.permissions = {
-          canRead: true,
-          canUpdate: true,
-          canDelete: true,
-          canCreate: true,
-          isUserSpecific: false
-        };
-      }
     }
     
     const folderId = 'folderId' in folder ? folder.folderId : folder.id;
@@ -807,8 +774,6 @@ export class DashboardComponent implements OnInit {
     
     this.folderService.updateFolder(this.editingFolder.id || 0, this.editingFolderName).subscribe({
       next: (folder) => {
-        this.toastService.show(`Folder "${folder.name}" updated successfully`, 'success');
-        
         // Update the folder in the list
         if (this.currentFolder && this.currentFolder.id === folder.id) {
           this.currentFolder = folder;
@@ -827,8 +792,6 @@ export class DashboardComponent implements OnInit {
         this.editingFolder = null;
       },
       error: (error) => {
-        console.error('Error updating folder:', error);
-        this.toastService.show('Failed to update folder', 'error');
       }
     });
   }
@@ -870,7 +833,6 @@ export class DashboardComponent implements OnInit {
           this.showConfirmModal = false;
         },
         error: (error) => {
-          console.error('Error deleting folder:', error);
           this.toastService.show('Failed to delete folder', 'error');
           this.showConfirmModal = false;
         }
@@ -929,7 +891,6 @@ export class DashboardComponent implements OnInit {
     
     this.fileService.updateFile(this.editingFile.id || 0, this.editingFile.name).subscribe({
       next: (updatedFile) => {
-        console.log('File updated:', updatedFile);
         this.showEditFileModal = false;
         
         // Update the file in the files list
@@ -941,8 +902,6 @@ export class DashboardComponent implements OnInit {
         this.toastService.show('File renamed successfully', 'success');
       },
       error: (error) => {
-        console.error('Error updating file:', error);
-        this.toastService.show('Failed to rename file', 'error');
       }
     });
   }
@@ -1028,7 +987,6 @@ export class DashboardComponent implements OnInit {
         this.showManagePermissionsModal = true;
       },
       error: (err) => {
-        console.error('Error loading folder permissions:', err);
         this.toastService.show('Could not load permissions', 'error');
       }
     });
@@ -1055,12 +1013,9 @@ export class DashboardComponent implements OnInit {
     this.confirmAction = () => {
       this.folderService.removeUserPermission(this.permissionsFolder?.id || 0, permission.userId).subscribe({
         next: () => {
-          this.toastService.show('Permission removed successfully', 'success');
-          this.loadFolderPermissions(this.permissionsFolder?.id || 0);
           this.showConfirmModal = false;
         },
         error: (error: any) => {
-          console.error('Error removing permission:', error);
           this.toastService.show('Failed to remove permission', 'error');
           this.showConfirmModal = false;
         }
@@ -1095,12 +1050,9 @@ export class DashboardComponent implements OnInit {
       }
     ).subscribe({
       next: () => {
-        this.toastService.show('Permission updated successfully', 'success');
         this.showEditPermissionModal = false;
-        this.loadFolderPermissions(this.permissionsFolder?.id || 0);
       },
       error: (error) => {
-        console.error('Error updating permission:', error);
         this.toastService.show('Failed to update permission', 'error');
       }
     });
@@ -1121,7 +1073,6 @@ export class DashboardComponent implements OnInit {
     const processNextPermission = (index: number) => {
       if (index >= this.selectedUsers.length) {
         // All permissions processed
-        this.toastService.show(`${savedCount} permissions saved successfully`, 'success');
         this.showManagePermissionsModal = false;
         this.selectedUsers = [];
         return;
@@ -1145,7 +1096,6 @@ export class DashboardComponent implements OnInit {
           processNextPermission(index + 1);
         },
         error: (error: any) => {
-          console.error(`Error saving permission for user ${user.userId}:`, error);
           // Continue processing the rest even if one fails
           processNextPermission(index + 1);
         }
@@ -1289,7 +1239,6 @@ export class DashboardComponent implements OnInit {
           this.toastService.show('Folder moved successfully', 'success');
         },
         error: (error) => {
-          console.error('Error moving folder:', error);
           this.toastService.show('Failed to move folder', 'error');
         },
         complete: () => {
@@ -1383,7 +1332,6 @@ export class DashboardComponent implements OnInit {
           this.toastService.show('Folder moved successfully', 'success');
         },
         error: (error) => {
-          console.error('Error moving folder:', error);
           this.toastService.show('Failed to move folder', 'error');
         },
         complete: () => {
@@ -1432,7 +1380,6 @@ export class DashboardComponent implements OnInit {
         error: (error) => {
           // Skip 403 errors (permission denied) silently
           if (error.status !== 403) {
-            console.error('Error saving folder position:', error);
             this.toastService.show('Error saving folder position. Changes may not persist.', 'error');
           }
         }
@@ -1515,8 +1462,6 @@ export class DashboardComponent implements OnInit {
         this.loading = false;
       },
       error: (error) => {
-        console.error('Error restoring folder navigation:', error);
-        this.loading = false;
         // Clear the saved folder ID if we couldn't restore it
         localStorage.removeItem('currentFolderId');
       }
@@ -1540,12 +1485,10 @@ export class DashboardComponent implements OnInit {
         } else {
           // If folder not found, go to home
           this.loadFolderContents(null, true);
-          console.error(`Folder with ID ${folderId} not found`);
           localStorage.removeItem('currentFolderId');
         }
       },
       error: (error) => {
-        console.error('Error loading folder:', error);
         // If error, go to home
         this.loadFolderContents(null, true);
         localStorage.removeItem('currentFolderId');
@@ -1609,7 +1552,6 @@ export class DashboardComponent implements OnInit {
         this.toastService.show(message, 'success');
       },
       error: (error) => {
-        console.error('Error toggling pin status:', error);
         this.toastService.show('Failed to update folder pin status', 'error');
       }
     });
@@ -1646,11 +1588,6 @@ export class DashboardComponent implements OnInit {
 
   // Add this method to handle file click for preview
   onFileClick(file: FileDTO): void {
-    // Record this access in history
-    if (file.id) {
-      this.accessHistoryService.recordFileAccess(file.id, 'FILE_OPEN').subscribe();
-    }
-    
     // Preview file directly instead of showing menu
     this.previewFile(file);
   }
@@ -1692,7 +1629,6 @@ export class DashboardComponent implements OnInit {
         this.showManagePermissionsModal = true;
       },
       error: (err) => {
-        console.error('Error loading folder permissions:', err);
         this.toastService.show('Could not load permissions', 'error');
       }
     });
@@ -1714,7 +1650,6 @@ export class DashboardComponent implements OnInit {
     
     // Always try to get extension for better detection
     const extension = this.getFileExtension(file.name).toLowerCase();
-    console.log('Detected extension:', extension);
     
     // Force MIME type based on extension regardless of original mime type
     let mimeType = file.mimeType || '';
@@ -1756,8 +1691,7 @@ export class DashboardComponent implements OnInit {
 
   // Handle fullscreen changes from the preview component
   onPreviewFullscreenChange(isFullscreen: boolean): void {
-    console.log('Preview fullscreen changed:', isFullscreen);
-    // You can add additional actions here if needed when fullscreen changes
+    this.isPreviewFullscreen = isFullscreen;
   }
 }
 

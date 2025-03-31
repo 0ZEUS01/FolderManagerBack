@@ -131,15 +131,11 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   
   ngAfterViewInit(): void {
-    console.log('MapViewerComponent.ngAfterViewInit called');
-    console.log('Map container element:', this.mapContainer?.nativeElement);
-    
     // Create the map after the view is initialized with a slight delay
     // to ensure the DOM element is fully rendered
     setTimeout(() => {
       try {
         if (!this.mapContainer) {
-          console.error('Map container element not found');
           this.handleError('Map container not available');
           return;
         }
@@ -153,7 +149,6 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
           this.loadShapefileData();
         }
       } catch (error) {
-        console.error('Error in ngAfterViewInit:', error);
         this.handleError('Failed to initialize map component');
       }
     }, 300); // Increased timeout to ensure DOM is fully rendered
@@ -168,13 +163,9 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   
   private initMap(): void {
-    console.log('Initializing map');
-    
     try {
       // Initialize the map with default view
       this.map = L.map(this.mapContainer.nativeElement).setView([0, 0], 2);
-      
-      console.log('Map initialized');
       
       // Add the OpenStreetMap tiles
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -182,12 +173,9 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(this.map);
       
-      console.log('Map tiles added');
-      
       // Add a scale control
       L.control.scale().addTo(this.map);
     } catch (error) {
-      console.error('Error initializing map:', error);
       this.handleError('Failed to initialize map');
     }
   }
@@ -197,270 +185,203 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   private findShpFile(): void {
     if (!this.fileId) {
-      console.error('[MAP VIEWER] No file ID provided for findShpFile');
       this.handleError('No file ID provided');
       return;
     }
     
-    console.log(`[MAP VIEWER] Looking for .shp file with base name: ${this.baseFileName}`);
-    console.log(`[MAP VIEWER] Current file extension: ${this.fileExtension}`);
-    console.log(`[MAP VIEWER] Current file ID: ${this.fileId}`);
-    
-    this.fileService.findShapefileComponent(this.fileId, 'shp').subscribe({
-      next: (shpFileId) => {
-        console.log(`[MAP VIEWER] Found .shp file with ID: ${shpFileId}`);
-        this.actualShpFileId = shpFileId;
-        console.log(`[MAP VIEWER] Will load data using shpFileId: ${this.actualShpFileId}`);
-        this.loadShapefileData();
-      },
-      error: (err) => {
-        console.error('[MAP VIEWER] Error finding .shp file:', err);
-        // Even if we couldn't find the .shp file, try to load data with the current file
-        console.log('[MAP VIEWER] Falling back to current file for data loading');
-        this.loadShapefileData();
-      }
-    });
+    // Search for the .shp file that matches our base name
+    this.fileService.findShapefileComponent(this.fileId, 'shp')
+      .subscribe({
+        next: (shpFileId) => {
+          if (shpFileId) {
+            this.actualShpFileId = shpFileId;
+            this.loadShapefileData();
+          } else {
+            // If we couldn't find a .shp file, try to load the current file anyway
+            this.loadShapefileData();
+          }
+        },
+        error: (err) => {
+          // If there's an error finding the .shp file, attempt to load the data anyway
+          this.loadShapefileData();
+        }
+      });
   }
   
+  /**
+   * Load the shapefile data from the server
+   */
   private loadShapefileData(): void {
-    // Check if we have either the original fileId or the found .shp fileId
-    if (!this.fileId && !this.actualShpFileId) {
-      console.error('[MAP VIEWER] No valid file ID provided for loadShapefileData');
-      this.handleError('No valid file ID provided');
+    // Use the actual shp file ID if we found one, otherwise use the current file ID
+    const targetFileId = this.actualShpFileId || this.fileId;
+    
+    if (!targetFileId) {
+      this.handleError('No file ID available to load data');
       return;
     }
-    
-    // Store actual fileId to use (either the original or the found .shp file)
-    const fileId = this.actualShpFileId || this.fileId;
-    console.log('[MAP VIEWER] Loading shapefile data for fileId:', fileId);
-    console.log('[MAP VIEWER] Original fileId:', this.fileId);
-    console.log('[MAP VIEWER] Actual .shp fileId:', this.actualShpFileId);
     
     this.isLoading = true;
     this.loadingProgress = 10;
     
-    // Load the GeoJSON data from the shapefile
-    this.fileService.getGeoJsonData(fileId!).subscribe({
-      next: (data) => {
-        console.log('[MAP VIEWER] Received GeoJSON data:', JSON.stringify(data));
-        this.geoJsonData = data;
-        this.loadingProgress = 40;
-        
-        // Load metadata about the shapefile
-        this.fileService.getShapefileMetadata(fileId!).subscribe({
-          next: (metadata) => {
-            console.log('[MAP VIEWER] Received shapefile metadata:', metadata);
-            this.metadata = metadata;
-            this.loadingProgress = 60;
-            
-            // Get attribute data from the shapefile
-            this.fileService.getShapefileAttributes(fileId!).subscribe({
-              next: (attributes) => {
-                console.log('[MAP VIEWER] Received shapefile attributes:', attributes);
-                this.attributes = attributes;
-                this.loadingProgress = 80;
+    // First, get the shapefile metadata
+    this.fileService.getShapefileMetadata(targetFileId)
+      .subscribe({
+        next: (metadata) => {
+          this.metadata = metadata;
+          this.loadingProgress = 30;
+          
+          // Now get the actual GeoJSON data
+          this.fileService.getGeoJsonData(targetFileId)
+            .subscribe({
+              next: (data) => {
+                this.geoJsonData = data;
+                this.loadingProgress = 90;
                 
-                // Get bounds of the shapefile
-                this.fileService.getShapefileBounds(fileId!).subscribe({
-                  next: (bounds) => {
-                    console.log('[MAP VIEWER] Received shapefile bounds:', bounds);
-                    this.bounds = bounds;
-                    this.loadingProgress = 100;
-                    
-                    // Add the GeoJSON data to the map
-                    this.displayGeoJsonOnMap();
-                    
-                    this.isLoading = false;
-                  },
-                  error: (err) => {
-                    console.error('[MAP VIEWER] Error loading shapefile bounds:', err);
-                    this.handleError('Failed to load shapefile bounds');
-                  }
-                });
+                // Check if we're dealing with placeholder data
+                this.checkForPlaceholderData();
+                
+                if (this.geoJsonData) {
+                  this.displayGeoJsonOnMap();
+                } else {
+                  this.handleError('No GeoJSON data available');
+                }
+                
+                this.isLoading = false;
+                this.loadingProgress = 100;
               },
               error: (err) => {
-                console.error('[MAP VIEWER] Error loading shapefile attributes:', err);
-                this.handleError('Failed to load shapefile attributes');
+                this.handleError('Failed to load GeoJSON data');
               }
             });
-          },
-          error: (err) => {
-            console.error('[MAP VIEWER] Error loading shapefile metadata:', err);
-            this.handleError('Failed to load shapefile metadata');
-          }
-        });
-      },
-      error: (err) => {
-        console.error('[MAP VIEWER] Error loading GeoJSON data:', err);
-        this.handleError('Failed to load GeoJSON data from shapefile');
-      }
-    });
+        },
+        error: (err) => {
+          this.handleError('Failed to load shapefile metadata');
+        }
+      });
   }
   
+  /**
+   * Display the loaded GeoJSON data on the map
+   */
   private displayGeoJsonOnMap(): void {
-    if (!this.map) {
-      console.error('[MAP VIEWER] Map not initialized');
+    if (!this.map || !this.geoJsonData || !this.geoJsonData.features) {
+      this.handleError('Map or GeoJSON data not available');
       return;
     }
-    
-    if (!this.geoJsonData) {
-      console.error('[MAP VIEWER] No GeoJSON data available');
-      return;
-    }
-    
-    console.log('[MAP VIEWER] Displaying GeoJSON on map. Data type:', typeof this.geoJsonData);
-    console.log('[MAP VIEWER] GeoJSON features count:', this.geoJsonData.features?.length || 'undefined');
-    
-    // Check if this is placeholder data
-    this.checkForPlaceholderData();
-    
-    // Log coordinates of each feature for debugging
-    if (this.geoJsonData.features && this.geoJsonData.features.length > 0) {
-      console.log('[MAP VIEWER] First feature type:', this.geoJsonData.features[0].geometry?.type);
-      console.log('[MAP VIEWER] First feature coordinates:', JSON.stringify(this.geoJsonData.features[0].geometry?.coordinates));
-      
-      // Check if all features have the same coordinates (which would indicate a placeholder)
-      if (this.geoJsonData.features.length > 1) {
-        let sameCoordinates = true;
-        const firstCoords = JSON.stringify(this.geoJsonData.features[0].geometry?.coordinates);
-        
-        for (let i = 1; i < this.geoJsonData.features.length; i++) {
-          const coords = JSON.stringify(this.geoJsonData.features[i].geometry?.coordinates);
-          if (coords !== firstCoords) {
-            sameCoordinates = false;
-            break;
-          }
-        }
-        
-        console.log('[MAP VIEWER] All features have the same coordinates:', sameCoordinates);
-        if (sameCoordinates) {
-          console.warn('[MAP VIEWER] ISSUE DETECTED: All features have identical coordinates. This indicates placeholder data.');
-          this.isPlaceholderData = true;
-        }
-      }
-    }
-    
-    console.log('[MAP VIEWER] Full GeoJSON data:', JSON.stringify(this.geoJsonData));
     
     try {
-      // Add the GeoJSON layer to the map
+      // Remove any existing GeoJSON layer
+      if (this.geoJsonLayer) {
+        this.map.removeLayer(this.geoJsonLayer);
+      }
+      
+      // Create a new GeoJSON layer
       this.geoJsonLayer = L.geoJSON(this.geoJsonData as any, {
         style: (feature) => {
-          console.log('[MAP VIEWER] Styling feature:', feature);
           return {
             color: '#3388ff',
             weight: 2,
-            fillOpacity: 0.4
+            opacity: 1,
+            fillOpacity: 0.2,
+            fillColor: '#3388ff'
           };
         },
+        pointToLayer: (geoJsonPoint, latlng) => {
+          return L.circleMarker(latlng, {
+            radius: 8,
+            fillColor: "#ff7800",
+            color: "#000",
+            weight: 1,
+            opacity: 1,
+            fillOpacity: 0.8
+          });
+        },
         onEachFeature: (feature, layer) => {
-          console.log('[MAP VIEWER] Processing feature:', feature);
-          // Add a popup with feature properties
+          // Add a popup for each feature showing its properties
           if (feature.properties) {
-            const popupContent = this.createPopupContent(feature.properties);
-            layer.bindPopup(popupContent);
+            // Filter out empty properties
+            const filteredProps = Object.keys(feature.properties)
+              .filter(key => feature.properties[key] !== null && feature.properties[key] !== undefined)
+              .reduce((obj, key) => {
+                obj[key] = feature.properties[key];
+                return obj;
+              }, {} as any);
+            
+            // Save the attributes for display in the attributes panel
+            if (Object.keys(filteredProps).length > 0 && !this.attributes.length) {
+              this.attributes = [filteredProps];
+            }
+            
+            layer.bindPopup(this.createPopupContent(filteredProps));
           }
         }
       }).addTo(this.map);
       
-      console.log('[MAP VIEWER] GeoJSON layer added to map');
-      
-      // Log the number of layers created
-      if (this.geoJsonLayer) {
-        // Access the internal _layers object to count features
-        // Use type assertion to avoid TypeScript error
-        const geoJsonAny = this.geoJsonLayer as any;
-        const layersCount = Object.keys(geoJsonAny._layers || {}).length;
-        console.log(`[MAP VIEWER] Number of features rendered on map: ${layersCount}`);
-      }
-      
-      // Zoom to the layer's bounds
+      // Fit the map to the bounds of the GeoJSON data
       if (this.geoJsonLayer.getBounds().isValid()) {
-        console.log('[MAP VIEWER] Zooming to GeoJSON bounds:', this.geoJsonLayer.getBounds());
-        this.map.fitBounds(this.geoJsonLayer.getBounds());
-      } else if (this.bounds) {
-        // Use bounds from the metadata if available
-        console.log('[MAP VIEWER] Using metadata bounds:', this.bounds);
-        const southWest = L.latLng(this.bounds.south, this.bounds.west);
-        const northEast = L.latLng(this.bounds.north, this.bounds.east);
-        const bounds = L.latLngBounds(southWest, northEast);
-        this.map.fitBounds(bounds);
+        this.bounds = this.geoJsonLayer.getBounds();
+        this.map.fitBounds(this.bounds);
       }
     } catch (error) {
-      console.error('[MAP VIEWER] Error displaying GeoJSON on map:', error);
-      this.handleError('Failed to display shapefile data on map');
+      this.handleError('Failed to display GeoJSON data on map');
     }
   }
   
+  /**
+   * Create HTML content for feature popup
+   */
   private createPopupContent(properties: any): string {
-    let content = '<div class="shapefile-popup">';
+    let content = '<div class="feature-popup">';
     
-    // Add each property to the popup
     for (const key in properties) {
-      if (properties.hasOwnProperty(key)) {
-        content += `<div><strong>${key}:</strong> ${properties[key]}</div>`;
-      }
+      content += `<div><strong>${key}:</strong> ${properties[key]}</div>`;
     }
     
     content += '</div>';
     return content;
   }
   
+  /**
+   * Toggle fullscreen mode
+   */
   toggleFullscreen(): void {
     this.isFullscreen = !this.isFullscreen;
     this.fullscreenChange.emit(this.isFullscreen);
     
-    // Update the map size when the container size changes
+    // Refresh the map size after toggling fullscreen
     setTimeout(() => {
       if (this.map) {
         this.map.invalidateSize();
         
-        // Re-fit bounds if needed
-        if (this.geoJsonLayer && this.geoJsonLayer.getBounds().isValid()) {
-          this.map.fitBounds(this.geoJsonLayer.getBounds());
+        // Fit to bounds again if available
+        if (this.bounds && this.bounds.isValid && this.bounds.isValid()) {
+          this.map.fitBounds(this.bounds);
         }
       }
     }, 100);
   }
   
+  /**
+   * Handle errors in the component
+   */
   private handleError(message: string): void {
-    console.error(message);
-    this.toastService.show(message, 'error');
     this.isLoading = false;
     this.error.emit();
+    this.toastService.error(`Map viewer error: ${message}`);
   }
-
+  
   /**
-   * Check if the received GeoJSON data is placeholder data
+   * Check if the data we received is placeholder data
    */
   private checkForPlaceholderData(): void {
-    if (!this.geoJsonData || !this.geoJsonData.features || this.geoJsonData.features.length === 0) {
-      return;
-    }
-    
-    // Method 1: Check for "error" property in the first feature's properties
-    const firstFeature = this.geoJsonData.features[0];
-    if (firstFeature.properties && firstFeature.properties.error) {
-      console.log('[MAP VIEWER] Detected placeholder data - error property found:', firstFeature.properties.error);
-      this.isPlaceholderData = true;
-      return;
-    }
-    
-    // Method 2: Check if all features are points at [0,0]
-    let zeroCoordinatesCount = 0;
-    for (const feature of this.geoJsonData.features) {
-      if (feature.geometry && feature.geometry.type === 'Point') {
-        const coords = feature.geometry.coordinates;
-        if (Array.isArray(coords) && coords.length >= 2 && coords[0] === 0 && coords[1] === 0) {
-          zeroCoordinatesCount++;
-        }
+    if (this.geoJsonData && this.geoJsonData.features) {
+      const features = this.geoJsonData.features;
+      if (features.length === 1 && features[0].properties && features[0].properties.isPlaceholder) {
+        this.isPlaceholderData = true;
+        this.toastService.warning('Unable to render actual shapefile. Showing a placeholder instead.');
+      } else {
+        this.isPlaceholderData = false;
       }
-    }
-    
-    // If all features are points at [0,0], it's likely placeholder data
-    if (zeroCoordinatesCount === this.geoJsonData.features.length) {
-      console.log('[MAP VIEWER] Detected placeholder data - all features are points at [0,0]');
-      this.isPlaceholderData = true;
     }
   }
 } 

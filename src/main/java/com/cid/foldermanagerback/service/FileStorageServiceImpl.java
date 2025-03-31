@@ -60,8 +60,6 @@ public class FileStorageServiceImpl implements FileStorageService {
     
     @Override
     public Resource getFileAsResource(String filePath) {
-        System.out.println("Getting file as resource from path: " + filePath);
-        
         try {
             if (filePath == null || filePath.trim().isEmpty()) {
                 throw new RuntimeException("File path is null or empty");
@@ -80,14 +78,7 @@ public class FileStorageServiceImpl implements FileStorageService {
                     
                     Path parentDir = path.getParent();
                     if (Files.exists(parentDir)) {
-                        System.out.println("Parent directory exists. Files in directory:");
-                        try {
-                            Files.list(parentDir).forEach(p -> 
-                                System.out.println("  - " + p.getFileName() + 
-                                (Files.isReadable(p) ? " (readable)" : " (NOT readable)")));
-                        } catch (IOException e) {
-                            System.err.println("Error listing parent directory: " + e.getMessage());
-                        }
+                        System.err.println("Parent directory exists, but file not found");
                     } else {
                         System.err.println("Parent directory does not exist: " + parentDir);
                     }
@@ -105,7 +96,6 @@ public class FileStorageServiceImpl implements FileStorageService {
             Resource resource = new UrlResource(path.toUri());
             
             if (resource.exists() && resource.isReadable()) {
-                System.out.println("Successfully loaded resource: " + path.toAbsolutePath());
                 return resource;
             } else {
                 System.err.println("Resource exists=" + resource.exists() + ", readable=" + resource.isReadable());

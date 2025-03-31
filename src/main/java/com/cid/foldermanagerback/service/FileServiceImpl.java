@@ -469,7 +469,6 @@ public class FileServiceImpl implements FileService {
     public Map<String, Object> getGeoJsonData(Long id, User user) {
         // Get the file with permission check
         File file = getFileMetadata(id, user);
-        System.out.println("getGeoJsonData called for file: " + file.getName() + " (ID: " + id + ")");
         
         // Verify it's a shapefile
         if (!isShapefile(file)) {
@@ -485,8 +484,8 @@ public class FileServiceImpl implements FileService {
                 if (Files.exists(filePath)) {
                     fileSize = Files.size(filePath);
                     if (fileSize > 300 * 1024 * 1024) { // 300MB threshold
-                        System.out.println("Extremely large shapefile detected (" + (fileSize / (1024*1024)) + 
-                                          "MB). Using progressive loading approach.");
+                        System.err.println("Extremely large shapefile detected (" + (fileSize / (1024*1024)) + 
+                                         "MB). Using progressive loading approach.");
                         
                         // For very large files, return a simplified placeholder with metadata
                         Map<String, Object> placeholderJson = createPlaceholderGeoJson(file);
@@ -505,7 +504,7 @@ public class FileServiceImpl implements FileService {
                                 placeholderJson.put("metadata", metadataMap);
                             }
                         } catch (Exception e) {
-                            System.out.println("Could not get metadata for large file: " + e.getMessage());
+                            System.err.println("Could not get metadata for large file: " + e.getMessage());
                         }
                         
                         return placeholderJson;
@@ -518,19 +517,16 @@ public class FileServiceImpl implements FileService {
             
             // Get file resource
             Resource fileResource = fileStorageService.getFileAsResource(file.getPath());
-            System.out.println("Fetched file resource from path: " + file.getPath());
             
             try {
                 // Get URL from resource
                 URL shapefileUrl = fileResource.getURL();
-                System.out.println("Processing actual shapefile data at URL: " + shapefileUrl);
                 
                 try {
                     // Use ShapefileUtil to convert to GeoJSON with explicit try-catch for debugging
                     Map<String, Object> geoJson = com.cid.foldermanagerback.util.ShapefileUtil.shapefileToGeoJson(shapefileUrl);
                     
                     List<Map<String, Object>> features = (List<Map<String, Object>>) geoJson.get("features");
-                    System.out.println("Generated GeoJSON with " + (features != null ? features.size() : 0) + " features from actual shapefile data");
                     
                     return geoJson;
                 } catch (OutOfMemoryError oom) {
@@ -554,8 +550,6 @@ public class FileServiceImpl implements FileService {
                 e.printStackTrace();
                 
                 // Fall back to placeholder data if there's an error
-                System.out.println("Falling back to placeholder data due to error: " + e.getMessage());
-                
                 return createPlaceholderGeoJson(file);
             }
         } catch (Exception e) {
@@ -607,7 +601,6 @@ public class FileServiceImpl implements FileService {
         try {
             // Get file resource
             Resource fileResource = fileStorageService.getFileAsResource(file.getPath());
-            System.out.println("Fetching metadata for shapefile: " + file.getPath());
             
             try {
                 // Get URL from resource
@@ -645,11 +638,7 @@ public class FileServiceImpl implements FileService {
                 Integer featureCount = metadata.get("featureCount") != null 
                     ? ((Number) metadata.get("featureCount")).intValue() 
                     : 0;
-                
-                System.out.println("Extracted metadata from shapefile: geometry=" + geometryType + 
-                                  ", projection=" + projectionInfo + 
-                                  ", features=" + featureCount);
-                
+                        
                 return ShapefileMetadataDTO.builder()
                     .name(file.getName())
                     .description("Shapefile data")
@@ -665,8 +654,6 @@ public class FileServiceImpl implements FileService {
                 e.printStackTrace();
                 
                 // Fall back to placeholder metadata
-                System.out.println("Falling back to placeholder metadata due to error: " + e.getMessage());
-                
                 return ShapefileMetadataDTO.builder()
                     .name(file.getName())
                     .description("Shapefile data")
@@ -917,19 +904,16 @@ public class FileServiceImpl implements FileService {
     @Override
     public Optional<File> findShapefileComponentByExtension(File file, String extension, User user) {
         if (file == null) {
-            System.out.println("findShapefileComponentByExtension: Input file is null");
             return Optional.empty();
         }
 
         // Get the base name of the file (without extension)
         String fileName = file.getName();
         String baseName = getShapefileBaseName(fileName);
-        System.out.println("Looking for " + extension + " component for base name: " + baseName);
         
         // Find the parent folder
         Folder parentFolder = file.getParentFolder();
         if (parentFolder == null) {
-            System.out.println("Parent folder not found for file: " + fileName);
             return Optional.empty();
         }
         
@@ -940,13 +924,10 @@ public class FileServiceImpl implements FileService {
         } else {
             // Check if user has read permission in the folder
             if (!permissionService.hasPermission(user, parentFolder, PermissionType.READ)) {
-                System.out.println("User doesn't have read permission for folder: " + parentFolder.getName());
                 return Optional.empty();
             }
             folderFiles = fileRepository.findByParentFolder(parentFolder);
         }
-        
-        System.out.println("Found " + folderFiles.size() + " files in folder");
         
         // Find the file with the same base name and the specified extension
         Optional<File> result = folderFiles.stream()
@@ -955,19 +936,9 @@ public class FileServiceImpl implements FileService {
                 String fExt = getFileExtension(fName).toLowerCase();
                 String fBase = getShapefileBaseName(fName);
                 
-                boolean matches = fBase.equals(baseName) && fExt.equals(extension.toLowerCase());
-                if (matches) {
-                    System.out.println("Found matching component: " + fName);
-                }
-                return matches;
+                return fBase.equals(baseName) && fExt.equals(extension.toLowerCase());
             })
             .findFirst();
-        
-        if (result.isPresent()) {
-            System.out.println("Returning component: " + result.get().getName() + " (ID: " + result.get().getId() + ")");
-        } else {
-            System.out.println("No " + extension + " component found for base name: " + baseName);
-        }
         
         return result;
     }

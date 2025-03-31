@@ -43,7 +43,7 @@ export interface ShapefileMetadata {
   providedIn: 'root'
 })
 export class FileService {
-  private apiUrl = `${environment.apiUrl}/api/files`;
+  public apiUrl = `${environment.apiUrl}/api/files`;
   private uploadedFilesPath = environment.uploadedFilesPath || '/uploaded_files';
 
   constructor(private http: HttpClient, private toastService: ToastService) {}
@@ -65,7 +65,6 @@ export class FileService {
   }
 
   downloadFile(fileId: number): Observable<any> {
-    console.log('Downloading file with ID:', fileId);
     return this.http.get(`${this.apiUrl}/${fileId}`, {
       responseType: 'blob',
       observe: 'response',
@@ -74,8 +73,6 @@ export class FileService {
       map(response => {
         const blob = response.body;
         const headers = response.headers;
-        console.log('Downloaded file size:', blob?.size, 'bytes');
-        console.log('Response headers:', headers);
         
         // Extract content-disposition header if present
         const contentDisposition = headers.get('content-disposition');
@@ -86,7 +83,6 @@ export class FileService {
           const matches = /filename="([^"]+)"/.exec(contentDisposition);
           if (matches && matches.length > 1) {
             filename = matches[1];
-            console.log('Extracted filename from headers:', filename);
           }
         }
         
@@ -97,7 +93,6 @@ export class FileService {
         };
       }),
       catchError(error => {
-        console.error('Error downloading file:', error);
         this.toastService.show('Error downloading file', 'error');
         throw error;
       })
@@ -140,7 +135,6 @@ export class FileService {
           return preview;
         }),
         catchError(error => {
-          console.error('Error getting file preview:', error);
           this.toastService.show('Error retrieving file preview', 'error');
           throw error;
         })
@@ -150,22 +144,13 @@ export class FileService {
   // GeoJSON methods for Shapefile processing
   getGeoJsonData(fileId: number): Observable<GeoJsonData> {
     if (!fileId && fileId !== 0) {
-      console.error('[FileService] getGeoJsonData: File ID is required');
       return throwError(() => new Error('File ID is required'));
     }
-    
-    console.log(`[FileService] Requesting GeoJSON data for file ID: ${fileId}`);
     
     return this.http.get<GeoJsonData>(`${this.apiUrl}/${fileId}/geo`, {
       withCredentials: true
     }).pipe(
-      tap(data => {
-        console.log(`[FileService] Received GeoJSON data for file ID: ${fileId}`);
-        console.log(`[FileService] GeoJSON type: ${data.type}`);
-        console.log(`[FileService] GeoJSON features count: ${data.features?.length || 0}`);
-      }),
       catchError(error => {
-        console.error(`[FileService] Error fetching GeoJSON data for file ID: ${fileId}`, error);
         return throwError(() => error);
       })
     );
@@ -173,22 +158,13 @@ export class FileService {
   
   getShapefileMetadata(fileId: number): Observable<ShapefileMetadata> {
     if (!fileId && fileId !== 0) {
-      console.error('[FileService] getShapefileMetadata: File ID is required');
       return throwError(() => new Error('File ID is required'));
     }
-    
-    console.log(`[FileService] Requesting shapefile metadata for file ID: ${fileId}`);
     
     return this.http.get<ShapefileMetadata>(`${this.apiUrl}/${fileId}/geo/metadata`, {
       withCredentials: true
     }).pipe(
-      tap(metadata => {
-        console.log(`[FileService] Received shapefile metadata for file ID: ${fileId}`);
-        console.log(`[FileService] Shapefile name: ${metadata.name}`);
-        console.log(`[FileService] Geometry type: ${metadata.geometryType || 'unknown'}`);
-      }),
       catchError(error => {
-        console.error(`[FileService] Error fetching shapefile metadata for file ID: ${fileId}`, error);
         return throwError(() => error);
       })
     );
@@ -216,8 +192,6 @@ export class FileService {
   
   // Utility method to determine if a file can be previewed
   canPreview(mimeType: string): boolean {
-    console.log('canPreview checking mime type:', mimeType);
-    
     // Image types - handle more specific image types
     if (
       mimeType.startsWith('image/') ||
@@ -266,8 +240,6 @@ export class FileService {
   
   // Utility method to get the appropriate preview type based on mimetype
   getPreviewType(mimeType: string, fileName: string = ''): 'image' | 'pdf' | 'map' | 'text' | 'unknown' {
-    console.log('getPreviewType checking:', mimeType, fileName);
-    
     // Determine file extension if available
     const extension = fileName ? this.getFileExtension(fileName).toLowerCase() : '';
     
@@ -333,28 +305,19 @@ export class FileService {
       }
     }
     
-    console.log('Unable to determine preview type, returning unknown');
     return 'unknown';
   }
 
   // Find shapefile component with specific extension
   findShapefileComponent(fileId: number, extension: string = 'shp'): Observable<number> {
     if (!fileId && fileId !== 0) {
-      console.error('[FileService] findShapefileComponent: File ID is required');
       return throwError(() => new Error('File ID is required'));
     }
-    
-    console.log(`[FileService] Requesting shapefile component with extension '${extension}' for file ID: ${fileId}`);
     
     return this.http.get<number>(`${this.apiUrl}/${fileId}/shapefile/find-component?extension=${extension}`, {
       withCredentials: true
     }).pipe(
-      tap(componentId => {
-        console.log(`[FileService] Found ${extension} component with ID: ${componentId} for file ID: ${fileId}`);
-      }),
       catchError(error => {
-        console.error(`[FileService] Error finding ${extension} component for file ID: ${fileId}`, error);
-        console.error(`[FileService] Error status: ${error.status}, message: ${error.message}`);
         return throwError(() => error);
       })
     );

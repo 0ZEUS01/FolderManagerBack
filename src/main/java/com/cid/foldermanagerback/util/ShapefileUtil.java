@@ -48,8 +48,6 @@ public class ShapefileUtil {
      * @throws IOException if there is an error reading the shapefile
      */
     public static Map<String, Object> shapefileToGeoJson(URL shapefileUrl) throws IOException {
-        System.out.println("Processing shapefile from URL: " + shapefileUrl);
-        
         // Memory tracking
         Runtime runtime = Runtime.getRuntime();
         AtomicLong memoryUsageStart = new AtomicLong(runtime.totalMemory() - runtime.freeMemory());
@@ -65,7 +63,6 @@ public class ShapefileUtil {
         
         try {
             long startTime = System.currentTimeMillis();
-            System.out.println("Opening shapefile: " + shapefileUrl);
             
             // This can fail for very large files
             try {
@@ -92,13 +89,10 @@ public class ShapefileUtil {
             try {
                 // Get type name and feature source
                 String typeName = dataStore.getTypeNames()[0];
-                System.out.println("Shapefile type name: " + typeName);
                 
                 SimpleFeatureSource featureSource = dataStore.getFeatureSource(typeName);
                 SimpleFeatureCollection featureCollection = featureSource.getFeatures();
                 int totalFeatures = featureCollection.size();
-                
-                System.out.println("Total features in shapefile: " + totalFeatures);
                 
                 // Store metadata about the shapefile
                 SimpleFeatureType schema = featureSource.getSchema();
@@ -110,7 +104,6 @@ public class ShapefileUtil {
                 metadata.put("geometryType", geometryType);
                 
                 // Start processing features
-                System.out.println("Starting progressive feature processing (limit: " + MAX_FEATURES + ")");
                 iterator = featureCollection.features();
                 
                 int featureCount = 0;
@@ -123,12 +116,9 @@ public class ShapefileUtil {
                     if (featureCount % 100 == 0) {
                         long currentMemory = runtime.totalMemory() - runtime.freeMemory();
                         long memoryUsed = currentMemory - memoryUsageStart.get();
-                        System.out.println("Memory used after " + featureCount + " features: " + 
-                                          (memoryUsed / (1024 * 1024)) + " MB");
                         
                         // Break if memory usage is too high
                         if (memoryUsed > MEMORY_THRESHOLD) {
-                            System.out.println("Memory threshold exceeded! Stopping feature processing.");
                             metadata.put("memoryStopped", true);
                             metadata.put("memoryUsedMB", memoryUsed / (1024 * 1024));
                             break;
@@ -141,7 +131,6 @@ public class ShapefileUtil {
                         
                         // Skip NULL geometries
                         if (feature.getDefaultGeometry() == null) {
-                            System.out.println("Skipping feature with NULL geometry");
                             continue;
                         }
                         
@@ -149,11 +138,6 @@ public class ShapefileUtil {
                         if (featureJson != null) {
                             features.add(featureJson);
                             featureCount++;
-                        }
-                        
-                        // Log progress for large shapefiles
-                        if (processedFeatures % 100 == 0) {
-                            System.out.println("Processed " + processedFeatures + " features");
                         }
                     } catch (OutOfMemoryError e) {
                         System.err.println("OUT OF MEMORY processing feature: " + e.getMessage());
@@ -190,9 +174,6 @@ public class ShapefileUtil {
                     metadata.put("truncated", true);
                     metadata.put("truncatedReason", iterator.hasNext() ? "Size limit" : "End of file");
                 }
-                
-                System.out.println("Finished processing " + featureCount + " features in " + 
-                                 (processingTime / 1000) + " seconds");
             } catch (Exception e) {
                 System.err.println("Error during shapefile processing: " + e.getMessage());
                 e.printStackTrace();
@@ -242,11 +223,6 @@ public class ShapefileUtil {
         geoJson.put("features", features);
         geoJson.put("metadata", metadata);
         
-        // Final memory usage report
-        long finalMemory = runtime.totalMemory() - runtime.freeMemory();
-        long totalMemoryUsed = finalMemory - memoryUsageStart.get();
-        System.out.println("Total memory used: " + (totalMemoryUsed / (1024 * 1024)) + " MB");
-        
         return geoJson;
     }
     
@@ -284,9 +260,6 @@ public class ShapefileUtil {
             
             // Only simplify if it exceeds the threshold
             if (numPoints > SIMPLIFICATION_THRESHOLD) {
-                System.out.println("Feature #" + featureId + " has " + numPoints + 
-                                  " points, simplifying...");
-                
                 // Calculate tolerance based on geometry bounds
                 double tolerance = geom.getEnvelopeInternal().getWidth() * TOLERANCE_FACTOR;
                 
@@ -297,13 +270,11 @@ public class ShapefileUtil {
                 Geometry simplified = DouglasPeuckerSimplifier.simplify(geom, tolerance);
                 
                 int newNumPoints = countPoints(simplified);
-                System.out.println("Simplified from " + numPoints + " to " + newNumPoints + " points");
                 
                 // If still too complex, simplify again with higher tolerance
                 if (newNumPoints > MAX_POINTS_PER_GEOMETRY) {
                     double higherTolerance = tolerance * 5;
                     simplified = DouglasPeuckerSimplifier.simplify(geom, higherTolerance);
-                    System.out.println("Further simplified to " + countPoints(simplified) + " points");
                 }
                 
                 return simplified;
@@ -395,8 +366,6 @@ public class ShapefileUtil {
                     extractMultiLineStringGeometry(geometry, geometryJson);
                 } else {
                     // Generic fallback for unsupported types
-                    System.out.println("Using fallback for unsupported geometry type: " + 
-                                      geometry.getGeometryType());
                     extractPointGeometry(geometry.getCentroid(), geometryJson);
                     
                     // Add a note about the original type
@@ -540,8 +509,6 @@ public class ShapefileUtil {
         ShapefileDataStore dataStore = null;
         
         try {
-            System.out.println("Getting metadata for shapefile: " + shapefileUrl);
-            
             // Try to open the shapefile
             try {
                 dataStore = new ShapefileDataStore(shapefileUrl);
@@ -694,7 +661,6 @@ public class ShapefileUtil {
             // If we're limiting points, calculate appropriate step size
             if (numPoints > pointLimit) {
                 pointStep = (double) numPoints / pointLimit;
-                System.out.println("Reducing LineString from " + numPoints + " to " + pointLimit + " points");
             }
             
             List<double[]> coordinates = new ArrayList<>();
@@ -759,9 +725,6 @@ public class ShapefileUtil {
             int geometryCount = multiLineString.getNumGeometries();
             int limit = Math.min(geometryCount, 100); // Process at most 100 line strings
             
-            System.out.println("Processing MultiLineString with " + geometryCount + 
-                              " geometries (limiting to " + limit + ")");
-            
             for (int i = 0; i < limit; i++) {
                 try {
                     LineString lineString = (LineString) multiLineString.getGeometryN(i);
@@ -822,10 +785,6 @@ public class ShapefileUtil {
                         System.err.println("Error extracting interior ring at index " + i + ": " + e.getMessage());
                     }
                 }
-                
-                if (numInteriorRings > ringLimit) {
-                    System.out.println("Limited interior rings from " + numInteriorRings + " to " + ringLimit);
-                }
             } catch (Exception e) {
                 System.err.println("Error processing interior rings: " + e.getMessage());
             }
@@ -856,9 +815,6 @@ public class ShapefileUtil {
             int geometryCount = multiPolygon.getNumGeometries();
             int limit = Math.min(geometryCount, 50); // Process at most 50 polygons
             
-            System.out.println("Processing MultiPolygon with " + geometryCount + 
-                              " geometries (limiting to " + limit + ")");
-            
             for (int i = 0; i < limit; i++) {
                 try {
                     Polygon polygon = (Polygon) multiPolygon.getGeometryN(i);
@@ -868,16 +824,6 @@ public class ShapefileUtil {
                 } catch (Exception e) {
                     System.err.println("Error extracting polygon at index " + i + ": " + e.getMessage());
                 }
-                
-                // Add periodic progress logging
-                if (i > 0 && i % 10 == 0) {
-                    System.out.println("Processed " + i + " polygons so far");
-                }
-            }
-            
-            if (geometryCount > limit) {
-                System.out.println("Limited MultiPolygon processing from " + geometryCount + 
-                                  " to " + limit + " polygons");
             }
             
             if (coordinates.isEmpty()) {

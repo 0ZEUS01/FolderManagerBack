@@ -739,9 +739,9 @@
 <div class="file-preview-overlay" *ngIf="isPreviewOpen">
   <app-file-preview
     [fileId]="selectedFile?.id!"
-    [fileType]="getPreviewType(selectedFile?.mimeType || '', selectedFile?.name || '')"
+    [contentType]="selectedFile?.contentType || selectedFile?.mimeType || ''"
     [fileName]="selectedFile?.name || ''"
-    (closed)="closePreview()"
+    (close)="closePreview()"
     (fullscreenChange)="onPreviewFullscreenChange($event)"
     (downloadRequested)="downloadFile(selectedFile!)">
   </app-file-preview>

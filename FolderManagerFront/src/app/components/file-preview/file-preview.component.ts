@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, Output, EventEmitter, HostListener } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FileService, FilePreviewDTO } from '../../services/file.service';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
@@ -33,268 +33,121 @@ import { NgSwitch, NgSwitchCase, NgSwitchDefault, NgIf, NgClass } from '@angular
   styleUrls: ['./file-preview.component.scss']
 })
 export class FilePreviewComponent implements OnInit {
-  @Input() fileUrl: string = '';
-  @Input() fileName: string = '';
-  @Input() fileType: string = '';
   @Input() fileId?: number;
-  @Input() accessToken?: string;
-  @Input() directFilePath: string = '';
-  @Input() fullscreen: boolean = false;
-  @Input() showToolbar: boolean = true;
-  @Input() allowFullScreen: boolean = true;
+  @Input() fileName?: string;
+  @Input() contentType?: string;
+  @Input() fileType?: string;
   @Input() initialZoom: number = 1.0;
-  @Input() mapConfig: any = {};
   
-  @Output() closed = new EventEmitter<void>();
+  @Output() close = new EventEmitter<void>();
   @Output() fullscreenChange = new EventEmitter<boolean>();
   @Output() downloadRequested = new EventEmitter<number>();
   
-  isLoading: boolean = true;
-  error: boolean = false;
-  errorMessage: string = 'Failed to load preview. The file might be corrupted or in an unsupported format.';
+  @ViewChild('previewContainer') previewContainer?: ElementRef;
+
+  fileUrl?: string;
+  sanitizedUrl?: SafeResourceUrl;
+  previewType: string = 'unknown';
   isFullscreen: boolean = false;
-  
-  isPdfFile: boolean = false;
-  isImageFile: boolean = false;
-  isTextFile: boolean = false;
-  
-  public previewType: 'image' | 'pdf' | 'map' | 'text' | 'unknown' = 'unknown';
-  public previewAvailable: boolean = false;
-  public filePreview: FilePreviewDTO | null = null;
-  public safeUrl: SafeResourceUrl | SafeUrl | null = null;
-  
-  public authenticatedTextUrl: string = '';
-  
-  private readonly apiUrl = environment.apiUrl;
-  private subscriptions: Subscription[] = [];
-  
+  isLoading: boolean = true;
+  error: string | null = null;
+  errorMessage: string = 'Failed to load preview. The file might be corrupted or in an unsupported format.';
+
   constructor(
     private fileService: FileService,
-    private sanitizer: DomSanitizer,
     private toastService: ToastService,
-    private http: HttpClient
+    private sanitizer: DomSanitizer
   ) {}
-  
+
   ngOnInit(): void {
-    this.determineFileType();
-    this.loadFile();
-  }
-  
-  @HostListener('document:keydown.escape')
-  handleEscKey() {
-    if (this.isFullscreen) {
-      this.toggleFullscreen();
-    } else {
-      this.closePreview();
-    }
-  }
-  
-  determineFileType(): void {
-    const extension = this.fileName.split('.').pop()?.toLowerCase() || '';
-    
-    if (['pdf'].includes(extension)) {
-      this.isPdfFile = true;
-    } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(extension)) {
-      this.isImageFile = true;
-    } else if (['txt', 'md', 'json', 'xml', 'html', 'css', 'js'].includes(extension)) {
-      this.isTextFile = true;
-    }
-  }
-  
-  loadFile(): void {
-    this.isLoading = true;
-    this.error = false;
-    
-    if (!this.fileId || !this.fileName) {
-      this.handleError('No file selected or missing filename');
+    if (!this.fileId) {
+      this.error = "No file ID provided";
+      this.isLoading = false;
       return;
     }
-    
-    this.determinePreviewType();
-    
-    this.previewAvailable = this.previewType !== 'unknown';
-    
-    if (!this.previewAvailable) {
-      this.handleError('This file type cannot be previewed');
+
+    this.setupPreview();
+  }
+
+  private setupPreview(): void {
+    if (!this.fileId) {
+      this.error = "No file ID provided";
+      this.isLoading = false;
       return;
     }
-    
+
     try {
-      // Always use the API endpoint for secure file access
-      const apiFileUrl = `${this.apiUrl}/api/files/${this.fileId}/content`;
-      this.fileUrl = apiFileUrl;
+      // Construct the file URL
+      this.fileUrl = `${this.fileService.apiUrl}/${this.fileId}/content`;
       
-      // For text files, set the authenticatedTextUrl
-      if (this.previewType === 'text') {
-        this.authenticatedTextUrl = this.fileUrl;
+      // Determine preview type
+      this.determinePreviewType();
+      
+      // For some preview types, sanitize the URL
+      if (this.previewType === 'pdf' || this.previewType === 'image') {
+        this.sanitizedUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.fileUrl);
       }
-      
-      console.log('Preview URL:', this.fileUrl);
-      console.log('Preview type:', this.previewType);
       
       this.isLoading = false;
     } catch (error) {
-      console.error('Error generating file path:', error);
-      this.handleError('Unable to generate file path for preview');
+      this.error = "Error setting up preview";
+      this.isLoading = false;
+      this.toastService.error("Failed to set up file preview");
     }
   }
-  
-  determinePreviewType(): void {
-    if (!this.fileId || !this.fileName) return;
-    
-    const fileName = this.fileName;
-    const mimeType = this.fileType;
-    
-    console.log('File preview component - determining type for:', fileName);
-    console.log('File preview component - MIME type:', mimeType);
-    
-    const extension = fileName.split('.').pop()?.toLowerCase() || '';
-    console.log('File preview component - extension:', extension);
-    
-    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension)) {
-      this.previewType = 'image';
-      return;
-    } 
-    
-    if (extension === 'pdf') {
-      this.previewType = 'pdf';
+
+  private determinePreviewType(): void {
+    if (!this.fileName || !this.contentType) {
+      this.previewType = 'unknown';
       return;
     }
+
+    // Get the extension from the filename
+    const extension = this.getFileExtension(this.fileName).toLowerCase();
+
+    // Use the FileService to determine preview type based on MIME type and extension
+    const mimeType = this.contentType.toLowerCase();
     
-    if (extension === 'shp' || extension === 'geojson') {
-      this.previewType = 'map';
-      return;
-    }
-    
-    if (mimeType.startsWith('text/') || 
-        ['txt', 'md', 'json', 'xml', 'html', 'css', 'js'].includes(extension)) {
-      this.previewType = 'text';
-      return;
-    }
-    
-    this.previewType = 'unknown';
-    console.log('Final preview type:', this.previewType);
-    
-    if (this.previewType === 'unknown') {
-      this.error = true;
-      this.errorMessage = 'This file type cannot be previewed.';
-    }
+    this.previewType = this.fileService.getPreviewType(mimeType, this.fileName);
   }
-  
+
+  private getFileExtension(fileName: string): string {
+    const lastDotIndex = fileName.lastIndexOf('.');
+    if (lastDotIndex === -1) return '';
+    return fileName.substring(lastDotIndex + 1);
+  }
+
   toggleFullscreen(): void {
     this.isFullscreen = !this.isFullscreen;
     this.fullscreenChange.emit(this.isFullscreen);
-    console.log('Toggled fullscreen mode:', this.isFullscreen);
   }
-  
+
   closePreview(): void {
-    console.log('Closing preview component');
-    this.closed.emit();
+    this.close.emit();
   }
-  
-  onViewerFullscreenChange(isFullscreen: boolean): void {
+
+  onImageFullscreenChange(isFullscreen: boolean): void {
     this.isFullscreen = isFullscreen;
     this.fullscreenChange.emit(isFullscreen);
-    console.log('Image viewer fullscreen changed:', isFullscreen);
   }
   
   downloadFile(): void {
     if (this.fileId) {
       this.downloadRequested.emit(this.fileId);
-      this.fileService.downloadFile(this.fileId)
-        .subscribe({
-          next: (response) => {
-            const blob = response.data;
-            
-            // Get the appropriate filename
-            let fileName = this.fileName;
-            
-            // Use filename from response headers if available
-            if (response.filename) {
-              fileName = response.filename;
-            } else if (this.isShapefileComponent(this.fileName)) {
-              // For shapefiles, use the base name for the zip
-              const baseName = this.getFileBaseName(this.fileName);
-              fileName = `${baseName}.zip`;
-            }
-            
-            // Create a download link
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-            
-            this.toastService.show('File downloaded successfully', 'success');
-          },
-          error: (err) => {
-            console.error('Download error:', err);
-            this.toastService.show('Failed to download file', 'error');
-          }
-        });
-    } else if (this.fileUrl) {
-      // Direct download via URL if no fileId is available
-      const link = document.createElement('a');
-      link.href = this.fileUrl;
-      link.download = this.fileName || 'download';
-      link.target = '_blank';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
     }
-  }
-  
-  // Helper method to check if a file is a shapefile component
-  private isShapefileComponent(fileName: string): boolean {
-    if (!fileName) return false;
-    
-    const extension = this.getFileExtension(fileName).toLowerCase();
-    return ['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension);
-  }
-  
-  // Get file extension
-  private getFileExtension(fileName: string): string {
-    const parts = fileName.split('.');
-    return parts.length > 1 ? parts[parts.length - 1] : '';
-  }
-  
-  // Get file base name (without extension)
-  private getFileBaseName(fileName: string): string {
-    const lastDotIndex = fileName.lastIndexOf('.');
-    return lastDotIndex > 0 ? fileName.substring(0, lastDotIndex) : fileName;
   }
   
   retryPreview(): void {
-    this.loadFile();
+    this.setupPreview();
   }
   
   onViewerError(): void {
-    this.error = true;
-    this.errorMessage = 'Failed to load the file preview.';
+    this.error = "Error loading preview";
     this.isLoading = false;
   }
   
-  private handleError(message: string): void {
-    this.error = true;
-    this.errorMessage = message;
-    this.isLoading = false;
+  onViewerFullscreenChange(isFullscreen: boolean): void {
+    this.isFullscreen = isFullscreen;
+    this.fullscreenChange.emit(isFullscreen);
   }
-
-  getPreviewComponent(): any {
-    switch (this.previewType) {
-      case 'image':
-        return ImageViewerComponent;
-      case 'pdf':
-        return PdfViewerComponent;
-      case 'text':
-        return TextViewerComponent;
-      case 'map':
-        return MapViewerComponent;
-      default:
-        return null;
-    }
-  }
-} 
+}
