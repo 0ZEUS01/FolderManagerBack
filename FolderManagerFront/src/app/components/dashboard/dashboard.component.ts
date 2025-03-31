@@ -15,6 +15,14 @@ import { ToastService } from '../../services/toast.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 import { FilePreviewComponent } from '../file-preview/file-preview.component';
+import { MatIconModule } from '@angular/material/icon';
+
+// Define BreadcrumbItem interface
+interface BreadcrumbItem {
+  id: number;
+  name: string;
+  isFolder: boolean;
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -27,7 +35,8 @@ import { FilePreviewComponent } from '../file-preview/file-preview.component';
     ClickOutsideDirective,
     TranslateModule,
     LanguageSelectorComponent,
-    FilePreviewComponent
+    FilePreviewComponent,
+    MatIconModule
   ]
 })
 export class DashboardComponent implements OnInit {
@@ -404,8 +413,9 @@ export class DashboardComponent implements OnInit {
   
   // Get file extension - making this public as it's used in templates
   public getFileExtension(fileName: string): string {
-    const parts = fileName.split('.');
-    return parts.length > 1 ? parts[parts.length - 1] : '';
+    const lastDotIndex = fileName.lastIndexOf('.');
+    if (lastDotIndex === -1) return '';
+    return fileName.substring(lastDotIndex + 1);
   }
   
   // Get file base name (without extension)
@@ -852,24 +862,73 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  getFileIcon(file: FileDTO): string {
-    const extension = file.name.split('.').pop()?.toLowerCase();
-    switch (extension) {
+  getFileIcon(file: BreadcrumbItem | File | RecentAccessDTO | FileDTO): string {
+    if ('isFolder' in file) {
+      // It's a BreadcrumbItem
+      if (file.isFolder) {
+        return 'fa-folder';
+      } else {
+        return this.getFileIconByType(file.name);
+      }
+    } else {
+      // It's a RecentAccessDTO or FileDTO or File
+      return this.getFileIconByType(file.name);
+    }
+  }
+
+  private getFileIconByType(fileName: string): string {
+    const ext = this.getFileExtension(fileName).toLowerCase();
+    
+    switch (ext) {
       case 'pdf':
-        return 'fa-file-pdf';
+        return 'fa-file-pdf text-primary';
       case 'doc':
       case 'docx':
-        return 'fa-file-word';
+        return 'fa-file-word text-primary';
       case 'xls':
       case 'xlsx':
-        return 'fa-file-excel';
+      case 'csv':
+        return 'fa-file-excel text-primary';
+      case 'ppt':
+      case 'pptx':
+        return 'fa-file-powerpoint text-primary';
+      case 'txt':
+        return 'fa-file-alt text-primary';
+      case 'zip':
+      case 'rar':
+      case '7z':
+        return 'fa-file-archive text-primary';
       case 'jpg':
       case 'jpeg':
       case 'png':
       case 'gif':
-        return 'fa-file-image';
+      case 'bmp':
+      case 'svg':
+        return 'fa-file-image text-primary';
+      case 'mp4':
+      case 'avi':
+      case 'mov':
+      case 'wmv':
+        return 'fa-file-video text-primary';
+      case 'mp3':
+      case 'wav':
+      case 'ogg':
+        return 'fa-file-audio text-primary';
+      case 'html':
+      case 'css':
+      case 'js':
+      case 'ts':
+      case 'json':
+      case 'xml':
+        return 'fa-file-code text-primary';
+      case 'shp':
+      case 'shx':
+      case 'dbf':
+      case 'prj':
+      case 'cpg':
+        return 'fa-globe text-primary';
       default:
-        return 'fa-file';
+        return 'fa-file text-primary';
     }
   }
 
@@ -1503,14 +1562,14 @@ export class DashboardComponent implements OnInit {
   }
 
   // Formats the file size into a human-readable format
-  formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 Bytes';
+  formatFileSize(sizeInBytes: number): string {
+    if (sizeInBytes === 0) return '0 B';
     
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const base = 1024;
+    const digitGroups = Math.floor(Math.log(sizeInBytes) / Math.log(base));
     
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    return parseFloat((sizeInBytes / Math.pow(base, digitGroups)).toFixed(2)) + ' ' + units[digitGroups];
   }
 
   // Add the toggleFolderPin method
@@ -1692,6 +1751,10 @@ export class DashboardComponent implements OnInit {
   // Handle fullscreen changes from the preview component
   onPreviewFullscreenChange(isFullscreen: boolean): void {
     this.isPreviewFullscreen = isFullscreen;
+  }
+
+  openFile(fileId: number): void {
+    this.router.navigate(['/file-view', fileId]);
   }
 }
 

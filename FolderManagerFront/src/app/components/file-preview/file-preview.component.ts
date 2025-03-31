@@ -34,8 +34,8 @@ import { NgSwitch, NgSwitchCase, NgSwitchDefault, NgIf, NgClass } from '@angular
 })
 export class FilePreviewComponent implements OnInit {
   @Input() fileId?: number;
-  @Input() fileName?: string;
-  @Input() contentType?: string;
+  @Input() fileName: string = '';
+  @Input() contentType: string = '';
   @Input() fileType?: string;
   @Input() initialZoom: number = 1.0;
   
@@ -45,7 +45,7 @@ export class FilePreviewComponent implements OnInit {
   
   @ViewChild('previewContainer') previewContainer?: ElementRef;
 
-  fileUrl?: string;
+  fileUrl: string = '';
   sanitizedUrl?: SafeResourceUrl;
   previewType: string = 'unknown';
   isFullscreen: boolean = false;

@@ -139,8 +139,8 @@
           <h2>{{ 'DASHBOARD.RECENT_FILES' | translate }}</h2>
           <div [ngClass]="{ 'grid-container': viewMode === 'grid', 'list-container': viewMode === 'list' }">
             <div [ngClass]="{ 'grid-item': viewMode === 'grid', 'list-item': viewMode === 'list' }" *ngFor="let file of recentFiles">
-              <div class="item-content" (click)="onRecentItemClick(file)">
-                <i class="fas fa-file"></i>
+              <div class="item-content" (click)="openFile(file.id)">
+                <i class="fas" [ngClass]="getFileIcon(file)"></i>
                 <div class="item-details">
                   <span class="item-name">{{ file.name }}</span>
                   <span class="item-meta" *ngIf="viewMode === 'list'">
@@ -148,7 +148,7 @@
                       <i class="fas fa-calendar-alt"></i> {{ file.accessTime | date:'medium' }}
                     </span>
                     <span class="meta-item">
-                      <i class="fas fa-file-alt"></i> {{ getFileExtension(file.name) || 'Unknown' }}
+                      <i class="fas fa-file-alt"></i> {{ 'DASHBOARD.FILE_TYPE' | translate }}: {{ getFileExtension(file.name) || 'Unknown' }}
                     </span>
                   </span>
                 </div>
@@ -351,9 +351,6 @@
                       </span>
                       <span class="meta-item">
                         <i class="fas fa-file-alt"></i> {{ 'DASHBOARD.FILE_TYPE' | translate }}: {{ getFileExtension(file.name) || 'Unknown' }}
-                      </span>
-                      <span class="meta-item" *ngIf="file.size">
-                        <i class="fas fa-weight"></i> {{ 'DASHBOARD.FILE_SIZE' | translate }}: {{ formatFileSize(file.size) }}
                       </span>
                     </span>
                   </div>

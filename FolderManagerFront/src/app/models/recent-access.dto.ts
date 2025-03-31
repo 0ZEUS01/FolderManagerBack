@@ -4,4 +4,7 @@ export interface RecentAccessDTO {
   name: string;
   type: 'FOLDER' | 'FILE';
   lastAccessedAt: string;
+  accessTime?: string;
+  contentType?: string;
+  size?: number;
 } 

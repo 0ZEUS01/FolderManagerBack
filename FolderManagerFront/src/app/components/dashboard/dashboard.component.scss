@@ -1514,3 +1514,15 @@ button.disabled:hover {
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
   }
 }
+
+.file-type {
+  color: #6c757d;
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin-left: 4px;
+}
+
+// Add styles for text-primary class
+.text-primary {
+  color: #3498db !important;  // Blue color
+}
