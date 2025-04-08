@@ -5,6 +5,7 @@
       <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
     </div>
     <div class="header-actions">
+      <app-theme-toggle></app-theme-toggle>
       <app-language-selector></app-language-selector>
       <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
         <button class="user-menu-button" (click)="toggleUserMenu()">
@@ -15,8 +16,11 @@
           <button (click)="router.navigate(['/dashboard'])">
             <i class="fas fa-home"></i> {{ 'COMMON.HOME' | translate }}
           </button>
-          <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
+          <button (click)="router.navigate(['/profile'])">
             <i class="fas fa-user"></i> {{ 'COMMON.PROFILE' | translate }}
+          </button>
+          <button *ngIf="isAdmin" (click)="router.navigate(['/user-management'])">
+            <i class="fas fa-users-cog"></i> {{ 'COMMON.USER_MANAGEMENT' | translate }}
           </button>
           <button (click)="logout()">
             <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}

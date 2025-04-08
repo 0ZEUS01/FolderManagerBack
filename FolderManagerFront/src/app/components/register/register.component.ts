@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 import { ClickOutsideDirective } from '../../directives/click-outside.directive';
 import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
 @Component({
   selector: 'app-register',
@@ -17,7 +18,8 @@ import { LanguageSelectorComponent } from '../language-selector/language-selecto
     ReactiveFormsModule, 
     TranslateModule, 
     ClickOutsideDirective,
-    LanguageSelectorComponent
+    LanguageSelectorComponent,
+    ThemeToggleComponent
   ],
   standalone: true
 })

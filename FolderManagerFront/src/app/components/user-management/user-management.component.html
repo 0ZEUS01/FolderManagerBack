@@ -1,0 +1,268 @@
+<div class="dashboard-container">
+  <!-- Header section -->
+  <div class="header">
+    <div class="logo-container">
+      <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
+    </div>
+    <div class="header-actions">
+      <app-theme-toggle></app-theme-toggle>
+      <app-language-selector></app-language-selector>
+      <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
+        <button class="user-menu-button" (click)="toggleUserMenu()">
+          <i class="fas fa-user-circle"></i>
+          <span class="user-name">{{ username }}</span>
+        </button>
+        <div class="user-dropdown" *ngIf="showUserMenu">
+          <button (click)="router.navigate(['/dashboard'])">
+            <i class="fas fa-home"></i> {{ 'COMMON.HOME' | translate }}
+          </button>
+          <button (click)="router.navigate(['/profile'])">
+            <i class="fas fa-user"></i> {{ 'COMMON.PROFILE' | translate }}
+          </button>
+          <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
+            <i class="fas fa-user-plus"></i> {{ 'COMMON.REGISTER_USER' | translate }}
+          </button>
+          <button (click)="logout()">
+            <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content area -->
+  <div class="main-content">
+    <div class="content-area">
+      <h1 class="section-title">{{ 'USER_MANAGEMENT.TITLE' | translate }}</h1>
+      
+      <!-- Search and actions bar -->
+      <div class="search-bar">
+        <div class="search-input">
+          <i class="fas fa-search"></i>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm" 
+            (input)="searchUsers()" 
+            placeholder="{{ 'USER_MANAGEMENT.SEARCH_PLACEHOLDER' | translate }}"
+          >
+          <button *ngIf="searchTerm" class="clear-search" (click)="searchTerm = ''; searchUsers()">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <button class="action-button" (click)="router.navigate(['/register'])">
+          <i class="fas fa-user-plus"></i>
+          {{ 'USER_MANAGEMENT.ADD_USER' | translate }}
+        </button>
+      </div>
+
+      <!-- Loading indicator -->
+      <div class="loading-indicator" *ngIf="loading">
+        <i class="fas fa-spinner fa-spin"></i>
+        {{ 'COMMON.LOADING' | translate }}
+      </div>
+
+      <!-- Users table -->
+      <div class="users-table-wrapper" *ngIf="!loading">
+        <table class="users-table" *ngIf="filteredUsers.length > 0">
+          <thead>
+            <tr>
+              <th>{{ 'USER_MANAGEMENT.USERNAME' | translate }}</th>
+              <th>{{ 'USER_MANAGEMENT.EMAIL' | translate }}</th>
+              <th>{{ 'USER_MANAGEMENT.FULL_NAME' | translate }}</th>
+              <th>{{ 'USER_MANAGEMENT.ROLE' | translate }}</th>
+              <th>{{ 'USER_MANAGEMENT.STATUS' | translate }}</th>
+              <th>{{ 'USER_MANAGEMENT.ACTIONS' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of filteredUsers">
+              <td>{{ user.username }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.firstName }} {{ user.lastName }}</td>
+              <td>
+                <span class="badge" [class.admin-badge]="user.isAdmin">
+                  {{ user.isAdmin ? ('USER_MANAGEMENT.ADMIN' | translate) : ('USER_MANAGEMENT.USER' | translate) }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" [class.active-badge]="!user.isDisabled" [class.inactive-badge]="user.isDisabled">
+                  {{ user.isDisabled ? ('USER_MANAGEMENT.INACTIVE' | translate) : ('USER_MANAGEMENT.ACTIVE' | translate) }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button class="action-btn edit" (click)="openEditModal(user)" title="{{ 'USER_MANAGEMENT.EDIT' | translate }}">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="action-btn toggle" (click)="toggleUserStatus(user)" title="{{ user.isDisabled ? ('USER_MANAGEMENT.ENABLE' | translate) : ('USER_MANAGEMENT.DISABLE' | translate) }}">
+                  <i class="fas" [ngClass]="user.isDisabled ? 'fa-toggle-off' : 'fa-toggle-on'"></i>
+                </button>
+                <button class="action-btn reset-password" (click)="openResetPasswordModal(user)" title="{{ 'USER_MANAGEMENT.RESET_PASSWORD' | translate }}">
+                  <i class="fas fa-key"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- No users message -->
+        <div class="no-results" *ngIf="filteredUsers.length === 0">
+          <i class="fas fa-users-slash"></i>
+          <p>{{ searchTerm ? ('USER_MANAGEMENT.NO_SEARCH_RESULTS' | translate) : ('USER_MANAGEMENT.NO_USERS' | translate) }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div class="modal" *ngIf="showEditModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>{{ 'USER_MANAGEMENT.EDIT_USER' | translate }}</h3>
+        <button class="close-button" (click)="closeEditModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form [formGroup]="editForm">
+          <div class="form-group">
+            <label for="username">{{ 'USER_MANAGEMENT.USERNAME' | translate }}</label>
+            <input 
+              type="text" 
+              id="username" 
+              formControlName="username" 
+              class="form-control"
+            >
+            <div class="error-message" *ngIf="editForm.get('username')?.invalid && editForm.get('username')?.touched">
+              <span *ngIf="editForm.get('username')?.errors?.['required']">
+                {{ 'REGISTER.USERNAME_REQUIRED' | translate }}
+              </span>
+              <span *ngIf="editForm.get('username')?.errors?.['minlength']">
+                {{ 'REGISTER.USERNAME_MINLENGTH' | translate }}
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="email">{{ 'USER_MANAGEMENT.EMAIL' | translate }}</label>
+            <input 
+              type="email" 
+              id="email" 
+              formControlName="email" 
+              class="form-control"
+            >
+            <div class="error-message" *ngIf="editForm.get('email')?.invalid && editForm.get('email')?.touched">
+              <span *ngIf="editForm.get('email')?.errors?.['required']">
+                {{ 'REGISTER.EMAIL_REQUIRED' | translate }}
+              </span>
+              <span *ngIf="editForm.get('email')?.errors?.['email']">
+                {{ 'REGISTER.EMAIL_INVALID' | translate }}
+              </span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group half-width">
+              <label for="firstName">{{ 'REGISTER.FIRST_NAME' | translate }}</label>
+              <input 
+                type="text" 
+                id="firstName" 
+                formControlName="firstName" 
+                class="form-control"
+              >
+              <div class="error-message" *ngIf="editForm.get('firstName')?.invalid && editForm.get('firstName')?.touched">
+                {{ 'REGISTER.FIRST_NAME_REQUIRED' | translate }}
+              </div>
+            </div>
+
+            <div class="form-group half-width">
+              <label for="lastName">{{ 'REGISTER.LAST_NAME' | translate }}</label>
+              <input 
+                type="text" 
+                id="lastName" 
+                formControlName="lastName" 
+                class="form-control"
+              >
+              <div class="error-message" *ngIf="editForm.get('lastName')?.invalid && editForm.get('lastName')?.touched">
+                {{ 'REGISTER.LAST_NAME_REQUIRED' | translate }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="isAdmin">
+              <span>{{ 'REGISTER.ADMIN_RIGHTS' | translate }}</span>
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="cancel-button" (click)="closeEditModal()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button class="save-button" [disabled]="editForm.invalid" (click)="saveUser()">
+          {{ 'COMMON.SAVE' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div class="modal" *ngIf="showResetPasswordModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>{{ 'USER_MANAGEMENT.RESET_PASSWORD' | translate }} - {{ userBeingReset?.username }}</h3>
+        <button class="close-button" (click)="closeResetPasswordModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form [formGroup]="resetPasswordForm">
+          <div class="form-group">
+            <label for="password">{{ 'USER_MANAGEMENT.NEW_PASSWORD' | translate }}</label>
+            <input 
+              type="password" 
+              id="password" 
+              formControlName="password" 
+              class="form-control"
+            >
+            <div class="error-message" *ngIf="resetPasswordForm.get('password')?.invalid && resetPasswordForm.get('password')?.touched">
+              <span *ngIf="resetPasswordForm.get('password')?.errors?.['required']">
+                {{ 'USER_MANAGEMENT.PASSWORD_REQUIRED' | translate }}
+              </span>
+              <span *ngIf="resetPasswordForm.get('password')?.errors?.['minlength']">
+                {{ 'USER_MANAGEMENT.PASSWORD_MINLENGTH' | translate }}
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">{{ 'USER_MANAGEMENT.CONFIRM_PASSWORD' | translate }}</label>
+            <input 
+              type="password" 
+              id="confirmPassword" 
+              formControlName="confirmPassword" 
+              class="form-control"
+            >
+            <div class="error-message" *ngIf="resetPasswordForm.get('confirmPassword')?.invalid && resetPasswordForm.get('confirmPassword')?.touched">
+              <span *ngIf="resetPasswordForm.get('confirmPassword')?.errors?.['required']">
+                {{ 'USER_MANAGEMENT.CONFIRM_PASSWORD_REQUIRED' | translate }}
+              </span>
+            </div>
+            <div class="error-message" *ngIf="resetPasswordForm.errors?.['passwordMismatch'] && resetPasswordForm.get('confirmPassword')?.touched">
+              {{ 'USER_MANAGEMENT.PASSWORDS_DONT_MATCH' | translate }}
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="cancel-button" (click)="closeResetPasswordModal()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button class="save-button" [disabled]="resetPasswordForm.invalid" (click)="resetPassword()">
+          {{ 'USER_MANAGEMENT.RESET' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

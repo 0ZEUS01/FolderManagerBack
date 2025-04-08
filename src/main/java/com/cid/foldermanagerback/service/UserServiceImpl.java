@@ -75,6 +75,10 @@ public class UserServiceImpl implements UserService {
             // Update mutable fields
             userToUpdate.setUsername(user.getUsername());
             userToUpdate.setEmail(user.getEmail());
+            userToUpdate.setFirstName(user.getFirstName());
+            userToUpdate.setLastName(user.getLastName());
+            userToUpdate.setAdmin(user.isAdmin());
+            userToUpdate.setDisabled(user.isDisabled());
             
             // Only update password if it's provided (not null or empty)
             if (user.getPassword() != null && !user.getPassword().isEmpty()) {
@@ -156,5 +160,31 @@ public class UserServiceImpl implements UserService {
         // Update password
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+    }
+
+    @Override
+    public User toggleUserStatus(Long userId, boolean status) {
+        Optional<User> existingUser = userRepository.findById(userId);
+        
+        if (existingUser.isPresent()) {
+            User userToUpdate = existingUser.get();
+            userToUpdate.setDisabled(status);
+            return userRepository.save(userToUpdate);
+        }
+        
+        throw new IllegalArgumentException("User not found");
+    }
+
+    @Override
+    public User resetPassword(Long userId, String newPassword) {
+        Optional<User> existingUser = userRepository.findById(userId);
+        
+        if (existingUser.isPresent()) {
+            User userToUpdate = existingUser.get();
+            userToUpdate.setPassword(passwordEncoder.encode(newPassword));
+            return userRepository.save(userToUpdate);
+        }
+        
+        throw new IllegalArgumentException("User not found");
     }
 }

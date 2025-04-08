@@ -3,21 +3,28 @@
     <div class="logo-container">
       <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
     </div>
-    <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
-      <button class="user-menu-button" (click)="toggleUserMenu()">
-        <i class="fas fa-user-circle"></i>
-        <span class="user-name">{{ username }}</span>
-      </button>
-      <div class="user-dropdown" *ngIf="showUserMenu">
-        <button (click)="router.navigate(['/dashboard'])">
-          <i class="fas fa-home"></i> {{ 'COMMON.HOME' | translate }}
+    <div class="header-actions">
+      <app-theme-toggle></app-theme-toggle>
+      <app-language-selector></app-language-selector>
+      <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
+        <button class="user-menu-button" (click)="toggleUserMenu()">
+          <i class="fas fa-user-circle"></i>
+          <span class="user-name">{{ username }}</span>
         </button>
-        <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
-          <i class="fas fa-user-plus"></i> {{ 'COMMON.REGISTER_USER' | translate }}
-        </button>
-        <button (click)="logout()">
-          <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}
-        </button>
+        <div class="user-dropdown" *ngIf="showUserMenu">
+          <button (click)="router.navigate(['/dashboard'])">
+            <i class="fas fa-home"></i> {{ 'COMMON.HOME' | translate }}
+          </button>
+          <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
+            <i class="fas fa-user-plus"></i> {{ 'COMMON.REGISTER_USER' | translate }}
+          </button>
+          <button *ngIf="isAdmin" (click)="router.navigate(['/user-management'])">
+            <i class="fas fa-users-cog"></i> {{ 'COMMON.USER_MANAGEMENT' | translate }}
+          </button>
+          <button (click)="logout()">
+            <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -28,35 +35,63 @@
         <!-- User Information Section -->
         <div class="profile-section">
           <div class="section-header">
-            <h2>User Information</h2>
+            <h2>{{ 'PROFILE.USER_INFORMATION' | translate }}</h2>
             <button *ngIf="!isEditing" class="edit-button" (click)="startEditing()">
-              <i class="fas fa-edit"></i> Edit Profile
+              <i class="fas fa-edit"></i> {{ 'PROFILE.EDIT_PROFILE' | translate }}
             </button>
           </div>
 
           <div class="user-info" *ngIf="!isEditing">
-            <div class="info-group">
-              <label>Username</label>
-              <p>{{ user?.username }}</p>
+            <div class="info-grid">
+              <div class="info-group">
+                <label>{{ 'PROFILE.USERNAME' | translate }}</label>
+                <p>{{ user?.username }}</p>
+              </div>
+              <div class="info-group">
+                <label>{{ 'PROFILE.EMAIL' | translate }}</label>
+                <p>{{ user?.email }}</p>
+              </div>
+              <div class="info-group">
+                <label>{{ 'PROFILE.FIRST_NAME' | translate }}</label>
+                <p>{{ user?.firstName }}</p>
+              </div>
+              <div class="info-group">
+                <label>{{ 'PROFILE.LAST_NAME' | translate }}</label>
+                <p>{{ user?.lastName }}</p>
+              </div>
             </div>
-            <div class="info-group">
-              <label>Email</label>
-              <p>{{ user?.email }}</p>
+            <div class="info-group role-group">
+              <div class="role-label-container">
+                <label>{{ 'PROFILE.ROLE' | translate }}</label>
+                <span class="badge" [class.admin-badge]="user?.isAdmin">
+                  {{ user?.isAdmin ? ('USER_MANAGEMENT.ADMIN' | translate) : ('USER_MANAGEMENT.USER' | translate) }}
+                </span>
+              </div>
             </div>
           </div>
 
           <div class="edit-form" *ngIf="isEditing">
-            <div class="form-group">
-              <label for="username">Username</label>
-              <input type="text" id="username" [(ngModel)]="editForm.username" placeholder="Enter username">
-            </div>
-            <div class="form-group">
-              <label for="email">Email</label>
-              <input type="email" id="email" [(ngModel)]="editForm.email" placeholder="Enter email">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="username">{{ 'PROFILE.USERNAME' | translate }}</label>
+                <input type="text" id="username" [(ngModel)]="editForm.username" placeholder="{{ 'PROFILE.ENTER_USERNAME' | translate }}" class="form-control">
+              </div>
+              <div class="form-group">
+                <label for="email">{{ 'PROFILE.EMAIL' | translate }}</label>
+                <input type="email" id="email" [(ngModel)]="editForm.email" placeholder="{{ 'PROFILE.ENTER_EMAIL' | translate }}" class="form-control">
+              </div>
+              <div class="form-group">
+                <label for="firstName">{{ 'PROFILE.FIRST_NAME' | translate }}</label>
+                <input type="text" id="firstName" [(ngModel)]="editForm.firstName" placeholder="{{ 'PROFILE.ENTER_FIRST_NAME' | translate }}" class="form-control">
+              </div>
+              <div class="form-group">
+                <label for="lastName">{{ 'PROFILE.LAST_NAME' | translate }}</label>
+                <input type="text" id="lastName" [(ngModel)]="editForm.lastName" placeholder="{{ 'PROFILE.ENTER_LAST_NAME' | translate }}" class="form-control">
+              </div>
             </div>
             <div class="form-actions">
-              <button class="cancel-button" (click)="cancelEditing()">Cancel</button>
-              <button class="save-button" (click)="saveProfile()">Save Changes</button>
+              <button class="cancel-button" (click)="cancelEditing()">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button class="save-button" (click)="saveProfile()">{{ 'COMMON.SAVE' | translate }}</button>
             </div>
           </div>
         </div>
@@ -64,28 +99,28 @@
         <!-- Change Password Section -->
         <div class="profile-section">
           <div class="section-header">
-            <h2>Change Password</h2>
-            <button *ngIf="!isChangingPassword" class="edit-button" (click)="startPasswordChange()">
-              <i class="fas fa-key"></i> Change Password
+            <h2>{{ 'PROFILE.CHANGE_PASSWORD' | translate }}</h2>
+            <button *ngIf="!isChangingPassword" class="edit-button password-button" (click)="startPasswordChange()">
+              <i class="fas fa-key"></i> {{ 'PROFILE.CHANGE_PASSWORD' | translate }}
             </button>
           </div>
 
           <div class="password-form" *ngIf="isChangingPassword">
             <div class="form-group">
-              <label for="currentPassword">Current Password</label>
-              <input type="password" id="currentPassword" [(ngModel)]="passwordForm.currentPassword" placeholder="Enter current password">
+              <label for="currentPassword">{{ 'PROFILE.CURRENT_PASSWORD' | translate }}</label>
+              <input type="password" id="currentPassword" [(ngModel)]="passwordForm.currentPassword" placeholder="{{ 'PROFILE.ENTER_CURRENT_PASSWORD' | translate }}" class="form-control">
             </div>
             <div class="form-group">
-              <label for="newPassword">New Password</label>
-              <input type="password" id="newPassword" [(ngModel)]="passwordForm.newPassword" placeholder="Enter new password">
+              <label for="newPassword">{{ 'PROFILE.NEW_PASSWORD' | translate }}</label>
+              <input type="password" id="newPassword" [(ngModel)]="passwordForm.newPassword" placeholder="{{ 'PROFILE.ENTER_NEW_PASSWORD' | translate }}" class="form-control">
             </div>
             <div class="form-group">
-              <label for="confirmPassword">Confirm New Password</label>
-              <input type="password" id="confirmPassword" [(ngModel)]="passwordForm.confirmPassword" placeholder="Confirm new password">
+              <label for="confirmPassword">{{ 'PROFILE.CONFIRM_NEW_PASSWORD' | translate }}</label>
+              <input type="password" id="confirmPassword" [(ngModel)]="passwordForm.confirmPassword" placeholder="{{ 'PROFILE.CONFIRM_NEW_PASSWORD' | translate }}" class="form-control">
             </div>
             <div class="form-actions">
-              <button class="cancel-button" (click)="cancelPasswordChange()">Cancel</button>
-              <button class="save-button" (click)="changePassword()">Change Password</button>
+              <button class="cancel-button" (click)="cancelPasswordChange()">{{ 'COMMON.CANCEL' | translate }}</button>
+              <button class="save-button" (click)="changePassword()">{{ 'PROFILE.CHANGE_PASSWORD' | translate }}</button>
             </div>
           </div>
         </div>

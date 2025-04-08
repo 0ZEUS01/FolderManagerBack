@@ -3,6 +3,7 @@ import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { ProfileComponent } from './components/profile/profile.component';
+import { UserManagementComponent } from './components/user-management/user-management.component';
 import { inject } from '@angular/core';
 import { AuthService } from './services/auth.service';
 import { Router } from '@angular/router';
@@ -58,6 +59,11 @@ export const routes: Routes = [
   { 
     path: 'register', 
     component: RegisterComponent,
+    canActivate: [() => adminGuard()]
+  },
+  { 
+    path: 'user-management', 
+    component: UserManagementComponent,
     canActivate: [() => adminGuard()]
   },
   {

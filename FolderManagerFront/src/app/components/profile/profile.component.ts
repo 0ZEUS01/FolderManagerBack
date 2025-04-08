@@ -6,13 +6,22 @@ import { AuthService } from '../../services/auth.service';
 import { User } from '../../models/user.model';
 import { ClickOutsideDirective } from '../../directives/click-outside.directive';
 import { TranslateModule } from '@ngx-translate/core';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
+import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, ClickOutsideDirective, TranslateModule]
+  imports: [
+    CommonModule, 
+    FormsModule, 
+    ClickOutsideDirective, 
+    TranslateModule,
+    ThemeToggleComponent,
+    LanguageSelectorComponent
+  ]
 })
 export class ProfileComponent implements OnInit {
   user: User | null = null;
@@ -26,7 +35,9 @@ export class ProfileComponent implements OnInit {
 
   editForm = {
     username: '',
-    email: ''
+    email: '',
+    firstName: '',
+    lastName: ''
   };
 
   passwordForm = {
@@ -50,6 +61,8 @@ export class ProfileComponent implements OnInit {
     if (this.user) {
       this.editForm.username = this.user.username;
       this.editForm.email = this.user.email;
+      this.editForm.firstName = this.user.firstName || '';
+      this.editForm.lastName = this.user.lastName || '';
     }
   }
 
@@ -76,7 +89,7 @@ export class ProfileComponent implements OnInit {
   }
 
   saveProfile(): void {
-    if (!this.editForm.username || !this.editForm.email) {
+    if (!this.editForm.username || !this.editForm.email || !this.editForm.firstName || !this.editForm.lastName) {
       this.errorMessage = 'Please fill in all fields';
       return;
     }
@@ -88,7 +101,12 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    this.authService.updateProfile(this.editForm.username, this.editForm.email)
+    this.authService.updateProfile(
+      this.editForm.username, 
+      this.editForm.email,
+      this.editForm.firstName,
+      this.editForm.lastName
+    )
       .subscribe({
         next: () => {
           this.isEditing = false;

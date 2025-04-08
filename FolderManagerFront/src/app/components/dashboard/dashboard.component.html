@@ -18,6 +18,9 @@
           <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
             <i class="fas fa-user-plus"></i> {{ 'COMMON.REGISTER_USER' | translate }}
           </button>
+          <button *ngIf="isAdmin" (click)="router.navigate(['/user-management'])">
+            <i class="fas fa-users-cog"></i> {{ 'COMMON.USER_MANAGEMENT' | translate }}
+          </button>
           <button (click)="logout()">
             <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}
           </button>

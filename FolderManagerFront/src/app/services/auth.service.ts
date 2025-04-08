@@ -165,8 +165,8 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
-  updateProfile(username: string, email: string): Observable<User> {
-    return this.http.put<User>(`${this.apiUrl}/auth/profile`, { username, email })
+  updateProfile(username: string, email: string, firstName: string, lastName: string): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/auth/profile`, { username, email, firstName, lastName })
       .pipe(
         tap(user => {
           // Update the stored user information
