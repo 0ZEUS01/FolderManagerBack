@@ -187,16 +187,16 @@ public class FileServiceImpl implements FileService {
             // Return files without a parent folder
             files = fileRepository.findByParentFolderIsNull();
         } else {
-            Optional<Folder> folderOpt = folderRepository.findById(folderId);
-            
-            if (folderOpt.isEmpty()) {
-                return Collections.emptyList();
-            }
-            
-            Folder folder = folderOpt.get();
-            
-            // Admin users can see all files
-            if (user.isAdmin()) {
+        Optional<Folder> folderOpt = folderRepository.findById(folderId);
+        
+        if (folderOpt.isEmpty()) {
+            return Collections.emptyList();
+        }
+        
+        Folder folder = folderOpt.get();
+        
+        // Admin users can see all files
+        if (user.isAdmin()) {
                 files = fileRepository.findByParentFolder(folder);
             } else {
                 // Check if user has read permission in the folder
@@ -303,8 +303,8 @@ public class FileServiceImpl implements FileService {
                 return true;
             } else {
                 // Regular file deletion
-                deleteFileInternal(file);
-                return true;
+            deleteFileInternal(file);
+            return true;
             }
         } catch (Exception e) {
             System.err.println("Error during file deletion: " + e.getMessage());
@@ -379,8 +379,8 @@ public class FileServiceImpl implements FileService {
             return Optional.of(file);
         } else {
             // Regular file update
-            file.setName(name.trim());
-            return Optional.of(fileRepository.save(file));
+        file.setName(name.trim());
+        return Optional.of(fileRepository.save(file));
         }
     }
 
@@ -563,29 +563,29 @@ public class FileServiceImpl implements FileService {
      * Create a placeholder GeoJSON object with a single point
      */
     private Map<String, Object> createPlaceholderGeoJson(File file) {
-        Map<String, Object> geoJson = new HashMap<>();
-        geoJson.put("type", "FeatureCollection");
-        
-        List<Map<String, Object>> features = new ArrayList<>();
-        Map<String, Object> feature = new HashMap<>();
-        feature.put("type", "Feature");
-        
-        Map<String, Object> geometry = new HashMap<>();
-        geometry.put("type", "Point");
-        geometry.put("coordinates", new double[] {0, 0});
-        
-        Map<String, Object> properties = new HashMap<>();
-        properties.put("name", file.getName());
+            Map<String, Object> geoJson = new HashMap<>();
+            geoJson.put("type", "FeatureCollection");
+            
+            List<Map<String, Object>> features = new ArrayList<>();
+            Map<String, Object> feature = new HashMap<>();
+            feature.put("type", "Feature");
+            
+            Map<String, Object> geometry = new HashMap<>();
+            geometry.put("type", "Point");
+            geometry.put("coordinates", new double[] {0, 0});
+            
+            Map<String, Object> properties = new HashMap<>();
+            properties.put("name", file.getName());
         properties.put("error", "Error processing shapefile - using placeholder data");
-        
-        feature.put("geometry", geometry);
-        feature.put("properties", properties);
-        features.add(feature);
-        
-        geoJson.put("features", features);
-        
+            
+            feature.put("geometry", geometry);
+            feature.put("properties", properties);
+            features.add(feature);
+            
+            geoJson.put("features", features);
+            
         System.out.println("Created placeholder GeoJSON with 1 feature");
-        return geoJson;
+            return geoJson;
     }
     
     @Override

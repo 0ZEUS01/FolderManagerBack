@@ -52,20 +52,20 @@ export class FilePreviewComponent implements OnInit {
   isLoading: boolean = true;
   error: string | null = null;
   errorMessage: string = 'Failed to load preview. The file might be corrupted or in an unsupported format.';
-
+  
   constructor(
     private fileService: FileService,
     private toastService: ToastService,
     private sanitizer: DomSanitizer
   ) {}
-
+  
   ngOnInit(): void {
     if (!this.fileId) {
       this.error = "No file ID provided";
       this.isLoading = false;
       return;
     }
-
+    
     this.setupPreview();
   }
 
@@ -75,7 +75,7 @@ export class FilePreviewComponent implements OnInit {
       this.isLoading = false;
       return;
     }
-
+    
     try {
       // Construct the file URL
       this.fileUrl = `${this.fileService.apiUrl}/${this.fileId}/content`;
@@ -101,7 +101,7 @@ export class FilePreviewComponent implements OnInit {
       this.previewType = 'unknown';
       return;
     }
-
+    
     // Get the extension from the filename
     const extension = this.getFileExtension(this.fileName).toLowerCase();
 
@@ -116,16 +116,16 @@ export class FilePreviewComponent implements OnInit {
     if (lastDotIndex === -1) return '';
     return fileName.substring(lastDotIndex + 1);
   }
-
+  
   toggleFullscreen(): void {
     this.isFullscreen = !this.isFullscreen;
     this.fullscreenChange.emit(this.isFullscreen);
   }
-
+  
   closePreview(): void {
     this.close.emit();
   }
-
+  
   onImageFullscreenChange(isFullscreen: boolean): void {
     this.isFullscreen = isFullscreen;
     this.fullscreenChange.emit(isFullscreen);
@@ -150,4 +150,4 @@ export class FilePreviewComponent implements OnInit {
     this.isFullscreen = isFullscreen;
     this.fullscreenChange.emit(isFullscreen);
   }
-}
+} 
