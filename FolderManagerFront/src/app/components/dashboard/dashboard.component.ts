@@ -101,7 +101,7 @@ export class DashboardComponent implements OnInit {
   // Properties for confirmation modal
   showConfirmModal = false;
   confirmTitle = '';
-  confirmMessage = '';
+  confirmMessage: string | { key: string; params: { [key: string]: any } } = '';
   confirmAction: () => void = () => {}; // Function to call when user confirms
 
   // Navigation history
@@ -437,8 +437,8 @@ export class DashboardComponent implements OnInit {
       return;
     }
     
-    this.confirmTitle = 'Delete File';
-    this.confirmMessage = `Are you sure you want to delete the file "${file.name}"?`;
+    this.confirmTitle = 'MODALS.DELETE_FILE';
+    this.confirmMessage = { key: 'MODALS.DELETE_FILE_CONFIRM', params: { name: file.name } };
     
     this.confirmAction = () => {
       this.fileService.deleteFile(file.id || 0).subscribe({
@@ -820,8 +820,8 @@ export class DashboardComponent implements OnInit {
       event.stopPropagation();
     }
     
-    this.confirmTitle = 'Delete Folder';
-    this.confirmMessage = `Are you sure you want to delete "${folder.name}"? This will also delete all subfolders and files.`;
+    this.confirmTitle = 'MODALS.DELETE_FOLDER';
+    this.confirmMessage = { key: 'MODALS.DELETE_FOLDER_CONFIRM', params: { name: folder.name } };
     
     this.confirmAction = () => {
       this.folderService.deleteFolder(folder.id || 0).subscribe({
@@ -1075,8 +1075,8 @@ export class DashboardComponent implements OnInit {
     canDelete: boolean;
     canCreate: boolean;
   }): void {
-    this.confirmTitle = 'Remove Permissions';
-    this.confirmMessage = `Are you sure you want to remove permissions for ${permission.username}?`;
+    this.confirmTitle = 'PERMISSIONS.REMOVE_PERMISSIONS';
+    this.confirmMessage = 'PERMISSIONS.REMOVE_PERMISSIONS_CONFIRM';
     
     this.confirmAction = () => {
       this.folderService.removeUserPermission(this.permissionsFolder?.id || 0, permission.userId).subscribe({
@@ -1764,6 +1764,15 @@ export class DashboardComponent implements OnInit {
 
   openFile(fileId: number): void {
     this.router.navigate(['/file-view', fileId]);
+  }
+
+  // Helper methods for confirmation modal translations
+  getConfirmMessageKey(): string {
+    return typeof this.confirmMessage === 'string' ? this.confirmMessage : this.confirmMessage.key;
+  }
+
+  getConfirmMessageParams(): { [key: string]: any } {
+    return typeof this.confirmMessage === 'string' ? {} : this.confirmMessage.params;
   }
 }
 

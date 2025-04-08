@@ -715,13 +715,15 @@
 <div class="modal" *ngIf="showConfirmModal">
   <div class="modal-content">
     <div class="modal-header">
-      <h3>{{ confirmTitle }}</h3>
+      <h3>{{ confirmTitle | translate }}</h3>
       <button class="close-button" (click)="cancelConfirmation()">
         <i class="fas fa-times"></i>
       </button>
     </div>
     <div class="modal-body">
-      <p class="confirm-message">{{ confirmMessage }}</p>
+      <p class="confirm-message">
+        {{ getConfirmMessageKey() | translate:getConfirmMessageParams() }}
+      </p>
     </div>
     <div class="modal-footer">
       <button class="cancel-button" (click)="cancelConfirmation()">{{ 'COMMON.CANCEL' | translate }}</button>
