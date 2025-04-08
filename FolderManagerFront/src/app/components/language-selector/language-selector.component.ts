@@ -38,22 +38,22 @@ import { LanguageService } from '../../services/language.service';
       gap: 8px;
       padding: 8px 12px;
       cursor: pointer;
-      color: #2c3e50;
+      color: var(--text-primary);
       border-radius: 4px;
       transition: background-color 0.2s ease;
     }
     
     .language-btn:hover {
-      background-color: rgba(0, 0, 0, 0.05);
+      background-color: var(--hover-bg);
     }
     
     .language-options {
       position: absolute;
       top: 100%;
       right: 0;
-      background-color: white;
+      background-color: var(--bg-secondary);
       border-radius: 4px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 8px var(--shadow-color);
       overflow: hidden;
       z-index: 1000;
       min-width: 150px;
@@ -64,14 +64,15 @@ import { LanguageService } from '../../services/language.service';
       padding: 10px 15px;
       cursor: pointer;
       transition: background-color 0.2s ease;
+      color: var(--text-primary);
     }
     
     .language-option:hover {
-      background-color: #f8f9fa;
+      background-color: var(--hover-bg);
     }
     
     .language-option.active {
-      background-color: #e9ecef;
+      background-color: var(--bg-tertiary);
       font-weight: 500;
     }
   `]
