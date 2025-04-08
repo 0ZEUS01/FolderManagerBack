@@ -1076,12 +1076,16 @@ export class DashboardComponent implements OnInit {
     canCreate: boolean;
   }): void {
     this.confirmTitle = 'PERMISSIONS.REMOVE_PERMISSIONS';
-    this.confirmMessage = 'PERMISSIONS.REMOVE_PERMISSIONS_CONFIRM';
+    this.confirmMessage = { key: 'PERMISSIONS.REMOVE_PERMISSIONS_CONFIRM', params: { username: permission.username } };
     
     this.confirmAction = () => {
       this.folderService.removeUserPermission(this.permissionsFolder?.id || 0, permission.userId).subscribe({
         next: () => {
+          // Remove the permission from the list immediately
+          this.folderPermissions = this.folderPermissions.filter(p => p.userId !== permission.userId);
+          
           this.showConfirmModal = false;
+          this.toastService.show('Permission removed successfully', 'success');
         },
         error: (error: any) => {
           this.toastService.show('Failed to remove permission', 'error');
@@ -1118,7 +1122,14 @@ export class DashboardComponent implements OnInit {
       }
     ).subscribe({
       next: () => {
+        // Update the permissions list immediately
+        const index = this.folderPermissions.findIndex(p => p.userId === this.editingPermission.userId);
+        if (index !== -1) {
+          this.folderPermissions[index] = { ...this.editingPermission };
+        }
+        
         this.showEditPermissionModal = false;
+        this.toastService.show('Permissions updated successfully', 'success');
       },
       error: (error) => {
         this.toastService.show('Failed to update permission', 'error');
