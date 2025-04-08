@@ -5,12 +5,20 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
+import { TranslateModule } from '@ngx-translate/core';
+import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    CommonModule, 
+    ReactiveFormsModule, 
+    RouterLink, 
+    TranslateModule, 
+    LanguageSelectorComponent
+  ],
   standalone: true
 })
 export class LoginComponent implements OnInit {
@@ -53,16 +61,16 @@ export class LoginComponent implements OnInit {
             if (response && response.id) {
               this.error = null;
             } else {
-              this.error = 'Invalid response from server';
+              this.error = 'LOGIN.LOGIN_FAILED';
             }
           },
           error: (err: HttpErrorResponse) => {
             if (err.status === 401) {
-              this.error = 'Invalid username or password';
+              this.error = 'LOGIN.INVALID_CREDENTIALS';
             } else if (err.status === 400) {
-              this.error = err.error?.message || 'Invalid login data';
+              this.error = err.error?.message || 'LOGIN.LOGIN_FAILED';
             } else {
-              this.error = 'Login failed. Please try again later.';
+              this.error = 'LOGIN.LOGIN_FAILED';
             }
           }
         });

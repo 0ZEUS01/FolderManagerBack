@@ -21,6 +21,19 @@
     "NO": "Non",
     "CLOSE": "Fermer"
   },
+  "LOGIN": {
+    "WELCOME": "Bienvenue",
+    "USERNAME": "Nom d'utilisateur",
+    "USERNAME_PLACEHOLDER": "Entrez votre nom d'utilisateur",
+    "USERNAME_REQUIRED": "Le nom d'utilisateur est requis",
+    "PASSWORD": "Mot de passe",
+    "PASSWORD_PLACEHOLDER": "Entrez votre mot de passe",
+    "PASSWORD_REQUIRED": "Le mot de passe est requis",
+    "PASSWORD_MINLENGTH": "Le mot de passe doit comporter au moins 6 caractères",
+    "LOGIN_BUTTON": "Connexion",
+    "INVALID_CREDENTIALS": "Nom d'utilisateur ou mot de passe invalide",
+    "LOGIN_FAILED": "Échec de la connexion. Veuillez réessayer plus tard."
+  },
   "REGISTER": {
     "CREATE_ACCOUNT": "Créer un nouvel utilisateur",
     "USERNAME": "Nom d'utilisateur",

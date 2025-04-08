@@ -21,6 +21,19 @@
     "NO": "No",
     "CLOSE": "Close"
   },
+  "LOGIN": {
+    "WELCOME": "Welcome Back",
+    "USERNAME": "Username",
+    "USERNAME_PLACEHOLDER": "Enter your username",
+    "USERNAME_REQUIRED": "Username is required",
+    "PASSWORD": "Password",
+    "PASSWORD_PLACEHOLDER": "Enter your password",
+    "PASSWORD_REQUIRED": "Password is required",
+    "PASSWORD_MINLENGTH": "Password must be at least 6 characters",
+    "LOGIN_BUTTON": "Login",
+    "INVALID_CREDENTIALS": "Invalid username or password",
+    "LOGIN_FAILED": "Login failed. Please try again later."
+  },
   "REGISTER": {
     "CREATE_ACCOUNT": "Create New User",
     "USERNAME": "Username",

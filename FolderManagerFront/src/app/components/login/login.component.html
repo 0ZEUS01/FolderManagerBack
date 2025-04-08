@@ -1,50 +1,50 @@
 <div class="login-container">
+  <div class="language-selector-container">
+    <app-language-selector></app-language-selector>
+  </div>
   <div class="login-card">
     <div class="logo-container">
       <img src="assets/images/logo.png" alt="Company Logo" class="logo">
     </div>
-    <h2>Welcome Back</h2>
+    <h2>{{ 'LOGIN.WELCOME' | translate }}</h2>
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
       <div class="form-group">
-        <label for="username">Username</label>
+        <label for="username">{{ 'LOGIN.USERNAME' | translate }}</label>
         <input
           type="text"
           id="username"
           formControlName="username"
           class="form-control"
-          placeholder="Enter your username"
+          placeholder="{{ 'LOGIN.USERNAME_PLACEHOLDER' | translate }}"
         />
         <div class="error-message" *ngIf="loginForm.get('username')?.errors?.['required'] && loginForm.get('username')?.touched">
-          Username is required
+          {{ 'LOGIN.USERNAME_REQUIRED' | translate }}
         </div>
       </div>
 
       <div class="form-group">
-        <label for="password">Password</label>
+        <label for="password">{{ 'LOGIN.PASSWORD' | translate }}</label>
         <input
           type="password"
           id="password"
           formControlName="password"
           class="form-control"
-          placeholder="Enter your password"
+          placeholder="{{ 'LOGIN.PASSWORD_PLACEHOLDER' | translate }}"
         />
         <div class="error-message" *ngIf="loginForm.get('password')?.errors?.['required'] && loginForm.get('password')?.touched">
-          Password is required
+          {{ 'LOGIN.PASSWORD_REQUIRED' | translate }}
         </div>
         <div class="error-message" *ngIf="loginForm.get('password')?.errors?.['minlength'] && loginForm.get('password')?.touched">
-          Password must be at least 6 characters
+          {{ 'LOGIN.PASSWORD_MINLENGTH' | translate }}
         </div>
       </div>
 
-      <div class="error-message" *ngIf="error">{{ error }}</div>
+      <div class="error-message" *ngIf="error">{{ error | translate }}</div>
 
-      <button type="submit" [disabled]="!loginForm.valid" class="login-button">
-        Login
+      <button type="submit" [disabled]="!loginForm.valid || isSubmitting" class="login-button">
+        <i class="fas fa-sign-in-alt"></i> {{ 'LOGIN.LOGIN_BUTTON' | translate }}
+        <span class="spinner" *ngIf="isSubmitting"></span>
       </button>
-
-      <div class="register-link">
-        Don't have an account? <a routerLink="/register">Register here</a>
-      </div>
     </form>
   </div>
 </div>
