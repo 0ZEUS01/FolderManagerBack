@@ -32,6 +32,10 @@ public class AuthController {
             String username = (String) registrationRequest.get("username");
             String email = (String) registrationRequest.get("email");
             String password = (String) registrationRequest.get("password");
+            String firstName = (String) registrationRequest.get("firstName");
+            String lastName = (String) registrationRequest.get("lastName");
+            Boolean isAdmin = (Boolean) registrationRequest.get("isAdmin");
+            Boolean isDisabled = (Boolean) registrationRequest.get("isDisabled");
             
             // Validate each field individually
             Map<String, String> errors = new HashMap<>();
@@ -44,6 +48,12 @@ public class AuthController {
             }
             if (password == null || password.trim().isEmpty()) {
                 errors.put("password", "Password is required");
+            }
+            if (firstName == null || firstName.trim().isEmpty()) {
+                errors.put("firstName", "First name is required");
+            }
+            if (lastName == null || lastName.trim().isEmpty()) {
+                errors.put("lastName", "Last name is required");
             }
             
             if (!errors.isEmpty()) {
@@ -67,6 +77,10 @@ public class AuthController {
             user.setUsername(username.trim());
             user.setEmail(email.trim());
             user.setPassword(password); // Will be encoded in UserService
+            user.setFirstName(firstName != null ? firstName.trim() : "User");
+            user.setLastName(lastName != null ? lastName.trim() : "Unknown");
+            user.setAdmin(isAdmin != null ? isAdmin : false);
+            user.setDisabled(isDisabled != null ? isDisabled : false);
             user.setEntity(entityOpt.get());
 
             try {
@@ -77,6 +91,10 @@ public class AuthController {
                 response.put("id", createdUser.getId());
                 response.put("username", createdUser.getUsername());
                 response.put("email", createdUser.getEmail());
+                response.put("firstName", createdUser.getFirstName());
+                response.put("lastName", createdUser.getLastName());
+                response.put("isAdmin", createdUser.isAdmin());
+                response.put("isDisabled", createdUser.isDisabled());
                 response.put("entityId", createdUser.getEntity().getId());
                 
                 return ResponseEntity.ok(response);
@@ -106,9 +124,12 @@ public class AuthController {
             response.put("id", user.getId());
             response.put("username", user.getUsername());
             response.put("email", user.getEmail());
+            response.put("firstName", user.getFirstName());
+            response.put("lastName", user.getLastName());
             response.put("entityId", user.getEntity().getId());
             response.put("entityName", user.getEntity().getName());
             response.put("isAdmin", user.isAdmin());
+            response.put("isDisabled", user.isDisabled());
             
             return ResponseEntity.ok(response);
         }

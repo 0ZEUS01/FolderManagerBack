@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -15,7 +15,6 @@ import { LanguageSelectorComponent } from '../language-selector/language-selecto
   imports: [
     CommonModule, 
     ReactiveFormsModule, 
-    RouterLink, 
     TranslateModule, 
     LanguageSelectorComponent
   ],

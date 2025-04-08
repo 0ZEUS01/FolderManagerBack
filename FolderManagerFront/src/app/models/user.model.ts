@@ -3,8 +3,11 @@ export interface User {
   username: string;
   email: string;
   password?: string;
+  firstName: string;
+  lastName: string;
+  isAdmin: boolean;
+  isDisabled: boolean;
   entity?: Entity;
-  isAdmin?: boolean;
 }
 
 export interface Entity {

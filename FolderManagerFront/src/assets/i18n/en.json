@@ -19,7 +19,9 @@
     "CONFIRM": "Confirm",
     "YES": "Yes",
     "NO": "No",
-    "CLOSE": "Close"
+    "CLOSE": "Close",
+    "SUCCESS": "Success",
+    "ERROR": "Error"
   },
   "LOGIN": {
     "WELCOME": "Welcome Back",
@@ -40,6 +42,12 @@
     "USERNAME_PLACEHOLDER": "Choose a username",
     "USERNAME_REQUIRED": "Username is required",
     "USERNAME_MINLENGTH": "Username must be at least 3 characters",
+    "FIRST_NAME": "First Name",
+    "FIRST_NAME_PLACEHOLDER": "Enter first name",
+    "FIRST_NAME_REQUIRED": "First name is required",
+    "LAST_NAME": "Last Name",
+    "LAST_NAME_PLACEHOLDER": "Enter last name",
+    "LAST_NAME_REQUIRED": "Last name is required",
     "EMAIL": "Email",
     "EMAIL_PLACEHOLDER": "Enter email address",
     "EMAIL_REQUIRED": "Email is required",
@@ -51,7 +59,15 @@
     "CONFIRM_PASSWORD": "Confirm Password",
     "CONFIRM_PASSWORD_PLACEHOLDER": "Confirm your password",
     "PASSWORDS_MISMATCH": "Passwords do not match",
-    "SUBMIT": "Register User"
+    "ACTIVE": "Active",
+    "DISABLED": "Disabled",
+    "USER_STATUS": "User Status",
+    "ADMIN_RIGHTS": "Admin Rights",
+    "SUBMIT": "Register User",
+    "SUCCESS_MESSAGE": "User has been registered successfully!",
+    "INVALID_DATA": "Invalid registration data. Please check your input.",
+    "USER_EXISTS": "Username or email already exists.",
+    "REGISTRATION_FAILED": "Registration failed. Please try again later."
   },
   "DASHBOARD": {
     "ROOT_FOLDERS": "Root Folders",

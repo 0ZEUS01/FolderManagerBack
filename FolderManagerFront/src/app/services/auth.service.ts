@@ -9,6 +9,10 @@ export interface RegisterRequest {
   username: string;
   email: string;
   password: string;
+  firstName: string;
+  lastName: string;
+  isAdmin: boolean;
+  isDisabled: boolean;
   entityId?: number;
 }
 
@@ -16,6 +20,10 @@ export interface RegisterResponse {
   id: number;
   username: string;
   email: string;
+  firstName: string;
+  lastName: string;
+  isAdmin: boolean;
+  isDisabled: boolean;
   entityId: number;
 }
 
@@ -23,8 +31,11 @@ interface AuthResponse {
   id: number;
   username: string;
   email: string;
+  firstName: string;
+  lastName: string;
   entityId: number;
   isAdmin: boolean;
+  isDisabled: boolean;
   entityName?: string;
 }
 
@@ -82,11 +93,14 @@ export class AuthService {
               id: response.id,
               username: response.username,
               email: response.email,
+              firstName: response.firstName,
+              lastName: response.lastName,
               entity: {
                 id: response.entityId,
                 name: response.entityName || 'Default Entity'
               },
-              isAdmin: response.isAdmin
+              isAdmin: response.isAdmin,
+              isDisabled: response.isDisabled
             };
             localStorage.setItem('currentUser', JSON.stringify(user));
             this.currentUserSubject.next(user);
@@ -101,11 +115,15 @@ export class AuthService {
       );
   }
 
-  register(username: string, email: string, password: string): Observable<RegisterResponse> {
+  register(username: string, email: string, password: string, firstName: string, lastName: string, isAdmin: boolean, isDisabled: boolean): Observable<RegisterResponse> {
     const request: RegisterRequest = {
       username,
       email,
       password,
+      firstName,
+      lastName,
+      isAdmin,
+      isDisabled,
       entityId: 1
     };
     

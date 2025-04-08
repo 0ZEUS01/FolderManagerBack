@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
@@ -15,7 +15,6 @@ import { LanguageSelectorComponent } from '../language-selector/language-selecto
   imports: [
     CommonModule, 
     ReactiveFormsModule, 
-    RouterLink, 
     TranslateModule, 
     ClickOutsideDirective,
     LanguageSelectorComponent
@@ -30,6 +29,12 @@ export class RegisterComponent implements OnInit {
   username: string = '';
   showUserMenu = false;
   isAdmin: boolean = false;
+  
+  // Modal state
+  showModal = false;
+  modalMessage = '';
+  isSuccessModal = true;
+  modalTimeout: any = null;
 
   constructor(
     private fb: FormBuilder,
@@ -38,9 +43,13 @@ export class RegisterComponent implements OnInit {
   ) {
     this.registerForm = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3)]],
+      firstName: ['', [Validators.required]],
+      lastName: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
-      confirmPassword: ['', [Validators.required]]
+      confirmPassword: ['', [Validators.required]],
+      isAdmin: [false],
+      isDisabled: [false]
     }, {
       validators: this.passwordMatchValidator
     });
@@ -84,17 +93,59 @@ export class RegisterComponent implements OnInit {
     this.authService.logout();
   }
 
+  showSuccessModal(message: string): void {
+    this.modalMessage = message;
+    this.isSuccessModal = true;
+    this.showModal = true;
+    
+    // Auto-hide after 3 seconds
+    this.modalTimeout = setTimeout(() => {
+      this.closeModal();
+    }, 3000);
+  }
+
+  showErrorModal(message: string): void {
+    this.modalMessage = message;
+    this.isSuccessModal = false;
+    this.showModal = true;
+    
+    // Auto-hide after 3 seconds
+    this.modalTimeout = setTimeout(() => {
+      this.closeModal();
+    }, 3000);
+  }
+
+  closeModal(): void {
+    this.showModal = false;
+    if (this.modalTimeout) {
+      clearTimeout(this.modalTimeout);
+      this.modalTimeout = null;
+    }
+  }
+
   onSubmit(): void {
     if (this.registerForm.valid && !this.isSubmitting) {
       this.isSubmitting = true;
       this.error = null;
       this.fieldErrors = {};
       
-      const { username, email, password } = this.registerForm.value;
+      const { username, firstName, lastName, email, password, isAdmin, isDisabled } = this.registerForm.value;
       
-      this.authService.register(username, email, password).subscribe({
+      this.authService.register(username, email, password, firstName, lastName, isAdmin, isDisabled).subscribe({
         next: (response) => {
-          this.router.navigate(['/login']);
+          this.showSuccessModal('REGISTER.SUCCESS_MESSAGE');
+          // Reset form after successful registration
+          this.registerForm.reset({
+            username: '',
+            firstName: '',
+            lastName: '',
+            email: '',
+            password: '',
+            confirmPassword: '',
+            isAdmin: false,
+            isDisabled: false
+          });
+          this.isSubmitting = false;
         },
         error: (err: HttpErrorResponse) => {
           if (err.status === 400) {
@@ -103,14 +154,20 @@ export class RegisterComponent implements OnInit {
               this.fieldErrors = err.error;
               if (err.error.error) {
                 this.error = err.error.error;
+                this.showErrorModal(err.error.error);
+              } else {
+                this.showErrorModal('REGISTER.INVALID_DATA');
               }
             } else {
               this.error = 'Invalid registration data. Please check your input.';
+              this.showErrorModal('REGISTER.INVALID_DATA');
             }
           } else if (err.status === 409) {
             this.error = 'Username or email already exists.';
+            this.showErrorModal('REGISTER.USER_EXISTS');
           } else {
             this.error = 'Registration failed. Please try again later.';
+            this.showErrorModal('REGISTER.REGISTRATION_FAILED');
           }
           
           this.isSubmitting = false;

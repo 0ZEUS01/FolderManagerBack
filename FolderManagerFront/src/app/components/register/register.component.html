@@ -81,6 +81,68 @@
 
             <div class="form-row">
               <div class="form-group">
+                <label for="firstName">{{ 'REGISTER.FIRST_NAME' | translate }}</label>
+                <input
+                  type="text"
+                  id="firstName"
+                  formControlName="firstName"
+                  class="form-control"
+                  [class.is-invalid]="registerForm.get('firstName')?.invalid && (registerForm.get('firstName')?.dirty || registerForm.get('firstName')?.touched) || fieldErrors['firstName']"
+                  placeholder="{{ 'REGISTER.FIRST_NAME_PLACEHOLDER' | translate }}"
+                />
+                <div class="invalid-feedback" *ngIf="registerForm.get('firstName')?.errors?.['required'] && (registerForm.get('firstName')?.dirty || registerForm.get('firstName')?.touched)">
+                  {{ 'REGISTER.FIRST_NAME_REQUIRED' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="fieldErrors['firstName']">
+                  {{ fieldErrors['firstName'] }}
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="lastName">{{ 'REGISTER.LAST_NAME' | translate }}</label>
+                <input
+                  type="text"
+                  id="lastName"
+                  formControlName="lastName"
+                  class="form-control"
+                  [class.is-invalid]="registerForm.get('lastName')?.invalid && (registerForm.get('lastName')?.dirty || registerForm.get('lastName')?.touched) || fieldErrors['lastName']"
+                  placeholder="{{ 'REGISTER.LAST_NAME_PLACEHOLDER' | translate }}"
+                />
+                <div class="invalid-feedback" *ngIf="registerForm.get('lastName')?.errors?.['required'] && (registerForm.get('lastName')?.dirty || registerForm.get('lastName')?.touched)">
+                  {{ 'REGISTER.LAST_NAME_REQUIRED' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="fieldErrors['lastName']">
+                  {{ fieldErrors['lastName'] }}
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>{{ 'REGISTER.ADMIN_RIGHTS' | translate }}</label>
+                <div class="switch-container">
+                  <div class="custom-control custom-switch">
+                    <input
+                      type="checkbox"
+                      id="isAdmin"
+                      formControlName="isAdmin"
+                      class="custom-control-input"
+                    />
+                    <label class="custom-control-label" for="isAdmin"></label>
+                  </div>
+                  <div class="switch-status">
+                    {{ registerForm.get('isAdmin')?.value ? ('COMMON.YES' | translate) : ('COMMON.NO' | translate) }}
+                  </div>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <!-- Empty div for layout balance -->
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
                 <label for="password">{{ 'REGISTER.PASSWORD' | translate }}</label>
                 <input
                   type="password"
@@ -128,6 +190,23 @@
           </form>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Success/Error Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-container" [ngClass]="{'success-modal': isSuccessModal, 'error-modal': !isSuccessModal}" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ isSuccessModal ? ('COMMON.SUCCESS' | translate) : ('COMMON.ERROR' | translate) }}</h3>
+      <button class="close-button" (click)="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-icon">
+        <i *ngIf="isSuccessModal" class="fas fa-check-circle"></i>
+        <i *ngIf="!isSuccessModal" class="fas fa-exclamation-circle"></i>
+      </div>
+      <p>{{ modalMessage | translate }}</p>
     </div>
   </div>
 </div>

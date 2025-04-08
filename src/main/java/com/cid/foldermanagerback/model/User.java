@@ -16,7 +16,10 @@ public class User extends BaseEntity {
     private String username;
     private String email;
     private String password;
+    private String firstName = "User";
+    private String lastName = "Unknown";
     private boolean isAdmin = false;
+    private boolean isDisabled = false;
 
     @ManyToOne
     @JoinColumn(name = "entity_id", nullable = false)
