@@ -113,6 +113,9 @@ export class DashboardComponent implements OnInit {
   isPreviewOpen: boolean = false;
   isPreviewFullscreen: boolean = false;
 
+  // New properties for folder creation
+  isCreatingRootFolder = false;
+
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
@@ -537,11 +540,12 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  showCreateFolderDialog(): void {
+  showCreateFolderDialog(isRootFolder: boolean = false): void {
     this.showCreateFolderModal = true;
     this.newFolderName = '';
     this.selectedUsers = [];
     this.userSearchText = ''; // Clear any search filters
+    this.isCreatingRootFolder = isRootFolder;
   }
 
   showFileUploadDialog(): void {
@@ -553,7 +557,8 @@ export class DashboardComponent implements OnInit {
       return;
     }
 
-    const parentId = this.currentFolder ? this.currentFolder.id : null;
+    // Use parentId based on whether we're creating a root folder or subfolder
+    const parentId = this.isCreatingRootFolder ? null : (this.currentFolder ? this.currentFolder.id : null);
     
     this.folderService.createFolder(name, parentId).subscribe({
       next: (createdFolder) => {
@@ -566,17 +571,21 @@ export class DashboardComponent implements OnInit {
           this.setFolderPermissions(createdFolder.id);
         }
         
+        // Refresh the appropriate view based on whether we created a root folder or subfolder
         if (parentId) {
-          // Use the loadFolderContentsById helper method
+          // If we created a subfolder, reload the current folder contents
           this.loadFolderContentsById(parentId);
         } else {
+          // If we created a root folder, reload root folders
           this.loadRootFolders();
         }
 
         this.selectedUsers = [];
+        this.isCreatingRootFolder = false; // Reset the flag
       },
       error: (error) => {
         console.error('Error creating folder:', error);
+        this.isCreatingRootFolder = false; // Reset the flag even on error
       }
     });
   }

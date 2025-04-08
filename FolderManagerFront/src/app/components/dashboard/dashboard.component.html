@@ -26,7 +26,7 @@
     <div class="sidebar" style="height: 100%; overflow-y: auto;">
       <div class="sidebar-header">
         <h2>{{ 'DASHBOARD.ROOT_FOLDERS' | translate }}</h2>
-        <button class="create-root-button" (click)="showCreateFolderDialog()" *ngIf="isAdmin">
+        <button class="create-root-button" (click)="showCreateFolderDialog(true)" *ngIf="isAdmin">
           <i class="fas fa-folder-plus"></i>
           {{ 'DASHBOARD.CREATE_ROOT_FOLDER' | translate }}
         </button>
@@ -160,7 +160,7 @@
 
       <!-- Buttons for creating subfolders and importing files -->
       <div class="action-buttons" *ngIf="currentFolder !== null && !loading">
-        <button class="action-button" (click)="showCreateFolderDialog()"
+        <button class="action-button" (click)="showCreateFolderDialog(false)"
                 [disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)"
                 [class.disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)">
           <i class="fas fa-folder-plus"></i>
