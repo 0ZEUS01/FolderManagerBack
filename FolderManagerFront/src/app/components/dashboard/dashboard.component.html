@@ -651,8 +651,10 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="cancel-button" (click)="showManagePermissionsModal = false">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button class="save-button" (click)="savePermissions()">{{ 'PERMISSIONS.SAVE_PERMISSIONS' | translate }}</button>
+      <button class="cancel-button" (click)="showManagePermissionsModal = false">
+        {{ (activePermTab === 'current' ? 'COMMON.CLOSE' : 'COMMON.CANCEL') | translate }}
+      </button>
+      <button class="save-button" *ngIf="activePermTab === 'add'" (click)="savePermissions()">{{ 'PERMISSIONS.SAVE_PERMISSIONS' | translate }}</button>
     </div>
   </div>
 </div>

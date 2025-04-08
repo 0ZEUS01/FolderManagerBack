@@ -47,6 +47,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import com.cid.foldermanagerback.util.ShapefileUtil;
+
 @Service
 public class FileServiceImpl implements FileService {
 

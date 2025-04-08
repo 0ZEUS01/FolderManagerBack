@@ -1140,7 +1140,6 @@ export class DashboardComponent implements OnInit {
   // Save permissions for selected users
   savePermissions(): void {
     if (!this.permissionsFolder || this.selectedUsers.length === 0) {
-      this.showManagePermissionsModal = false;
       return;
     }
 
@@ -1152,8 +1151,14 @@ export class DashboardComponent implements OnInit {
     const processNextPermission = (index: number) => {
       if (index >= this.selectedUsers.length) {
         // All permissions processed
-        this.showManagePermissionsModal = false;
+        // Refresh the permissions list
+        this.loadFolderPermissions(this.permissionsFolder?.id || 0);
+        // Switch to Current Permissions tab
+        this.activePermTab = 'current';
+        // Clear selected users
         this.selectedUsers = [];
+        // Show success message
+        this.toastService.show('Permissions saved successfully', 'success');
         return;
       }
       
