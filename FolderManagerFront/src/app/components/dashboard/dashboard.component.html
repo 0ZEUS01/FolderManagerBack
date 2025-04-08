@@ -52,7 +52,7 @@
                (mousemove)="onFolderMouseMove($event)">
             <div class="folder-content">
               <i class="fas fa-folder"></i>
-              <span>{{ folder.name }}</span>
+              <span [title]="folder.name">{{ folder.name }}</span>
               <span class="pin-indicator" *ngIf="folder.pinned" title="Pinned folder">
                 <i class="fas fa-thumbtack"></i>
               </span>
@@ -202,7 +202,7 @@
                      (mouseup)="onFolderMouseUp(folder, $event)"
                      (mousemove)="onFolderMouseMove($event)">
                   <i class="fas fa-folder"></i>
-                  <span class="folder-name">{{ folder.name }}</span>
+                  <span class="folder-name" [title]="folder.name">{{ folder.name }}</span>
                   <span class="pin-indicator" *ngIf="folder.pinned" title="Pinned folder">
                     <i class="fas fa-thumbtack"></i>
                   </span>
@@ -253,7 +253,7 @@
                      (mousemove)="onFolderMouseMove($event)">
                   <i class="fas fa-folder"></i>
                   <div class="item-details">
-                    <span class="item-name">
+                    <span class="item-name" [title]="folder.name">
                       {{ folder.name }}
                       <i class="fas fa-thumbtack pin-icon" *ngIf="folder.pinned" title="Pinned folder"></i>
                     </span>
@@ -310,13 +310,14 @@
                    (click)="onFileClick(file)">
                 <div class="item-content">
                   <i class="fas" [ngClass]="getFileIcon(file)"></i>
-                  <span>{{ file.name }}</span>
+                  <span [title]="file.name">{{ file.name }}</span>
                 </div>
                 <button class="menu-button" (click)="toggleFileMenu(file, $event)">
                   <i class="fas fa-ellipsis-v"></i>
                 </button>
                 <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="previewFile(file, $event)"
+                          *ngIf="canPreviewFile(file)"
                           [disabled]="!isAdmin && !(file.permissions?.canRead)"
                           [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
                     <i class="fas fa-eye"></i> {{ 'FILE_MENU.PREVIEW' | translate }}
@@ -347,7 +348,7 @@
                 <div class="item-content extended">
                   <i class="fas" [ngClass]="getFileIcon(file)"></i>
                   <div class="item-details">
-                    <span class="item-name">{{ file.name }}</span>
+                    <span class="item-name" [title]="file.name">{{ file.name }}</span>
                     <span class="item-meta">
                       <span class="meta-item">
                         <i class="fas fa-calendar-alt"></i> {{ 'DASHBOARD.LAST_MODIFIED' | translate }}: {{ file.updatedAt | date:'medium' }}
@@ -363,6 +364,7 @@
                 </div>
                 <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="previewFile(file, $event)"
+                          *ngIf="canPreviewFile(file)"
                           [disabled]="!isAdmin && !(file.permissions?.canRead)"
                           [class.disabled]="!isAdmin && !(file.permissions?.canRead)">
                     <i class="fas fa-eye"></i> {{ 'FILE_MENU.PREVIEW' | translate }}

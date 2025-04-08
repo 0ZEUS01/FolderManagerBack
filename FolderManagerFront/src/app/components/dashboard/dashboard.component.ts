@@ -1739,7 +1739,7 @@ export class DashboardComponent implements OnInit {
     let mimeType = file.mimeType || '';
     
     if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension)) {
-      mimeType = `image/${extension}`;
+      mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
     } else if (extension === 'pdf') {
       mimeType = 'application/pdf';
     } else if (['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension)) {
@@ -1789,6 +1789,39 @@ export class DashboardComponent implements OnInit {
 
   getConfirmMessageParams(): { [key: string]: any } {
     return typeof this.confirmMessage === 'string' ? {} : this.confirmMessage.params;
+  }
+
+  canPreviewFile(file: FileDTO): boolean {
+    // If we already have a mime type, use it
+    if (file.mimeType && this.fileService.canPreview(file.mimeType)) {
+      return true;
+    }
+    
+    // Otherwise, determine based on extension
+    const extension = this.getFileExtension(file.name).toLowerCase();
+    
+    // Map extensions to mime types for preview check
+    let mimeType = '';
+    
+    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension)) {
+      mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
+    } else if (extension === 'pdf') {
+      mimeType = 'application/pdf';
+    } else if (['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension)) {
+      mimeType = 'application/x-esri-shape';
+    } else if (extension === 'txt') {
+      mimeType = 'text/plain';
+    } else if (['html', 'htm'].includes(extension)) {
+      mimeType = 'text/html';
+    } else if (extension === 'json') {
+      mimeType = 'application/json';
+    } else if (extension === 'xml') {
+      mimeType = 'application/xml';
+    } else if (extension === 'csv') {
+      mimeType = 'text/csv';
+    }
+    
+    return this.fileService.canPreview(mimeType);
   }
 }
 
