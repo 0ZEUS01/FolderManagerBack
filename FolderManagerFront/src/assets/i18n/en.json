@@ -162,5 +162,11 @@
     "TITLE": "Language",
     "ENGLISH": "English",
     "FRENCH": "French"
+  },
+  "THEME": {
+    "DARK": "Dark Mode",
+    "LIGHT": "Light Mode",
+    "SWITCH_TO_DARK": "Switch to Dark Mode",
+    "SWITCH_TO_LIGHT": "Switch to Light Mode"
   }
 } 

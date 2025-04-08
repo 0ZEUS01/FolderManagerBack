@@ -4,6 +4,7 @@
       <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
     </div>
     <div class="header-actions">
+      <app-theme-toggle></app-theme-toggle>
       <app-language-selector></app-language-selector>
       <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
         <button class="user-menu-button" (click)="toggleUserMenu()">

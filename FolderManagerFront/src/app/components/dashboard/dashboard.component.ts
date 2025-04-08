@@ -16,6 +16,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 import { FilePreviewComponent } from '../file-preview/file-preview.component';
 import { MatIconModule } from '@angular/material/icon';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
 // Define BreadcrumbItem interface
 interface BreadcrumbItem {
@@ -36,7 +37,8 @@ interface BreadcrumbItem {
     TranslateModule,
     LanguageSelectorComponent,
     FilePreviewComponent,
-    MatIconModule
+    MatIconModule,
+    ThemeToggleComponent
   ]
 })
 export class DashboardComponent implements OnInit {

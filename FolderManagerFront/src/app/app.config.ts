@@ -5,6 +5,8 @@ import { provideHttpClient, withInterceptors, HttpClient } from '@angular/common
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { TranslateModule, TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
+import { ThemeService } from './services/theme.service';
+
 // AoT requires an exported function for factories
 export function HttpLoaderFactory(http: HttpClient) {
   return new TranslateHttpLoader(http, './assets/i18n/', '.json');
@@ -17,6 +19,14 @@ export function initializeTranslateFactory(translate: TranslateService) {
     const savedLang = localStorage.getItem('preferredLanguage');
     translate.setDefaultLang('en');
     translate.use(savedLang || 'en');
+  };
+}
+
+// Initialize theme service
+export function initializeThemeFactory(themeService: ThemeService) {
+  return () => {
+    // Theme initialization happens in the ThemeService constructor
+    // This is just to make sure the service is created on startup
   };
 }
 
@@ -42,6 +52,11 @@ export const appConfig: ApplicationConfig = {
       deps: [TranslateService],
       multi: true
     },
-
+    {
+      provide: APP_INITIALIZER,
+      useFactory: initializeThemeFactory,
+      deps: [ThemeService],
+      multi: true
+    },
   ]
 };

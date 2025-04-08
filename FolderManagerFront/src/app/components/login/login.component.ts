@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +17,8 @@ import { LanguageSelectorComponent } from '../language-selector/language-selecto
     CommonModule, 
     ReactiveFormsModule, 
     TranslateModule, 
-    LanguageSelectorComponent
+    LanguageSelectorComponent,
+    ThemeToggleComponent
   ],
   standalone: true
 })
