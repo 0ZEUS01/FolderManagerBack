@@ -107,14 +107,10 @@ public class FileServiceImpl implements FileService {
             }
         }
         
-        // Store the physical file
-        String filePath = fileStorageService.storeFile(multipartFile, folder != null ? folder.getId() : null);
-        
-        // Create the file database record
+        // Create the file database record first to get the ID
         File file = new File();
         file.setName(multipartFile.getOriginalFilename());
         file.setParentFolder(parentFolder); // Will be null for root files
-        file.setPath(filePath);
         file.setSize(multipartFile.getSize()); // Set the file size
         
         // Try to determine content type
@@ -124,8 +120,15 @@ public class FileServiceImpl implements FileService {
             file.setContentType("application/octet-stream"); // Default content type
         }
         
-        // Save the file first
+        // Save the file first to get an ID
         File savedFile = fileRepository.save(file);
+        
+        // Now store the physical file with ID in the filename
+        String filePath = fileStorageService.storeFile(multipartFile, folder != null ? folder.getId() : null, savedFile.getId());
+        
+        // Update the file path
+        savedFile.setPath(filePath);
+        savedFile = fileRepository.save(savedFile);
         
         // Grant full permissions to the user who uploaded the file
         permissionService.setUserPermission(user, parentFolder, true, true, true, true);

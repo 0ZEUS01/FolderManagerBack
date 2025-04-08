@@ -15,9 +15,10 @@ public interface FileStorageService {
      * Store a file in the file system
      * @param file The multipart file to store
      * @param folderId The folder ID to store the file in (or null for root)
+     * @param fileId The ID of the file in the database
      * @return The file path where the file was stored
      */
-    String storeFile(MultipartFile file, Long folderId);
+    String storeFile(MultipartFile file, Long folderId, Long fileId);
     
     /**
      * Load a file as a byte array

@@ -26,9 +26,13 @@ public class FileStorageServiceImpl implements FileStorageService {
     private String uploadDir;
 
     @Override
-    public String storeFile(MultipartFile file, Long folderId) {
+    public String storeFile(MultipartFile file, Long folderId, Long fileId) {
         // Clean file name
-        String fileName = StringUtils.cleanPath(file.getOriginalFilename());
+        String originalFileName = StringUtils.cleanPath(file.getOriginalFilename());
+        
+        // Create the new file name with ID prefix
+        String fileName = fileId + "_" + originalFileName;
+        
         try {
             // Build the folder path: uploadDir/folderId or uploadDir/root for root files
             Path folderPath = folderId != null ? 
