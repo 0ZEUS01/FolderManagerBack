@@ -9,6 +9,8 @@ public interface UserService {
     User registerUser(User user);
     Optional<User> getUserById(Long id);
     Optional<User> getUserByUsername(String username);
+    Optional<User> getUserByEmail(String email);
+    Optional<User> getUserByUsernameOrEmail(String usernameOrEmail);
     List<User> getAllUsers();
     User updateUser(User user);
     void deleteUser(Long id);

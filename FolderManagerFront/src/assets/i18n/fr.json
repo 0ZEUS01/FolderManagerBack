@@ -28,12 +28,15 @@
     "USERNAME": "Nom d'utilisateur",
     "USERNAME_PLACEHOLDER": "Entrez votre nom d'utilisateur",
     "USERNAME_REQUIRED": "Le nom d'utilisateur est requis",
+    "USERNAME_OR_EMAIL": "Nom d'utilisateur ou Email",
+    "USERNAME_OR_EMAIL_PLACEHOLDER": "Entrez votre nom d'utilisateur ou email",
+    "USERNAME_OR_EMAIL_REQUIRED": "Le nom d'utilisateur ou l'email est requis",
     "PASSWORD": "Mot de passe",
     "PASSWORD_PLACEHOLDER": "Entrez votre mot de passe",
     "PASSWORD_REQUIRED": "Le mot de passe est requis",
     "PASSWORD_MINLENGTH": "Le mot de passe doit comporter au moins 6 caractères",
     "LOGIN_BUTTON": "Connexion",
-    "INVALID_CREDENTIALS": "Nom d'utilisateur ou mot de passe invalide",
+    "INVALID_CREDENTIALS": "Nom d'utilisateur, email ou mot de passe invalide",
     "LOGIN_FAILED": "Échec de la connexion. Veuillez réessayer plus tard."
   },
   "REGISTER": {

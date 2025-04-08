@@ -9,16 +9,16 @@
     <h2>{{ 'LOGIN.WELCOME' | translate }}</h2>
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
       <div class="form-group">
-        <label for="username">{{ 'LOGIN.USERNAME' | translate }}</label>
+        <label for="username">{{ 'LOGIN.USERNAME_OR_EMAIL' | translate }}</label>
         <input
           type="text"
           id="username"
           formControlName="username"
           class="form-control"
-          placeholder="{{ 'LOGIN.USERNAME_PLACEHOLDER' | translate }}"
+          placeholder="{{ 'LOGIN.USERNAME_OR_EMAIL_PLACEHOLDER' | translate }}"
         />
         <div class="error-message" *ngIf="loginForm.get('username')?.errors?.['required'] && loginForm.get('username')?.touched">
-          {{ 'LOGIN.USERNAME_REQUIRED' | translate }}
+          {{ 'LOGIN.USERNAME_OR_EMAIL_REQUIRED' | translate }}
         </div>
       </div>
 

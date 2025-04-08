@@ -76,8 +76,8 @@ export class AuthService {
     });
   }
 
-  login(username: string, password: string): Observable<AuthResponse> {
-    const credentials = btoa(`${username}:${password}`);
+  login(usernameOrEmail: string, password: string): Observable<AuthResponse> {
+    const credentials = btoa(`${usernameOrEmail}:${password}`);
     const headers = this.getHeaders().set('Authorization', `Basic ${credentials}`);
 
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, {}, { headers })

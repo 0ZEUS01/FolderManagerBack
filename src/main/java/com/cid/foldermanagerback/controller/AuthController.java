@@ -115,8 +115,8 @@ public class AuthController {
             return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
         }
 
-        String username = authentication.getName();
-        Optional<User> userOpt = userService.getUserByUsername(username);
+        String usernameOrEmail = authentication.getName();
+        Optional<User> userOpt = userService.getUserByUsernameOrEmail(usernameOrEmail);
         
         if (userOpt.isPresent()) {
             User user = userOpt.get();

@@ -47,9 +47,9 @@ export class LoginComponent implements OnInit {
       this.isSubmitting = true;
       this.error = null;
       
-      const { username, password } = this.loginForm.value;
+      const { username: usernameOrEmail, password } = this.loginForm.value;
       
-      this.authService.login(username, password)
+      this.authService.login(usernameOrEmail, password)
         .pipe(
           finalize(() => {
             this.isSubmitting = false;

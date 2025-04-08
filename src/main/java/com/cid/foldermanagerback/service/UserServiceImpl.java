@@ -43,6 +43,24 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Optional<User> getUserByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
+
+    @Override
+    public Optional<User> getUserByUsernameOrEmail(String usernameOrEmail) {
+        // First try to find by username
+        Optional<User> user = getUserByUsername(usernameOrEmail);
+        
+        // If not found, try to find by email
+        if (user.isEmpty()) {
+            user = getUserByEmail(usernameOrEmail);
+        }
+        
+        return user;
+    }
+
+    @Override
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
