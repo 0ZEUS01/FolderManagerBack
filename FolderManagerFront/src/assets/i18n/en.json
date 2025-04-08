@@ -11,6 +11,7 @@
     "SAVE": "Save",
     "SAVE_CHANGES": "Save Changes",
     "PROFILE": "Profile",
+    "REGISTER_USER": "Register User",
     "LOGOUT": "Logout",
     "LOADING": "Loading...",
     "SEARCH": "Search",
@@ -19,6 +20,25 @@
     "YES": "Yes",
     "NO": "No",
     "CLOSE": "Close"
+  },
+  "REGISTER": {
+    "CREATE_ACCOUNT": "Create New User",
+    "USERNAME": "Username",
+    "USERNAME_PLACEHOLDER": "Choose a username",
+    "USERNAME_REQUIRED": "Username is required",
+    "USERNAME_MINLENGTH": "Username must be at least 3 characters",
+    "EMAIL": "Email",
+    "EMAIL_PLACEHOLDER": "Enter email address",
+    "EMAIL_REQUIRED": "Email is required",
+    "EMAIL_INVALID": "Please enter a valid email address",
+    "PASSWORD": "Password",
+    "PASSWORD_PLACEHOLDER": "Enter password",
+    "PASSWORD_REQUIRED": "Password is required",
+    "PASSWORD_MINLENGTH": "Password must be at least 6 characters",
+    "CONFIRM_PASSWORD": "Confirm Password",
+    "CONFIRM_PASSWORD_PLACEHOLDER": "Confirm your password",
+    "PASSWORDS_MISMATCH": "Passwords do not match",
+    "SUBMIT": "Register User"
   },
   "DASHBOARD": {
     "ROOT_FOLDERS": "Root Folders",

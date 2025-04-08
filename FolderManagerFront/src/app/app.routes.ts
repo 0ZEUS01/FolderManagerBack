@@ -19,6 +19,19 @@ const authGuard = () => {
   return router.parseUrl('/login');
 };
 
+// Admin guard function (for routes that require admin privileges)
+const adminGuard = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  const currentUser = authService.getCurrentUser();
+  if (authService.isAuthenticated() && currentUser?.isAdmin) {
+    return true;
+  }
+
+  return router.parseUrl('/dashboard');
+};
+
 // Public guard function (for login/register pages)
 const publicGuard = () => {
   const authService = inject(AuthService);
@@ -45,7 +58,7 @@ export const routes: Routes = [
   { 
     path: 'register', 
     component: RegisterComponent,
-    canActivate: [() => publicGuard()]
+    canActivate: [() => adminGuard()]
   },
   {
     path: 'dashboard',

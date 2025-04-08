@@ -11,6 +11,7 @@
     "SAVE": "Enregistrer",
     "SAVE_CHANGES": "Enregistrer les modifications",
     "PROFILE": "Profil",
+    "REGISTER_USER": "Inscrire un utilisateur",
     "LOGOUT": "Déconnexion",
     "LOADING": "Chargement...",
     "SEARCH": "Rechercher",
@@ -19,6 +20,25 @@
     "YES": "Oui",
     "NO": "Non",
     "CLOSE": "Fermer"
+  },
+  "REGISTER": {
+    "CREATE_ACCOUNT": "Créer un nouvel utilisateur",
+    "USERNAME": "Nom d'utilisateur",
+    "USERNAME_PLACEHOLDER": "Choisir un nom d'utilisateur",
+    "USERNAME_REQUIRED": "Le nom d'utilisateur est requis",
+    "USERNAME_MINLENGTH": "Le nom d'utilisateur doit comporter au moins 3 caractères",
+    "EMAIL": "Email",
+    "EMAIL_PLACEHOLDER": "Entrer l'adresse email",
+    "EMAIL_REQUIRED": "L'email est requis",
+    "EMAIL_INVALID": "Veuillez saisir une adresse email valide",
+    "PASSWORD": "Mot de passe",
+    "PASSWORD_PLACEHOLDER": "Entrer le mot de passe",
+    "PASSWORD_REQUIRED": "Le mot de passe est requis",
+    "PASSWORD_MINLENGTH": "Le mot de passe doit comporter au moins 6 caractères",
+    "CONFIRM_PASSWORD": "Confirmer le mot de passe",
+    "CONFIRM_PASSWORD_PLACEHOLDER": "Confirmer votre mot de passe",
+    "PASSWORDS_MISMATCH": "Les mots de passe ne correspondent pas",
+    "SUBMIT": "Inscrire l'utilisateur"
   },
   "DASHBOARD": {
     "ROOT_FOLDERS": "Dossiers racines",

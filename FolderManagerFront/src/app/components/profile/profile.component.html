@@ -10,10 +10,13 @@
       </button>
       <div class="user-dropdown" *ngIf="showUserMenu">
         <button (click)="router.navigate(['/dashboard'])">
-          <i class="fas fa-home"></i> Home
+          <i class="fas fa-home"></i> {{ 'COMMON.HOME' | translate }}
+        </button>
+        <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
+          <i class="fas fa-user-plus"></i> {{ 'COMMON.REGISTER_USER' | translate }}
         </button>
         <button (click)="logout()">
-          <i class="fas fa-sign-out-alt"></i> Logout
+          <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}
         </button>
       </div>
     </div>

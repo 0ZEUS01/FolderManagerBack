@@ -4,12 +4,22 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateModule } from '@ngx-translate/core';
+import { ClickOutsideDirective } from '../../directives/click-outside.directive';
+import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss'],
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    CommonModule, 
+    ReactiveFormsModule, 
+    RouterLink, 
+    TranslateModule, 
+    ClickOutsideDirective,
+    LanguageSelectorComponent
+  ],
   standalone: true
 })
 export class RegisterComponent implements OnInit {
@@ -17,11 +27,14 @@ export class RegisterComponent implements OnInit {
   error: string | null = null;
   fieldErrors: { [key: string]: string } = {};
   isSubmitting = false;
+  username: string = '';
+  showUserMenu = false;
+  isAdmin: boolean = false;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    public router: Router
   ) {
     this.registerForm = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3)]],
@@ -34,8 +47,21 @@ export class RegisterComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (this.authService.isAuthenticated()) {
+    // Only redirect non-admin users
+    if (this.authService.isAuthenticated() && !this.authService.getCurrentUser()?.isAdmin) {
       this.router.navigate(['/dashboard']);
+    }
+    this.loadUsername();
+  }
+
+  loadUsername(): void {
+    const user = this.authService.getCurrentUser();
+    if (user) {
+      this.username = user.username;
+      this.isAdmin = user.isAdmin || false;
+    } else {
+      this.username = 'User';
+      this.isAdmin = false;
     }
   }
 
@@ -43,6 +69,19 @@ export class RegisterComponent implements OnInit {
     return g.get('password')?.value === g.get('confirmPassword')?.value
       ? null
       : { mismatch: true };
+  }
+
+  toggleUserMenu(): void {
+    this.showUserMenu = !this.showUserMenu;
+  }
+
+  closeUserMenu(): void {
+    this.showUserMenu = false;
+  }
+
+  logout(): void {
+    this.showUserMenu = false;
+    this.authService.logout();
   }
 
   onSubmit(): void {

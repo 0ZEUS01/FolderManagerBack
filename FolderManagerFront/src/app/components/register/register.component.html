@@ -1,97 +1,133 @@
-<div class="register-container">
-  <div class="register-card">
+<div class="dashboard-container">
+  <!-- Header section similar to profile page -->
+  <div class="header">
     <div class="logo-container">
-      <img src="assets/images/logo.png" alt="Company Logo" class="logo">
+      <img src="assets/images/logo.png" alt="Company Logo" class="logo" (click)="router.navigate(['/dashboard'])">
     </div>
-    <h2>Create Account</h2>
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
-      <div class="form-group">
-        <label for="username">Username</label>
-        <input
-          type="text"
-          id="username"
-          formControlName="username"
-          class="form-control"
-          [class.is-invalid]="registerForm.get('username')?.invalid && (registerForm.get('username')?.dirty || registerForm.get('username')?.touched) || fieldErrors['username']"
-          placeholder="Choose a username"
-        />
-        <div class="invalid-feedback" *ngIf="registerForm.get('username')?.errors?.['required'] && (registerForm.get('username')?.dirty || registerForm.get('username')?.touched)">
-          Username is required
-        </div>
-        <div class="invalid-feedback" *ngIf="registerForm.get('username')?.errors?.['minlength']">
-          Username must be at least 3 characters
-        </div>
-        <div class="invalid-feedback" *ngIf="fieldErrors['username']">
-          {{ fieldErrors['username'] }}
+    <div class="header-actions">
+      <app-language-selector></app-language-selector>
+      <div class="user-menu" clickOutside (clickOutside)="closeUserMenu()">
+        <button class="user-menu-button" (click)="toggleUserMenu()">
+          <i class="fas fa-user-circle"></i>
+          <span class="user-name">{{ username }}</span>
+        </button>
+        <div class="user-dropdown" *ngIf="showUserMenu">
+          <button (click)="router.navigate(['/dashboard'])">
+            <i class="fas fa-home"></i> {{ 'COMMON.HOME' | translate }}
+          </button>
+          <button *ngIf="isAdmin" (click)="router.navigate(['/register'])">
+            <i class="fas fa-user"></i> {{ 'COMMON.PROFILE' | translate }}
+          </button>
+          <button (click)="logout()">
+            <i class="fas fa-sign-out-alt"></i> {{ 'COMMON.LOGOUT' | translate }}
+          </button>
         </div>
       </div>
+    </div>
+  </div>
 
-      <div class="form-group">
-        <label for="email">Email</label>
-        <input
-          type="email"
-          id="email"
-          formControlName="email"
-          class="form-control"
-          [class.is-invalid]="registerForm.get('email')?.invalid && (registerForm.get('email')?.dirty || registerForm.get('email')?.touched) || fieldErrors['email']"
-          placeholder="Enter your email"
-        />
-        <div class="invalid-feedback" *ngIf="registerForm.get('email')?.errors?.['required'] && (registerForm.get('email')?.dirty || registerForm.get('email')?.touched)">
-          Email is required
-        </div>
-        <div class="invalid-feedback" *ngIf="registerForm.get('email')?.errors?.['email']">
-          Please enter a valid email address
-        </div>
-        <div class="invalid-feedback" *ngIf="fieldErrors['email']">
-          {{ fieldErrors['email'] }}
+  <div class="main-content">
+    <div class="content-area">
+      <div class="register-content">
+        <div class="register-section">
+          <div class="section-header">
+            <h2>{{ 'REGISTER.CREATE_ACCOUNT' | translate }}</h2>
+          </div>
+          
+          <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="username">{{ 'REGISTER.USERNAME' | translate }}</label>
+                <input
+                  type="text"
+                  id="username"
+                  formControlName="username"
+                  class="form-control"
+                  [class.is-invalid]="registerForm.get('username')?.invalid && (registerForm.get('username')?.dirty || registerForm.get('username')?.touched) || fieldErrors['username']"
+                  placeholder="{{ 'REGISTER.USERNAME_PLACEHOLDER' | translate }}"
+                />
+                <div class="invalid-feedback" *ngIf="registerForm.get('username')?.errors?.['required'] && (registerForm.get('username')?.dirty || registerForm.get('username')?.touched)">
+                  {{ 'REGISTER.USERNAME_REQUIRED' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="registerForm.get('username')?.errors?.['minlength']">
+                  {{ 'REGISTER.USERNAME_MINLENGTH' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="fieldErrors['username']">
+                  {{ fieldErrors['username'] }}
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="email">{{ 'REGISTER.EMAIL' | translate }}</label>
+                <input
+                  type="email"
+                  id="email"
+                  formControlName="email"
+                  class="form-control"
+                  [class.is-invalid]="registerForm.get('email')?.invalid && (registerForm.get('email')?.dirty || registerForm.get('email')?.touched) || fieldErrors['email']"
+                  placeholder="{{ 'REGISTER.EMAIL_PLACEHOLDER' | translate }}"
+                />
+                <div class="invalid-feedback" *ngIf="registerForm.get('email')?.errors?.['required'] && (registerForm.get('email')?.dirty || registerForm.get('email')?.touched)">
+                  {{ 'REGISTER.EMAIL_REQUIRED' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="registerForm.get('email')?.errors?.['email']">
+                  {{ 'REGISTER.EMAIL_INVALID' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="fieldErrors['email']">
+                  {{ fieldErrors['email'] }}
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="password">{{ 'REGISTER.PASSWORD' | translate }}</label>
+                <input
+                  type="password"
+                  id="password"
+                  formControlName="password"
+                  class="form-control"
+                  [class.is-invalid]="registerForm.get('password')?.invalid && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched) || fieldErrors['password']"
+                  placeholder="{{ 'REGISTER.PASSWORD_PLACEHOLDER' | translate }}"
+                />
+                <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['required'] && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched)">
+                  {{ 'REGISTER.PASSWORD_REQUIRED' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['minlength']">
+                  {{ 'REGISTER.PASSWORD_MINLENGTH' | translate }}
+                </div>
+                <div class="invalid-feedback" *ngIf="fieldErrors['password']">
+                  {{ fieldErrors['password'] }}
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="confirmPassword">{{ 'REGISTER.CONFIRM_PASSWORD' | translate }}</label>
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  formControlName="confirmPassword"
+                  class="form-control"
+                  [class.is-invalid]="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched"
+                  placeholder="{{ 'REGISTER.CONFIRM_PASSWORD_PLACEHOLDER' | translate }}"
+                />
+                <div class="invalid-feedback" *ngIf="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched">
+                  {{ 'REGISTER.PASSWORDS_MISMATCH' | translate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="error-message" *ngIf="error">{{ error }}</div>
+
+            <div class="form-actions">
+              <button type="submit" [disabled]="!registerForm.valid || isSubmitting" class="register-button">
+                <i class="fas fa-user-plus"></i> {{ 'REGISTER.SUBMIT' | translate }}
+                <span class="spinner" *ngIf="isSubmitting"></span>
+              </button>
+            </div>
+          </form>
         </div>
       </div>
-
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input
-          type="password"
-          id="password"
-          formControlName="password"
-          class="form-control"
-          [class.is-invalid]="registerForm.get('password')?.invalid && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched) || fieldErrors['password']"
-          placeholder="Choose a password"
-        />
-        <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['required'] && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched)">
-          Password is required
-        </div>
-        <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['minlength']">
-          Password must be at least 6 characters
-        </div>
-        <div class="invalid-feedback" *ngIf="fieldErrors['password']">
-          {{ fieldErrors['password'] }}
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="confirmPassword">Confirm Password</label>
-        <input
-          type="password"
-          id="confirmPassword"
-          formControlName="confirmPassword"
-          class="form-control"
-          [class.is-invalid]="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched"
-          placeholder="Confirm your password"
-        />
-        <div class="invalid-feedback" *ngIf="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched">
-          Passwords do not match
-        </div>
-      </div>
-
-      <div class="error-message" *ngIf="error">{{ error }}</div>
-
-      <button type="submit" [disabled]="!registerForm.valid" class="register-button">
-        Register
-      </button>
-
-      <div class="login-link">
-        Already have an account? <a routerLink="/login">Login here</a>
-      </div>
-    </form>
+    </div>
   </div>
 </div>

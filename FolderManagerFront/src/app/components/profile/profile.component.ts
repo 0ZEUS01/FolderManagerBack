@@ -5,13 +5,14 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../models/user.model';
 import { ClickOutsideDirective } from '../../directives/click-outside.directive';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, ClickOutsideDirective]
+  imports: [CommonModule, FormsModule, ClickOutsideDirective, TranslateModule]
 })
 export class ProfileComponent implements OnInit {
   user: User | null = null;
@@ -21,6 +22,7 @@ export class ProfileComponent implements OnInit {
   successMessage = '';
   showUserMenu = false;
   username: string = '';
+  isAdmin: boolean = false;
 
   editForm = {
     username: '',
@@ -55,8 +57,10 @@ export class ProfileComponent implements OnInit {
     const user = this.authService.getCurrentUser();
     if (user) {
       this.username = user.username;
+      this.isAdmin = user.isAdmin || false;
     } else {
       this.username = 'User';
+      this.isAdmin = false;
     }
   }
 
