@@ -1,11 +1,12 @@
-<div class="pdf-viewer-container">
+<div class="pdf-viewer" [class.fullscreen]="scale > 1" [class.dark-theme]="isDarkTheme">
+  <!-- Loading indicator -->
   <div class="loading-overlay" *ngIf="isLoading">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-  
-  <!-- Error display -->
+
+  <!-- Error message -->
   <div class="error-message" *ngIf="!isLoading && pdfLoadError">
     <i class="fas fa-exclamation-triangle"></i>
     <p>{{ errorMessage }}</p>
@@ -18,44 +19,44 @@
       </button>
     </div>
   </div>
-  
-  <!-- PDF.js rendering approach -->
-  <ng-container *ngIf="!isLoading && !pdfLoadError">
-    <!-- Controls shown when PDF is loaded successfully -->
-    <div class="pdf-controls">
+
+  <!-- PDF tools -->
+  <div class="pdf-tools" *ngIf="!isLoading && !pdfLoadError">
+    <div class="tool-group">
+      <button (click)="zoomOut()" class="tool-button" title="Zoom Out">
+        <i class="fas fa-search-minus"></i>
+      </button>
+      <span class="zoom-level">{{ (scale * 100).toFixed(0) }}%</span>
+      <button (click)="zoomIn()" class="tool-button" title="Zoom In">
+        <i class="fas fa-search-plus"></i>
+      </button>
+    </div>
+
+    <div class="tool-group">
+      <button (click)="scrollToPage(currentPage - 1)" class="tool-button" [disabled]="currentPage <= 1" title="Previous Page">
+        <i class="fas fa-chevron-left"></i>
+      </button>
       <div class="page-navigation">
-        <button (click)="scrollToPage(currentPage - 1)" [disabled]="currentPage <= 1" class="btn btn-control">
-          <i class="bi bi-chevron-left"></i>
-        </button>
-        
-        <span class="page-info">
-          <input type="number" 
-                 [value]="currentPage" 
-                 (change)="goToPage($event)" 
-                 min="1" 
-                 [max]="totalPages"
-                 class="page-input"> 
-          / {{ totalPages }}
-        </span>
-        
-        <button (click)="scrollToPage(currentPage + 1)" [disabled]="currentPage >= totalPages" class="btn btn-control">
-          <i class="bi bi-chevron-right"></i>
-        </button>
+        <input type="number" [value]="currentPage" (change)="goToPage($event)" min="1" [max]="totalPages" class="page-input">
+        <span class="page-count">/ {{ totalPages }}</span>
       </div>
-      
-      <div class="zoom-controls">
-        <button (click)="zoomOut()" class="btn btn-control">
-          <i class="bi bi-zoom-out"></i>
-        </button>
-        <span class="zoom-level">{{ (scale * 100) | number:'1.0-0' }}%</span>
-        <button (click)="zoomIn()" class="btn btn-control">
-          <i class="bi bi-zoom-in"></i>
-        </button>
-      </div>
+      <button (click)="scrollToPage(currentPage + 1)" class="tool-button" [disabled]="currentPage >= totalPages" title="Next Page">
+        <i class="fas fa-chevron-right"></i>
+      </button>
     </div>
-    
-    <div class="pdf-content" #pdfContainer (scroll)="onScroll($event)">
-      <!-- All PDF pages will be rendered here -->
+
+    <div class="tool-group">
+      <button (click)="toggleTheme()" class="tool-button" title="Toggle Theme">
+        <i class="fas" [ngClass]="isDarkTheme ? 'fa-sun' : 'fa-moon'"></i>
+      </button>
+      <button (click)="downloadPdf()" class="tool-button" title="Download PDF">
+        <i class="fas fa-download"></i>
+      </button>
     </div>
-  </ng-container>
+  </div>
+
+  <!-- PDF container -->
+  <div #pdfContainer class="pdf-container" (scroll)="onScroll($event)" *ngIf="!isLoading && !pdfLoadError">
+    <!-- PDF pages will be rendered here -->
+  </div>
 </div> 

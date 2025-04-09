@@ -1,22 +1,23 @@
-<div class="map-viewer-container" [class.fullscreen]="isFullscreen">
+<div class="map-viewer" [class.fullscreen]="isFullscreen" [class.dark-theme]="isDarkTheme">
   <div class="map-toolbar">
     <h3 class="file-name" *ngIf="fileName">{{ fileName }}</h3>
     
     <div class="toolbar-actions">
-      <button class="btn toolbar-btn" (click)="toggleFullscreen()">
+      <button class="btn toolbar-btn" (click)="toggleTheme()" title="Toggle Theme">
+        <i class="fas" [ngClass]="isDarkTheme ? 'fa-sun' : 'fa-moon'"></i>
+      </button>
+      <button class="btn toolbar-btn" (click)="toggleFullscreen()" title="Toggle Fullscreen">
         <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
-        {{ isFullscreen ? 'Exit Fullscreen' : 'Fullscreen' }}
       </button>
     </div>
   </div>
   
   <div class="loading-overlay" *ngIf="isLoading">
-    <div class="loading-content">
-      <div class="spinner"></div>
-      <div class="loading-text">Loading shapefile data...</div>
-      <div class="progress-bar">
-        <div class="progress-bar-inner" [style.width.%]="loadingProgress"></div>
+    <div class="progress-container">
+      <div class="spinner">
+        <i class="fas fa-circle-notch fa-spin"></i>
       </div>
+      <div class="progress-text">Loading... {{ loadingProgress }}%</div>
     </div>
   </div>
   

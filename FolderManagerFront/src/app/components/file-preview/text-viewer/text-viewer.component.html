@@ -1,4 +1,4 @@
-<div class="text-viewer" [class.fullscreen]="isFullscreen">
+<div class="text-viewer" [class.fullscreen]="isFullscreen" [class.dark-theme]="isDarkTheme">
   <!-- Loading indicator -->
   <div class="loading-overlay" *ngIf="isLoading">
     <div class="spinner-border text-primary" role="status">
@@ -23,6 +23,9 @@
     <button (click)="resetFontSize()" class="tool-button" title="Reset Font Size">
       <i class="fas fa-sync-alt"></i>
     </button>
+    <button (click)="toggleTheme()" class="tool-button" title="Toggle Theme">
+      <i class="fas" [ngClass]="isDarkTheme ? 'fa-sun' : 'fa-moon'"></i>
+    </button>
     <button (click)="toggleFullscreen()" class="tool-button" title="Toggle Fullscreen">
       <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
     </button>
@@ -30,6 +33,6 @@
 
   <!-- Text container -->
   <div class="text-container" *ngIf="!isLoading && !loadError">
-    <pre [style.fontSize.px]="fontSize">{{ textContent }}</pre>
+    <pre [style.fontSize.px]="fontSize"><code [innerHTML]="highlightedContent"></code></pre>
   </div>
 </div> 

@@ -39,6 +39,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   loadAttempts: number = 0;
   maxLoadAttempts: number = 2;
   pdfData: Uint8Array | null = null;
+  isDarkTheme: boolean = true;
   
   private canvases: HTMLCanvasElement[] = [];
   private viewInitialized = false;
@@ -290,10 +291,11 @@ export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
           bottom: rect.bottom - containerRect.top + scrollTop
         });
         
-        // Render the PDF page to the canvas
+        // Render the PDF page to the canvas with white background
         const renderContext = {
           canvasContext: canvas.getContext('2d'),
-          viewport: viewport
+          viewport: viewport,
+          background: 'rgb(255, 255, 255)'
         };
         
         await page.render(renderContext).promise;
@@ -334,5 +336,13 @@ export class PdfViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     
     // Default to first page if no match found
     return 1;
+  }
+
+  toggleTheme(): void {
+    this.isDarkTheme = !this.isDarkTheme;
+    // Re-render pages to apply theme
+    if (this.pdfDoc) {
+      this.renderAllPages();
+    }
   }
 }

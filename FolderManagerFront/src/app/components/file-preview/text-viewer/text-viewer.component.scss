@@ -2,9 +2,35 @@
   position: relative;
   width: 100%;
   height: 100%;
-  background: white;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
+  transition: all 0.3s ease;
+
+  &.dark-theme {
+    background: #1e1e1e;
+    color: #d4d4d4;
+
+    .text-tools {
+      background: #252526;
+      border-bottom: 1px solid #3e3e42;
+    }
+
+    .tool-button {
+      color: #d4d4d4;
+
+      &:hover {
+        background: #3e3e42;
+      }
+    }
+
+    .text-container {
+      pre {
+        color: #d4d4d4;
+        background: #1e1e1e;
+      }
+    }
+  }
 
   &.fullscreen {
     position: fixed;
@@ -49,6 +75,7 @@
   gap: 0.5rem;
   background: #f8f9fa;
   border-bottom: 1px solid #dee2e6;
+  transition: all 0.3s ease;
 }
 
 .tool-button {
@@ -57,9 +84,15 @@
   background: none;
   cursor: pointer;
   border-radius: 0.25rem;
+  color: #495057;
+  transition: all 0.2s ease;
 
   &:hover {
     background: #e9ecef;
+  }
+
+  i {
+    font-size: 1rem;
   }
 }
 
@@ -72,6 +105,16 @@
     margin: 0;
     white-space: pre-wrap;
     word-wrap: break-word;
-    font-family: monospace;
+    font-family: 'Fira Code', 'Consolas', 'Monaco', 'Andale Mono', 'Ubuntu Mono', monospace;
+    line-height: 1.5;
+    tab-size: 4;
+    -moz-tab-size: 4;
+    transition: all 0.3s ease;
+    border-radius: 4px;
+    padding: 1rem;
+
+    code {
+      font-family: inherit;
+    }
   }
 } 

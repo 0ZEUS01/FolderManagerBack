@@ -24,10 +24,16 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   
   private map: L.Map | null = null;
   private geoJsonLayer: L.GeoJSON | null = null;
+  private tileLayer: L.TileLayer | null = null;
   
   isFullscreen: boolean = false;
   isLoading: boolean = true;
   loadingProgress: number = 0;
+  isDarkTheme: boolean = true;
+  
+  // Map tile layer URLs
+  private readonly lightTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  private readonly darkTileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
   
   // Data properties
   geoJsonData: GeoJsonData | null = null;
@@ -167,17 +173,34 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
       // Initialize the map with default view
       this.map = L.map(this.mapContainer.nativeElement).setView([0, 0], 2);
       
-      // Add the OpenStreetMap tiles
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(this.map);
+      // Add the tile layer based on current theme
+      this.updateTileLayer();
       
       // Add a scale control
       L.control.scale().addTo(this.map);
     } catch (error) {
       this.handleError('Failed to initialize map');
     }
+  }
+  
+  private updateTileLayer(): void {
+    if (!this.map) return;
+
+    // Remove existing tile layer if it exists
+    if (this.tileLayer) {
+      this.map.removeLayer(this.tileLayer);
+    }
+
+    // Create new tile layer based on theme
+    const tileUrl = this.isDarkTheme ? this.darkTileUrl : this.lightTileUrl;
+    const attribution = this.isDarkTheme 
+      ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+    this.tileLayer = L.tileLayer(tileUrl, {
+      maxZoom: 19,
+      attribution: attribution
+    }).addTo(this.map);
   }
   
   /**
@@ -275,31 +298,21 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
         this.map.removeLayer(this.geoJsonLayer);
       }
       
-      // Create a new GeoJSON layer
+      // Create a new GeoJSON layer with theme-aware styling
       this.geoJsonLayer = L.geoJSON(this.geoJsonData as any, {
-        style: (feature) => {
-          return {
-            color: '#3388ff',
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.2,
-            fillColor: '#3388ff'
-          };
-        },
+        style: () => this.getGeoJsonStyle(),
         pointToLayer: (geoJsonPoint, latlng) => {
           return L.circleMarker(latlng, {
             radius: 8,
-            fillColor: "#ff7800",
-            color: "#000",
+            fillColor: this.isDarkTheme ? "#ff9f40" : "#ff7800",
+            color: this.isDarkTheme ? "#ffffff" : "#000000",
             weight: 1,
             opacity: 1,
             fillOpacity: 0.8
           });
         },
         onEachFeature: (feature, layer) => {
-          // Add a popup for each feature showing its properties
           if (feature.properties) {
-            // Filter out empty properties
             const filteredProps = Object.keys(feature.properties)
               .filter(key => feature.properties[key] !== null && feature.properties[key] !== undefined)
               .reduce((obj, key) => {
@@ -307,7 +320,6 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
                 return obj;
               }, {} as any);
             
-            // Save the attributes for display in the attributes panel
             if (Object.keys(filteredProps).length > 0 && !this.attributes.length) {
               this.attributes = [filteredProps];
             }
@@ -317,7 +329,6 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       }).addTo(this.map);
       
-      // Fit the map to the bounds of the GeoJSON data
       if (this.geoJsonLayer.getBounds().isValid()) {
         this.bounds = this.geoJsonLayer.getBounds();
         this.map.fitBounds(this.bounds);
@@ -331,7 +342,7 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
    * Create HTML content for feature popup
    */
   private createPopupContent(properties: any): string {
-    let content = '<div class="feature-popup">';
+    let content = `<div class="feature-popup ${this.isDarkTheme ? 'dark-theme' : ''}">`;
     
     for (const key in properties) {
       content += `<div><strong>${key}:</strong> ${properties[key]}</div>`;
@@ -383,5 +394,28 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
         this.isPlaceholderData = false;
       }
     }
+  }
+  
+  toggleTheme(): void {
+    this.isDarkTheme = !this.isDarkTheme;
+    this.updateTileLayer();
+    this.updateGeoJsonStyle();
+  }
+  
+  private updateGeoJsonStyle(): void {
+    if (!this.geoJsonLayer) return;
+
+    const style = this.getGeoJsonStyle();
+    this.geoJsonLayer.setStyle(style);
+  }
+  
+  private getGeoJsonStyle(): L.PathOptions {
+    return {
+      color: this.isDarkTheme ? '#4a9eff' : '#3388ff',
+      weight: 2,
+      opacity: 1,
+      fillOpacity: 0.2,
+      fillColor: this.isDarkTheme ? '#4a9eff' : '#3388ff'
+    };
   }
 } 
