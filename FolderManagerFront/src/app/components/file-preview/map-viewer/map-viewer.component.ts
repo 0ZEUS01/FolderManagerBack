@@ -12,6 +12,8 @@ import * as L from 'leaflet';
   styleUrls: ['./map-viewer.component.scss']
 })
 export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
+  protected readonly Object = Object;
+  
   @Input() fileId: number | undefined;
   @Input() fileName: string = '';
   @Input() fileUrl: string = '';
@@ -32,8 +34,8 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   isDarkTheme: boolean = true;
   
   // Map tile layer URLs
-  private readonly lightTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-  private readonly darkTileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
+  private readonly lightTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  private readonly darkTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   
   // Data properties
   geoJsonData: GeoJsonData | null = null;
@@ -193,9 +195,7 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Create new tile layer based on theme
     const tileUrl = this.isDarkTheme ? this.darkTileUrl : this.lightTileUrl;
-    const attribution = this.isDarkTheme 
-      ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>'
-      : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    const attribution = 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community';
 
     this.tileLayer = L.tileLayer(tileUrl, {
       maxZoom: 19,
@@ -411,11 +411,11 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   
   private getGeoJsonStyle(): L.PathOptions {
     return {
-      color: this.isDarkTheme ? '#4a9eff' : '#3388ff',
-      weight: 2,
+      color: this.isDarkTheme ? '#00ffff' : '#ffff00',
+      weight: 3,
       opacity: 1,
-      fillOpacity: 0.2,
-      fillColor: this.isDarkTheme ? '#4a9eff' : '#3388ff'
+      fillOpacity: 0.3,
+      fillColor: this.isDarkTheme ? '#00ffff' : '#ffff00'
     };
   }
 } 

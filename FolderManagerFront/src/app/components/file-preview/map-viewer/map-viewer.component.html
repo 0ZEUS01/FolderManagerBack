@@ -1,12 +1,10 @@
 <div class="map-viewer" [class.fullscreen]="isFullscreen" [class.dark-theme]="isDarkTheme">
   <div class="map-toolbar">
-    <h3 class="file-name" *ngIf="fileName">{{ fileName }}</h3>
-    
     <div class="toolbar-actions">
-      <button class="btn toolbar-btn" (click)="toggleTheme()" title="Toggle Theme">
+      <button class="toolbar-btn" (click)="toggleTheme()" title="Toggle Theme">
         <i class="fas" [ngClass]="isDarkTheme ? 'fa-sun' : 'fa-moon'"></i>
       </button>
-      <button class="btn toolbar-btn" (click)="toggleFullscreen()" title="Toggle Fullscreen">
+      <button class="toolbar-btn" (click)="toggleFullscreen()" title="Toggle Fullscreen">
         <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
       </button>
     </div>
@@ -60,40 +58,41 @@
     </div>
   </div>
   
-  <!-- Shapefile metadata panel -->
-  <div class="map-info-panel" *ngIf="metadata && !isLoading">
-    <div class="panel-title">{{ componentInfo.title }}</div>
-    <div class="info-content">
-      <div class="info-row" *ngIf="metadata.name">
-        <span class="info-label">Name:</span>
-        <span class="info-value">{{ metadata.name }}</span>
-      </div>
-      <div class="info-row" *ngIf="metadata.description">
-        <span class="info-label">Description:</span>
-        <span class="info-value">{{ metadata.description }}</span>
-      </div>
-      <div class="info-row" *ngIf="metadata.geometryType">
-        <span class="info-label">Type:</span>
-        <span class="info-value">{{ metadata.geometryType }}</span>
-      </div>
-      <div class="info-row" *ngIf="metadata.featureCount !== undefined">
-        <span class="info-label">Features:</span>
-        <span class="info-value">{{ metadata.featureCount }}</span>
-      </div>
-      <div class="info-row" *ngIf="metadata.attributeFields && metadata.attributeFields.length > 0">
-        <span class="info-label">Attributes:</span>
-        <span class="info-value">{{ metadata.attributeFields.join(', ') }}</span>
-      </div>
-      <div class="info-row" *ngIf="metadata.crs">
-        <span class="info-label">CRS:</span>
-        <span class="info-value">{{ metadata.crs }}</span>
-      </div>
-      <div class="info-row" *ngIf="isNonShpComponent">
-        <span class="info-label">Currently Viewing:</span>
-        <span class="info-value">{{ fileExtension.toUpperCase() }} Component</span>
+  <!-- Map container with info panels -->
+  <div class="map-container" #mapContainer>
+    <!-- Shapefile metadata panel -->
+    <div class="map-info-panel" *ngIf="metadata && !isLoading" [class.dark-theme]="isDarkTheme">
+      <div class="panel-title">{{ componentInfo.title }}</div>
+      <div class="info-content">
+        <div class="info-row" *ngIf="metadata.name">
+          <span class="info-label">Name:</span>
+          <span class="info-value">{{ metadata.name }}</span>
+        </div>
+        <div class="info-row" *ngIf="metadata.description">
+          <span class="info-label">Description:</span>
+          <span class="info-value">{{ metadata.description }}</span>
+        </div>
+        <div class="info-row" *ngIf="metadata.geometryType">
+          <span class="info-label">Type:</span>
+          <span class="info-value">{{ metadata.geometryType }}</span>
+        </div>
+        <div class="info-row" *ngIf="metadata.featureCount !== undefined">
+          <span class="info-label">Features:</span>
+          <span class="info-value">{{ metadata.featureCount }}</span>
+        </div>
+        <div class="info-row" *ngIf="metadata.attributeFields && metadata.attributeFields.length > 0">
+          <span class="info-label">Attributes:</span>
+          <span class="info-value">{{ metadata.attributeFields.join(', ') }}</span>
+        </div>
+        <div class="info-row" *ngIf="metadata.crs">
+          <span class="info-label">CRS:</span>
+          <span class="info-value">{{ metadata.crs }}</span>
+        </div>
+        <div class="info-row" *ngIf="isNonShpComponent">
+          <span class="info-label">Currently Viewing:</span>
+          <span class="info-value">{{ fileExtension.toUpperCase() }} Component</span>
+        </div>
       </div>
     </div>
   </div>
-  
-  <div #mapContainer class="map-container"></div>
 </div> 
