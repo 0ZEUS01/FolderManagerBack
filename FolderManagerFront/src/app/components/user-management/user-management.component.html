@@ -228,10 +228,10 @@
             >
             <div class="error-message" *ngIf="resetPasswordForm.get('password')?.invalid && resetPasswordForm.get('password')?.touched">
               <span *ngIf="resetPasswordForm.get('password')?.errors?.['required']">
-                {{ 'USER_MANAGEMENT.PASSWORD_REQUIRED' | translate }}
+                {{ 'REGISTER.PASSWORD_REQUIRED' | translate }}
               </span>
               <span *ngIf="resetPasswordForm.get('password')?.errors?.['minlength']">
-                {{ 'USER_MANAGEMENT.PASSWORD_MINLENGTH' | translate }}
+                {{ 'REGISTER.PASSWORD_MINLENGTH' | translate }}
               </span>
             </div>
           </div>
@@ -246,11 +246,11 @@
             >
             <div class="error-message" *ngIf="resetPasswordForm.get('confirmPassword')?.invalid && resetPasswordForm.get('confirmPassword')?.touched">
               <span *ngIf="resetPasswordForm.get('confirmPassword')?.errors?.['required']">
-                {{ 'USER_MANAGEMENT.CONFIRM_PASSWORD_REQUIRED' | translate }}
+                {{ 'REGISTER.PASSWORD_REQUIRED' | translate }}
               </span>
             </div>
             <div class="error-message" *ngIf="resetPasswordForm.errors?.['passwordMismatch'] && resetPasswordForm.get('confirmPassword')?.touched">
-              {{ 'USER_MANAGEMENT.PASSWORDS_DONT_MATCH' | translate }}
+              {{ 'REGISTER.PASSWORDS_MISMATCH' | translate }}
             </div>
           </div>
         </form>

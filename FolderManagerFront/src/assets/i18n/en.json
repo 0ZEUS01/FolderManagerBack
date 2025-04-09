@@ -197,7 +197,13 @@
     "UPDATE_ERROR": "Failed to update user. Please try again.",
     "USER_ENABLED": "User activated successfully",
     "USER_DISABLED": "User deactivated successfully",
-    "STATUS_UPDATE_ERROR": "Failed to update user status. Please try again."
+    "STATUS_UPDATE_ERROR": "Failed to update user status. Please try again.",
+    "RESET_PASSWORD": "Reset Password",
+    "NEW_PASSWORD": "New Password",
+    "CONFIRM_PASSWORD": "Confirm Password",
+    "RESET": "Reset",
+    "PASSWORD_RESET_SUCCESS": "Password has been reset successfully",
+    "PASSWORD_RESET_ERROR": "Failed to reset password. Please try again."
   },
   "PROFILE": {
     "USER_INFORMATION": "User Information",

@@ -216,6 +216,12 @@
     "UPDATE_ERROR": "Échec de la mise à jour de l'utilisateur. Veuillez réessayer.",
     "USER_ENABLED": "Utilisateur activé avec succès",
     "USER_DISABLED": "Utilisateur désactivé avec succès",
-    "STATUS_UPDATE_ERROR": "Échec de la mise à jour du statut de l'utilisateur. Veuillez réessayer."
+    "STATUS_UPDATE_ERROR": "Échec de la mise à jour du statut de l'utilisateur. Veuillez réessayer.",
+    "RESET_PASSWORD": "Réinitialiser le mot de passe",
+    "NEW_PASSWORD": "Nouveau mot de passe",
+    "CONFIRM_PASSWORD": "Confirmer le mot de passe",
+    "RESET": "Réinitialiser",
+    "PASSWORD_RESET_SUCCESS": "Le mot de passe a été réinitialisé avec succès",
+    "PASSWORD_RESET_ERROR": "Échec de la réinitialisation du mot de passe. Veuillez réessayer."
   }
 } 
