@@ -30,10 +30,15 @@
   </div>
 
   <div class="main-content" style="flex: 1; display: flex; overflow: hidden;">
-    <div class="sidebar" style="height: 100%; overflow-y: auto;">
+    <div class="sidebar" [class.collapsed]="sidebarCollapsed" style="height: 100%; overflow-y: auto;">
       <div class="sidebar-header">
-        <h2>{{ 'DASHBOARD.ROOT_FOLDERS' | translate }}</h2>
-        <button class="create-root-button" (click)="showCreateFolderDialog(true)" *ngIf="isAdmin">
+        <div class="header-title-row">
+          <button class="collapse-button" (click)="toggleSidebar()">
+            <i class="fas" [ngClass]="sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'"></i>
+          </button>
+          <h2 *ngIf="!sidebarCollapsed">{{ 'DASHBOARD.ROOT_FOLDERS' | translate }}</h2>
+        </div>
+        <button class="create-root-button" (click)="showCreateFolderDialog(true)" *ngIf="isAdmin && !sidebarCollapsed">
           <i class="fas fa-folder-plus"></i>
           {{ 'DASHBOARD.CREATE_ROOT_FOLDER' | translate }}
         </button>
@@ -56,19 +61,20 @@
                (mousemove)="onFolderMouseMove($event)">
             <div class="folder-content">
               <i class="fas fa-folder"></i>
-              <span [title]="folder.name">{{ folder.name }}</span>
-              <span class="pin-indicator" *ngIf="folder.pinned" title="Pinned folder">
+              <span [title]="folder.name" *ngIf="!sidebarCollapsed">{{ folder.name }}</span>
+              <span class="pin-indicator" *ngIf="folder.pinned && !sidebarCollapsed" title="Pinned folder">
                 <i class="fas fa-thumbtack"></i>
               </span>
             </div>
             <button class="menu-button" 
+                    *ngIf="!sidebarCollapsed"
                     (click)="toggleFolderMenu(folder, $event)" 
                     (mousedown)="$event.stopPropagation()"
                     (mouseup)="$event.stopPropagation()">
               <i class="fas fa-ellipsis-v"></i>
             </button>
           </div>
-          <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
+          <div class="action-menu" *ngIf="activeFolderMenu === folder.id && !sidebarCollapsed" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
             <button (click)="showEditFolderDialog(folder, $event)"
                     [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
                     [class.disabled]="!isAdmin && !(folder.permissions?.canUpdate)">

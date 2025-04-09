@@ -120,6 +120,9 @@ export class DashboardComponent implements OnInit {
   // New properties for folder creation
   isCreatingRootFolder = false;
 
+  // Add new property for sidebar collapse state
+  sidebarCollapsed: boolean = false;
+
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
@@ -834,25 +837,27 @@ export class DashboardComponent implements OnInit {
         next: () => {
           this.toastService.show(`Folder "${folder.name}" deleted successfully`, 'success');
           
-          // Refresh the folder list
-          if (this.currentFolder) {
-            // If we're in a folder that's not being deleted, reload its contents
-            if (this.currentFolder.id !== folder.id) {
-              this.loadFolderContents(this.currentFolder);
-            } else {
-              // If we're deleting the current folder, go to parent or home
-              if (this.currentFolder.parentFolder) {
-                this.loadFolderContentsById(this.currentFolder.parentFolder.id);
-              } else {
-                this.loadFolderContents(null, true);
-              }
-            }
-          } else {
-            // If we're at root level, reload root folders
-            this.loadRootFolders().then(() => {
-              this.currentFolderContents = { folders: [...this.rootFolders], files: [] };
-            });
+          // Remove folder from rootFolders if it exists there
+          this.rootFolders = this.rootFolders.filter(f => f.id !== folder.id);
+          
+          // Remove folder from current folder contents if it exists there
+          if (this.currentFolderContents) {
+            this.currentFolderContents.folders = this.currentFolderContents.folders.filter(
+              f => f.id !== folder.id
+            );
           }
+          
+          // If we're in a folder that's being deleted, go to parent or home
+          if (this.currentFolder && this.currentFolder.id === folder.id) {
+            if (this.currentFolder.parentFolder) {
+              this.loadFolderContentsById(this.currentFolder.parentFolder.id);
+            } else {
+              this.loadFolderContents(null, true);
+            }
+          }
+          
+          // Refresh root folders list
+          this.loadRootFolders();
           
           this.activeFolderMenu = null;
           this.showConfirmModal = false;
@@ -1832,6 +1837,11 @@ export class DashboardComponent implements OnInit {
 
   getDirectFilePath(file: FileDTO): string {
     return this.fileService.getDirectFilePath(file.id!, file.name);
+  }
+
+  // Add method to toggle sidebar
+  toggleSidebar(): void {
+    this.sidebarCollapsed = !this.sidebarCollapsed;
   }
 }
 
