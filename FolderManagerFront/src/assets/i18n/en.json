@@ -22,7 +22,8 @@
     "NO": "No",
     "CLOSE": "Close",
     "SUCCESS": "Success",
-    "ERROR": "Error"
+    "ERROR": "Error",
+    "OK": "OK"
   },
   "LOGIN": {
     "WELCOME": "Welcome Back",
@@ -38,7 +39,10 @@
     "PASSWORD_MINLENGTH": "Password must be at least 6 characters",
     "LOGIN_BUTTON": "Login",
     "INVALID_CREDENTIALS": "Invalid username, email or password",
-    "LOGIN_FAILED": "Login failed. Please try again later."
+    "LOGIN_FAILED": "Login failed. Please try again later.",
+    "ACCOUNT_DISABLED_TITLE": "Account Disabled",
+    "ACCOUNT_DISABLED_MESSAGE": "Your account has been disabled. Please contact an administrator for assistance.",
+    "ACCOUNT_DISABLED": "Account disabled. Please contact an administrator."
   },
   "REGISTER": {
     "CREATE_ACCOUNT": "Create New User",

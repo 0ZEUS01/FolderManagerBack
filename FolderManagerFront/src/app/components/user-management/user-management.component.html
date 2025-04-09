@@ -85,16 +85,23 @@
                 </span>
               </td>
               <td>
-                <span class="badge" [class.active-badge]="!user.isDisabled" [class.inactive-badge]="user.isDisabled">
-                  {{ user.isDisabled ? ('USER_MANAGEMENT.INACTIVE' | translate) : ('USER_MANAGEMENT.ACTIVE' | translate) }}
-                </span>
+                <div class="toggle-switch-wrapper">
+                  <label class="toggle-switch">
+                    <input type="checkbox" [checked]="!user.isDisabled" (change)="toggleUserStatus(user)">
+                    <span class="slider">
+                      <span class="toggle-icon">
+                        <i class="fas" [class.fa-check]="!user.isDisabled" [class.fa-times]="user.isDisabled"></i>
+                      </span>
+                    </span>
+                  </label>
+                  <span class="status-text" [class.disabled]="user.isDisabled">
+                    {{ user.isDisabled ? ('USER_MANAGEMENT.INACTIVE' | translate) : ('USER_MANAGEMENT.ACTIVE' | translate) }}
+                  </span>
+                </div>
               </td>
               <td class="actions-cell">
                 <button class="action-btn edit" (click)="openEditModal(user)" title="{{ 'USER_MANAGEMENT.EDIT' | translate }}">
                   <i class="fas fa-edit"></i>
-                </button>
-                <button class="action-btn toggle" (click)="toggleUserStatus(user)" title="{{ user.isDisabled ? ('USER_MANAGEMENT.ENABLE' | translate) : ('USER_MANAGEMENT.DISABLE' | translate) }}">
-                  <i class="fas" [ngClass]="user.isDisabled ? 'fa-toggle-off' : 'fa-toggle-on'"></i>
                 </button>
                 <button class="action-btn reset-password" (click)="openResetPasswordModal(user)" title="{{ 'USER_MANAGEMENT.RESET_PASSWORD' | translate }}">
                   <i class="fas fa-key"></i>

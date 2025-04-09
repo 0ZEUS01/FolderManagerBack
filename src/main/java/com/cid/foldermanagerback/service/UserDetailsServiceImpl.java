@@ -6,6 +6,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -33,11 +34,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         User user = userOpt.orElseThrow(() -> 
             new UsernameNotFoundException("User not found with username or email: " + usernameOrEmail));
 
+        // Check if user is disabled
+        if (user.isDisabled()) {
+            throw new DisabledException("Your account has been disabled. Please contact an administrator.");
+        }
+
         // For simplicity, all users have a ROLE_USER authority
         // In a real application, you might want to have different roles
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
                 user.getPassword(),
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));
+                Collections.singletonList(new SimpleGrantedAuthority(user.isAdmin() ? "ROLE_ADMIN" : "ROLE_USER")));
     }
 }

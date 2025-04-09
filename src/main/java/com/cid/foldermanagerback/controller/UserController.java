@@ -180,17 +180,12 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
         
-        User user = userOpt.get();
-        
-        // Toggle the user's disabled status
-        if (statusRequest.containsKey("isDisabled")) {
-            user.setDisabled((Boolean) statusRequest.get("isDisabled"));
-        } else {
-            user.setDisabled(!user.isDisabled());
-        }
-        
         try {
-            User updatedUser = userService.updateUser(user);
+            boolean newStatus = statusRequest.containsKey("isDisabled") ? 
+                (Boolean) statusRequest.get("isDisabled") : 
+                !userOpt.get().isDisabled();
+                
+            User updatedUser = userService.toggleUserStatus(id, newStatus);
             
             // Create response
             Map<String, Object> userMap = new HashMap<>();

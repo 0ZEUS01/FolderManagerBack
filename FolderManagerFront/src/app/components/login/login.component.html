@@ -49,3 +49,23 @@
     </form>
   </div>
 </div>
+
+<!-- Disabled Account Modal -->
+<div class="modal" *ngIf="showDisabledModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>{{ 'LOGIN.ACCOUNT_DISABLED_TITLE' | translate }}</h3>
+      <button class="close-button" (click)="closeDisabledModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>{{ 'LOGIN.ACCOUNT_DISABLED_MESSAGE' | translate }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="primary-button" (click)="closeDisabledModal()">
+        {{ 'COMMON.OK' | translate }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -25,8 +25,7 @@ export class UserService {
   }
 
   toggleUserStatus(userId: number, isDisabled: boolean): Observable<User> {
-    const user = { id: userId, isDisabled: !isDisabled };
-    return this.http.patch<User>(`${this.apiUrl}/api/users/${userId}/toggle-status`, user);
+    return this.http.patch<User>(`${this.apiUrl}/api/users/${userId}/toggle-status`, { isDisabled: !isDisabled });
   }
 
   resetUserPassword(userId: number, newPassword: string): Observable<any> {

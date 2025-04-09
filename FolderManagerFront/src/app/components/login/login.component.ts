@@ -26,6 +26,7 @@ export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   error: string | null = null;
   isSubmitting = false;
+  showDisabledModal = false;
 
   constructor(
     private fb: FormBuilder,
@@ -48,6 +49,7 @@ export class LoginComponent implements OnInit {
     if (this.loginForm.valid && !this.isSubmitting) {
       this.isSubmitting = true;
       this.error = null;
+      this.showDisabledModal = false;
       
       const { username: usernameOrEmail, password } = this.loginForm.value;
       
@@ -60,14 +62,27 @@ export class LoginComponent implements OnInit {
         .subscribe({
           next: (response) => {
             if (response && response.id) {
-              this.error = null;
+              // Check if user is disabled
+              if (response.isDisabled) {
+                this.showDisabledModal = true;
+                this.error = 'LOGIN.ACCOUNT_DISABLED';
+                this.authService.logout(); // Logout if user is disabled
+              } else {
+                this.error = null;
+                this.router.navigate(['/dashboard']);
+              }
             } else {
               this.error = 'LOGIN.LOGIN_FAILED';
             }
           },
           error: (err: HttpErrorResponse) => {
             if (err.status === 401) {
-              this.error = 'LOGIN.INVALID_CREDENTIALS';
+              if (err.error?.message?.includes('disabled')) {
+                this.showDisabledModal = true;
+                this.error = 'LOGIN.ACCOUNT_DISABLED';
+              } else {
+                this.error = 'LOGIN.INVALID_CREDENTIALS';
+              }
             } else if (err.status === 400) {
               this.error = err.error?.message || 'LOGIN.LOGIN_FAILED';
             } else {
@@ -76,5 +91,9 @@ export class LoginComponent implements OnInit {
           }
         });
     }
+  }
+
+  closeDisabledModal(): void {
+    this.showDisabledModal = false;
   }
 }
