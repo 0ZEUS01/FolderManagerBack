@@ -209,18 +209,23 @@
             .folder-content {
               display: flex;
               align-items: center;
-              flex: 1;
               gap: 8px;
+              width: 100%;
 
               i {
                 font-size: 16px;
                 color: #f1c40f;
+                flex-shrink: 0;
               }
 
               span {
-                white-space: nowrap;
+                flex: 1;
+                min-width: 0;
                 overflow: hidden;
                 text-overflow: ellipsis;
+                white-space: nowrap;
+                color: var(--text-primary);
+                font-size: 14px;
               }
             }
 
@@ -527,7 +532,8 @@
           align-items: center;
           gap: 10px;
           cursor: pointer;
-          padding-right: 24px;
+          width: 100%;
+          padding: 10px;
 
           i {
             font-size: 24px;
@@ -535,13 +541,12 @@
           }
 
           span {
-            text-align: center;
-            word-break: break-word;
-            width: 100%;
+            max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
             color: var(--text-primary);
+            font-size: 14px;
           }
         }
 
@@ -650,24 +655,25 @@
         .item-content {
           display: flex;
           align-items: center;
-          flex: 1;
           gap: 12px;
           cursor: pointer;
-          padding-right: 24px;
+          width: 100%;
+          padding: 10px;
 
           i {
             font-size: 20px;
             color: var(--primary-light);
-            width: 24px;
-            text-align: center;
+            flex-shrink: 0;
           }
 
           span {
             flex: 1;
+            min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
             color: var(--text-primary);
+            font-size: 14px;
           }
         }
 
