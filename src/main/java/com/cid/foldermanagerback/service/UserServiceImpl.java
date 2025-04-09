@@ -112,7 +112,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User updateProfile(String currentUsername, String newUsername, String newEmail) {
+    public User updateProfile(String currentUsername, String newUsername, String newEmail, String firstName, String lastName) {
         // Get the current user
         Optional<User> currentUserOpt = userRepository.findByUsername(currentUsername);
         if (currentUserOpt.isEmpty()) {
@@ -139,6 +139,8 @@ public class UserServiceImpl implements UserService {
         // Update the user's profile
         currentUser.setUsername(newUsername);
         currentUser.setEmail(newEmail);
+        currentUser.setFirstName(firstName);
+        currentUser.setLastName(lastName);
 
         return userRepository.save(currentUser);
     }

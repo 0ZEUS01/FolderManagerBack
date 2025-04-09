@@ -146,18 +146,24 @@ public class AuthController {
         String username = authentication.getName();
         String newUsername = profileRequest.get("username");
         String newEmail = profileRequest.get("email");
+        String firstName = profileRequest.get("firstName");
+        String lastName = profileRequest.get("lastName");
 
         if (newUsername == null || newUsername.trim().isEmpty() || 
-            newEmail == null || newEmail.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Username and email are required"));
+            newEmail == null || newEmail.trim().isEmpty() ||
+            firstName == null || firstName.trim().isEmpty() ||
+            lastName == null || lastName.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "All fields are required"));
         }
 
         try {
-            User updatedUser = userService.updateProfile(username, newUsername.trim(), newEmail.trim());
+            User updatedUser = userService.updateProfile(username, newUsername.trim(), newEmail.trim(), firstName.trim(), lastName.trim());
             Map<String, Object> response = new HashMap<>();
             response.put("id", updatedUser.getId());
             response.put("username", updatedUser.getUsername());
             response.put("email", updatedUser.getEmail());
+            response.put("firstName", updatedUser.getFirstName());
+            response.put("lastName", updatedUser.getLastName());
             response.put("entityId", updatedUser.getEntity().getId());
             response.put("entityName", updatedUser.getEntity().getName());
             response.put("isAdmin", updatedUser.isAdmin());
