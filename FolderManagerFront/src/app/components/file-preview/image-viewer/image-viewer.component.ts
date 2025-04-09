@@ -16,13 +16,13 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   @Input() directFilePath: string = '';
   @Input() withCredentials: boolean = true;
   @Input() initialZoom: number = 1.0;
-  @Input() authenticatedImageUrl: string | SafeResourceUrl = '';
   
   @Output() error = new EventEmitter<void>();
   @Output() fullscreenChanged = new EventEmitter<boolean>();
   
   @ViewChild('imageContainer') imageContainer!: ElementRef<HTMLDivElement>;
   
+  authenticatedImageUrl: SafeResourceUrl | null = null;
   zoom: number = 1.0;
   rotation: number = 0;
   isMoving: boolean = false;
@@ -33,6 +33,7 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   isLoading: boolean = true;
   loadError: boolean = false;
   isFullscreen: boolean = false;
+  errorMessage: string = '';
   
   constructor(
     private sanitizer: DomSanitizer,
@@ -41,15 +42,25 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   
   ngOnInit(): void {
     this.zoom = this.initialZoom;
+    console.log('Image viewer initialized with:', {
+      fileUrl: this.fileUrl,
+      directFilePath: this.directFilePath,
+      fileName: this.fileName
+    });
     
-    if (!this.fileUrl) {
-      this.loadError = true;
-      this.error.emit();
-      return;
+    if (this.directFilePath) {
+      // Try direct file path first
+      this.loadDirectFile();
+    } else if (this.fileUrl) {
+      // Fall back to URL if no direct path
+      this.loadImage();
+    } else {
+      this.handleError('No file path or URL provided');
     }
-    
-    // Always use the HTTP client to fetch the image with credentials
-    this.fetchImageWithCredentials(this.fileUrl);
+  }
+  
+  ngAfterViewInit(): void {
+    // Component initialized
   }
   
   ngOnDestroy(): void {
@@ -59,40 +70,88 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
   
-  fetchImageWithCredentials(url: string): void {
-    this.isLoading = true;
-    this.loadError = false;
-    
-    this.http.get(url, {
-      responseType: 'blob',
-      withCredentials: true,
-      headers: new HttpHeaders({
-        'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      })
-    }).subscribe({
-      next: (blob: Blob) => {
-        const blobUrl = URL.createObjectURL(blob);
-        this.authenticatedImageUrl = blobUrl;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.loadError = true;
-        this.isLoading = false;
-        this.error.emit();
-      }
-    });
-  }
-  
-  onImageError(): void {
+  private handleError(message: string): void {
+    console.error('Image viewer error:', message);
+    this.errorMessage = message;
     this.loadError = true;
     this.isLoading = false;
     this.error.emit();
   }
   
+  private loadDirectFile(): void {
+    this.isLoading = true;
+    this.loadError = false;
+    this.authenticatedImageUrl = null;
+
+    if (!this.directFilePath) {
+      this.handleError('No direct file path provided');
+      return;
+    }
+
+    this.http.get(this.directFilePath, {
+      responseType: 'blob',
+      withCredentials: this.withCredentials
+    }).subscribe({
+      next: (blob: Blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        this.authenticatedImageUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading image:', err);
+        if (this.fileUrl) {
+          console.log('Falling back to fileUrl');
+          this.loadImage();
+        } else {
+          this.handleError('Failed to load image');
+        }
+      }
+    });
+  }
+  
+  private loadImage(): void {
+    this.isLoading = true;
+    this.loadError = false;
+    this.authenticatedImageUrl = null;
+    
+    if (!this.fileUrl) {
+      this.handleError('No file URL provided');
+      return;
+    }
+    
+    this.http.get(this.fileUrl, {
+      responseType: 'blob',
+      withCredentials: this.withCredentials
+    }).subscribe({
+      next: (blob: Blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        this.authenticatedImageUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+      },
+      error: (err) => {
+        console.error('Error loading image:', err);
+        this.handleError('Failed to load image');
+      }
+    });
+  }
+  
+  retryLoad(): void {
+    if (this.directFilePath) {
+      this.loadDirectFile();
+    } else if (this.fileUrl) {
+      this.loadImage();
+    }
+  }
+  
+  onImageLoad(): void {
+    console.log('Image loaded successfully');
+    this.isLoading = false;
+  }
+  
+  onImageError(): void {
+    this.handleError('Failed to display image');
+  }
+  
   getTransformStyle(): string {
-    // Apply all transformations - scale, rotation, and translation
     return `scale(${this.zoom}) rotate(${this.rotation}deg) translate(${this.translateX / this.zoom}px, ${this.translateY / this.zoom}px)`;
   }
   
@@ -100,18 +159,13 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isMoving = true;
     this.startX = event.clientX - this.translateX;
     this.startY = event.clientY - this.translateY;
-    
-    // Prevent default behavior to avoid text selection
     event.preventDefault();
   }
   
   onMouseMove(event: MouseEvent): void {
     if (!this.isMoving) return;
-    
     this.translateX = event.clientX - this.startX;
     this.translateY = event.clientY - this.startY;
-    
-    // Prevent default behavior
     event.preventDefault();
   }
   
@@ -122,62 +176,4 @@ export class ImageViewerComponent implements OnInit, OnDestroy, AfterViewInit {
   onMouseLeave(): void {
     this.isMoving = false;
   }
-  
-  zoomIn(): void {
-    this.zoom *= 1.2;
-  }
-  
-  zoomOut(): void {
-    this.zoom = Math.max(0.1, this.zoom / 1.2);
-  }
-  
-  rotateLeft(): void {
-    this.rotation -= 90;
-  }
-  
-  rotateRight(): void {
-    this.rotation += 90;
-  }
-  
-  resetZoom(): void {
-    this.zoom = 1.0;
-    this.translateX = 0;
-    this.translateY = 0;
-    this.rotation = 0;
-  }
-  
-  toggleFullscreen(): void {
-    this.isFullscreen = !this.isFullscreen;
-    this.fullscreenChanged.emit(this.isFullscreen);
-    
-    if (this.isFullscreen) {
-      // Request fullscreen for the image viewer
-      const element = this.imageContainer?.nativeElement || document.documentElement;
-      
-      if (element.requestFullscreen) {
-        element.requestFullscreen();
-      } else if ((element as any).mozRequestFullScreen) { /* Firefox */
-        (element as any).mozRequestFullScreen();
-      } else if ((element as any).webkitRequestFullscreen) { /* Chrome, Safari and Opera */
-        (element as any).webkitRequestFullscreen();
-      } else if ((element as any).msRequestFullscreen) { /* IE/Edge */
-        (element as any).msRequestFullscreen();
-      }
-    } else {
-      // Exit fullscreen
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if ((document as any).mozCancelFullScreen) { /* Firefox */
-        (document as any).mozCancelFullScreen();
-      } else if ((document as any).webkitExitFullscreen) { /* Chrome, Safari and Opera */
-        (document as any).webkitExitFullscreen();
-      } else if ((document as any).msExitFullscreen) { /* IE/Edge */
-        (document as any).msExitFullscreen();
-      }
-    }
-  }
-  
-  ngAfterViewInit() {
-    // Component initialized
-  }
-} 
+}

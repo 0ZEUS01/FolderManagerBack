@@ -751,6 +751,7 @@
     [fileId]="selectedFile?.id!"
     [contentType]="selectedFile?.contentType || selectedFile?.mimeType || ''"
     [fileName]="selectedFile?.name || ''"
+    [filePath]="getDirectFilePath(selectedFile!)"
     (close)="closePreview()"
     (fullscreenChange)="onPreviewFullscreenChange($event)"
     (downloadRequested)="downloadFile(selectedFile!)">

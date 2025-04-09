@@ -12,8 +12,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/**")
             .allowedOrigins("http://localhost:4200")
             .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
-            .allowedHeaders("Authorization", "Cache-Control", "Content-Type", "Accept", "X-Requested-With", "Access-Control-Allow-Origin", "Access-Control-Allow-Headers", "Origin")
-            .exposedHeaders("*")
+            .allowedHeaders("*")
+            .exposedHeaders("Content-Disposition", "Content-Type", "Content-Length")
             .allowCredentials(true)
             .maxAge(3600); // 1 hour cache for CORS pre-flight
     }

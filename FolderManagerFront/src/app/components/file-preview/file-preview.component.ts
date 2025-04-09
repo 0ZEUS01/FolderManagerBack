@@ -38,6 +38,7 @@ export class FilePreviewComponent implements OnInit {
   @Input() contentType: string = '';
   @Input() fileType?: string;
   @Input() initialZoom: number = 1.0;
+  @Input() filePath?: string;
   
   @Output() close = new EventEmitter<void>();
   @Output() fullscreenChange = new EventEmitter<boolean>();

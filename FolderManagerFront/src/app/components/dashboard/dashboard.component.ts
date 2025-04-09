@@ -17,6 +17,8 @@ import { LanguageSelectorComponent } from '../language-selector/language-selecto
 import { FilePreviewComponent } from '../file-preview/file-preview.component';
 import { MatIconModule } from '@angular/material/icon';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 // Define BreadcrumbItem interface
 interface BreadcrumbItem {
@@ -121,6 +123,8 @@ export class DashboardComponent implements OnInit {
   constructor(
     private folderService: FolderService,
     private fileService: FileService,
+    private dialog: MatDialog,
+    private snackBar: MatSnackBar,
     public router: Router,
     private authService: AuthService,
     private accessHistoryService: AccessHistoryService,
@@ -1824,6 +1828,10 @@ export class DashboardComponent implements OnInit {
     }
     
     return this.fileService.canPreview(mimeType);
+  }
+
+  getDirectFilePath(file: FileDTO): string {
+    return this.fileService.getDirectFilePath(file.id!, file.name);
   }
 }
 

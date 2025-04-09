@@ -116,8 +116,8 @@ export class FileService {
   
   // Get the direct file path for preview
   getDirectFilePath(fileId: number, fileName: string): string {
-    // Construct the path to the file in the uploaded_files directory
-    return `${this.uploadedFilesPath}/${fileId}/${fileName}`;
+    // Use the API URL instead of the local file system path
+    return `${this.apiUrl}/${fileId}/content`;
   }
   
   // File preview methods

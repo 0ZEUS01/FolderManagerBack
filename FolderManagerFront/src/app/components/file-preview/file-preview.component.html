@@ -44,6 +44,8 @@
         <app-image-viewer 
           *ngSwitchCase="'image'"
           [fileUrl]="fileUrl"
+          [directFilePath]="filePath || ''"
+          [fileName]="fileName"
           [initialZoom]="initialZoom"
           [withCredentials]="true"
           (error)="onViewerError()"
