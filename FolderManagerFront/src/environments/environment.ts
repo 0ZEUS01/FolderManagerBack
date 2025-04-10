@@ -2,7 +2,7 @@ import { EnvironmentConfig } from './environment.interface';
 
 export const environment: EnvironmentConfig = {
   production: false,
-  apiUrl: 'http://10.0.0.3:8080/',
+  apiUrl: 'http://10.0.0.3:8080/FolderManagerBack',
   uploadedFilesPath: '/c:/uploaded_files',
   previewableTypes: {
     image: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'svg'],
