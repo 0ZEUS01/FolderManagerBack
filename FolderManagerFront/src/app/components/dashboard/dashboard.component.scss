@@ -256,6 +256,10 @@
           margin-bottom: 4px;
           border-radius: 4px;
           transition: all 0.2s ease;
+          display: flex;
+          align-items: center;
+          padding: 0;
+          width: 100%;
 
           &:hover {
             background-color: var(--hover-bg);
@@ -277,14 +281,16 @@
           .folder-item {
             display: flex;
             align-items: center;
-            padding: 8px 12px;
-            width: 100%;
+            padding: 8px 32px 8px 12px;
+            flex: 1;
+            min-width: 0;
             cursor: pointer;
 
             i {
               font-size: 16px;
               color: #f1c40f;
               margin-right: 10px;
+              flex-shrink: 0;
             }
 
             span {
@@ -300,17 +306,18 @@
               margin-left: 8px;
               color: var(--primary);
               font-size: 12px;
+              flex-shrink: 0;
             }
           }
 
           .menu-button {
             position: absolute;
-            right: 8px;
+            right: 4px;
             top: 50%;
             transform: translateY(-50%);
             background: none;
             border: none;
-            padding: 8px;
+            padding: 4px;
             color: var(--text-secondary);
             cursor: pointer;
             opacity: 0;
@@ -320,16 +327,15 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            min-width: 32px;
-            min-height: 32px;
+            min-width: 24px;
+            min-height: 24px;
 
             &:hover {
               background-color: var(--hover-bg);
-              color: var(--text-primary);
             }
 
             i {
-              font-size: 16px;
+              font-size: 14px;
             }
           }
         }
