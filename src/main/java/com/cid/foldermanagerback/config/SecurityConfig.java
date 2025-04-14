@@ -13,11 +13,13 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 import java.util.Arrays;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -36,10 +38,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Configure endpoints access
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()  // Allow all auth endpoints
+                        .requestMatchers("/auth/login").permitAll()  // Allow login without auth
                         .requestMatchers("/error").permitAll()    // Allow error endpoints
+                        .requestMatchers("/auth/register").authenticated()  // Require authentication for register
                         .anyRequest().authenticated()
                 )
+                // Disable anonymous access
+                .anonymous(anonymous -> anonymous.disable())
                 // Use HTTP Basic authentication with custom entry point
                 .httpBasic(basic -> basic
                         .authenticationEntryPoint(authenticationEntryPoint())
@@ -58,7 +63,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200", "http://10.0.0.3:8080", "http://10.0.0.6:8080")); // Angular dev server and additional servers
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         configuration.setAllowedHeaders(Arrays.asList("*")); // Allow all headers
-        configuration.setExposedHeaders(Arrays.asList("Content-Disposition", "Content-Type", "Content-Length"));
+        configuration.setExposedHeaders(Arrays.asList("Content-Disposition", "Content-Type", "Content-Length", "Authorization"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L); // 1 hour
         

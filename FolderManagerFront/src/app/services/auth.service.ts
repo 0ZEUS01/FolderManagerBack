@@ -127,12 +127,18 @@ export class AuthService {
       entityId: 1
     };
     
-    const headers = this.getHeaders();
+    // Get the current auth token and add it to headers
+    const token = this.getToken();
+    let headers = this.getHeaders();
+    if (token) {
+      headers = headers.set('Authorization', `Basic ${token}`);
+    }
+    
     const url = `${this.apiUrl}/auth/register`;
     
     return this.http.post<RegisterResponse>(url, request, { 
       headers,
-      withCredentials: false
+      withCredentials: true
     });
   }
 

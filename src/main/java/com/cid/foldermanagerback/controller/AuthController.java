@@ -6,6 +6,7 @@ import com.cid.foldermanagerback.repository.EntityRepository;
 import com.cid.foldermanagerback.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -25,9 +26,24 @@ public class AuthController {
         this.entityRepository = entityRepository;
     }
 
+    private User getCurrentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null) {
+            String username = authentication.getName();
+            return userService.getUserByUsername(username).orElse(null);
+        }
+        return null;
+    }
+
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestBody Map<String, Object> registrationRequest) {
         try {
+            // Get current authenticated user
+            User currentUser = getCurrentUser();
+            if (currentUser == null || !currentUser.isAdmin()) {
+                return ResponseEntity.status(403).body(Map.of("error", "Only administrators can register new users"));
+            }
+
             // Extract registration data
             String username = (String) registrationRequest.get("username");
             String email = (String) registrationRequest.get("email");
