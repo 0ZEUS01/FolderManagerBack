@@ -123,6 +123,19 @@
 
             <div class="form-row">
               <div class="form-group">
+                <label for="poste">{{ 'REGISTER.POSTE' | translate }}</label>
+                <input
+                  type="text"
+                  id="poste"
+                  formControlName="poste"
+                  class="form-control"
+                  placeholder="{{ 'REGISTER.POSTE_PLACEHOLDER' | translate }}"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
                 <label>{{ 'REGISTER.ADMIN_RIGHTS' | translate }}</label>
                 <div class="switch-container">
                   <div class="custom-control custom-switch">

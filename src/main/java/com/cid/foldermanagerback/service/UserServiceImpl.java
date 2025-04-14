@@ -77,6 +77,7 @@ public class UserServiceImpl implements UserService {
             userToUpdate.setEmail(user.getEmail());
             userToUpdate.setFirstName(user.getFirstName());
             userToUpdate.setLastName(user.getLastName());
+            userToUpdate.setPoste(user.getPoste());
             userToUpdate.setAdmin(user.isAdmin());
             userToUpdate.setDisabled(user.isDisabled());
             
@@ -112,7 +113,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User updateProfile(String currentUsername, String newUsername, String newEmail, String firstName, String lastName) {
+    public User updateProfile(String currentUsername, String newUsername, String newEmail, String firstName, String lastName, String poste) {
         // Get the current user
         Optional<User> currentUserOpt = userRepository.findByUsername(currentUsername);
         if (currentUserOpt.isEmpty()) {
@@ -141,6 +142,7 @@ public class UserServiceImpl implements UserService {
         currentUser.setEmail(newEmail);
         currentUser.setFirstName(firstName);
         currentUser.setLastName(lastName);
+        currentUser.setPoste(poste);
 
         return userRepository.save(currentUser);
     }

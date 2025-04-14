@@ -37,7 +37,8 @@ export class ProfileComponent implements OnInit {
     username: '',
     email: '',
     firstName: '',
-    lastName: ''
+    lastName: '',
+    poste: ''
   };
 
   passwordForm = {
@@ -61,8 +62,13 @@ export class ProfileComponent implements OnInit {
     if (this.user) {
       this.editForm.username = this.user.username;
       this.editForm.email = this.user.email;
-      this.editForm.firstName = this.user.firstName || '';
-      this.editForm.lastName = this.user.lastName || '';
+      this.editForm.firstName = this.user.firstName;
+      this.editForm.lastName = this.user.lastName;
+      this.editForm.poste = this.user.poste || '';
+      
+      // Also update the header username
+      this.username = this.user.username;
+      this.isAdmin = this.user.isAdmin;
     }
   }
 
@@ -90,7 +96,7 @@ export class ProfileComponent implements OnInit {
 
   saveProfile(): void {
     if (!this.editForm.username || !this.editForm.email || !this.editForm.firstName || !this.editForm.lastName) {
-      this.errorMessage = 'Please fill in all fields';
+      this.errorMessage = 'Please fill in all required fields';
       return;
     }
 
@@ -105,7 +111,8 @@ export class ProfileComponent implements OnInit {
       this.editForm.username, 
       this.editForm.email,
       this.editForm.firstName,
-      this.editForm.lastName
+      this.editForm.lastName,
+      this.editForm.poste
     )
       .subscribe({
         next: () => {

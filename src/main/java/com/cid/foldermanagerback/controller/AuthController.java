@@ -46,11 +46,12 @@ public class AuthController {
 
             // Extract registration data
             String username = (String) registrationRequest.get("username");
-            String email = (String) registrationRequest.get("email");
+            String email = registrationRequest.get("email").toString().trim();
             String password = (String) registrationRequest.get("password");
-            String firstName = (String) registrationRequest.get("firstName");
-            String lastName = (String) registrationRequest.get("lastName");
-            Boolean isAdmin = (Boolean) registrationRequest.get("isAdmin");
+            String firstName = registrationRequest.get("firstName") != null ? registrationRequest.get("firstName").toString() : null;
+            String lastName = registrationRequest.get("lastName") != null ? registrationRequest.get("lastName").toString() : null;
+            String poste = registrationRequest.get("poste") != null ? registrationRequest.get("poste").toString() : null;
+            Boolean isAdmin = registrationRequest.get("isAdmin") != null ? Boolean.valueOf(registrationRequest.get("isAdmin").toString()) : null;
             Boolean isDisabled = (Boolean) registrationRequest.get("isDisabled");
             
             // Validate each field individually
@@ -95,6 +96,7 @@ public class AuthController {
             user.setPassword(password); // Will be encoded in UserService
             user.setFirstName(firstName != null ? firstName.trim() : "User");
             user.setLastName(lastName != null ? lastName.trim() : "Unknown");
+            user.setPoste(poste != null ? poste.trim() : null);
             user.setAdmin(isAdmin != null ? isAdmin : false);
             user.setDisabled(isDisabled != null ? isDisabled : false);
             user.setEntity(entityOpt.get());
@@ -109,6 +111,7 @@ public class AuthController {
                 response.put("email", createdUser.getEmail());
                 response.put("firstName", createdUser.getFirstName());
                 response.put("lastName", createdUser.getLastName());
+                response.put("poste", createdUser.getPoste());
                 response.put("isAdmin", createdUser.isAdmin());
                 response.put("isDisabled", createdUser.isDisabled());
                 response.put("entityId", createdUser.getEntity().getId());
@@ -142,6 +145,7 @@ public class AuthController {
             response.put("email", user.getEmail());
             response.put("firstName", user.getFirstName());
             response.put("lastName", user.getLastName());
+            response.put("poste", user.getPoste());
             response.put("entityId", user.getEntity().getId());
             response.put("entityName", user.getEntity().getName());
             response.put("isAdmin", user.isAdmin());
@@ -164,22 +168,24 @@ public class AuthController {
         String newEmail = profileRequest.get("email");
         String firstName = profileRequest.get("firstName");
         String lastName = profileRequest.get("lastName");
+        String poste = profileRequest.get("poste");
 
         if (newUsername == null || newUsername.trim().isEmpty() || 
             newEmail == null || newEmail.trim().isEmpty() ||
             firstName == null || firstName.trim().isEmpty() ||
             lastName == null || lastName.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "All fields are required"));
+            return ResponseEntity.badRequest().body(Map.of("error", "Required fields are missing"));
         }
 
         try {
-            User updatedUser = userService.updateProfile(username, newUsername.trim(), newEmail.trim(), firstName.trim(), lastName.trim());
+            User updatedUser = userService.updateProfile(username, newUsername.trim(), newEmail.trim(), firstName.trim(), lastName.trim(), poste);
             Map<String, Object> response = new HashMap<>();
             response.put("id", updatedUser.getId());
             response.put("username", updatedUser.getUsername());
             response.put("email", updatedUser.getEmail());
             response.put("firstName", updatedUser.getFirstName());
             response.put("lastName", updatedUser.getLastName());
+            response.put("poste", updatedUser.getPoste());
             response.put("entityId", updatedUser.getEntity().getId());
             response.put("entityName", updatedUser.getEntity().getName());
             response.put("isAdmin", updatedUser.isAdmin());

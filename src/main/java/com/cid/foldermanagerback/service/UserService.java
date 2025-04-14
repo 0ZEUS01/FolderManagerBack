@@ -15,7 +15,7 @@ public interface UserService {
     User updateUser(User user);
     void deleteUser(Long id);
     boolean deleteUserByUsername(String username);
-    User updateProfile(String currentUsername, String newUsername, String newEmail, String firstName, String lastName);
+    User updateProfile(String currentUsername, String newUsername, String newEmail, String firstName, String lastName, String poste);
     void changePassword(String username, String currentPassword, String newPassword);
     User toggleUserStatus(Long userId, boolean status);
     User resetPassword(Long userId, String newPassword);

@@ -47,11 +47,13 @@
     "EMAIL": "Email",
     "FIRST_NAME": "Prénom",
     "LAST_NAME": "Nom",
+    "POSTE": "Poste",
     "ROLE": "Rôle",
     "ENTER_USERNAME": "Entrez le nom d'utilisateur",
     "ENTER_EMAIL": "Entrez l'email",
     "ENTER_FIRST_NAME": "Entrez le prénom",
     "ENTER_LAST_NAME": "Entrez le nom",
+    "ENTER_POSTE": "Entrez le poste",
     "CHANGE_PASSWORD": "Changer le mot de passe",
     "CURRENT_PASSWORD": "Mot de passe actuel",
     "NEW_PASSWORD": "Nouveau mot de passe",
@@ -90,7 +92,10 @@
     "SUCCESS_MESSAGE": "L'utilisateur a été enregistré avec succès!",
     "INVALID_DATA": "Données d'inscription invalides. Veuillez vérifier vos informations.",
     "USER_EXISTS": "Le nom d'utilisateur ou l'email existe déjà.",
-    "REGISTRATION_FAILED": "L'inscription a échoué. Veuillez réessayer plus tard."
+    "REGISTRATION_FAILED": "L'inscription a échoué. Veuillez réessayer plus tard.",
+    "TITLE": "Créer un nouvel utilisateur",
+    "POSTE": "Poste",
+    "POSTE_PLACEHOLDER": "Entrez le poste ou le titre du poste"
   },
   "DASHBOARD": {
     "ROOT_FOLDERS": "Dossiers racines",
@@ -196,6 +201,7 @@
     "USERNAME": "Nom d'utilisateur",
     "EMAIL": "Email",
     "FULL_NAME": "Nom complet",
+    "POSTE": "Poste",
     "ROLE": "Rôle",
     "STATUS": "Statut",
     "ACTIONS": "Actions",

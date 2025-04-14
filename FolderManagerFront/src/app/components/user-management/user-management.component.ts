@@ -67,6 +67,7 @@ export class UserManagementComponent implements OnInit {
       email: ['', [Validators.required, Validators.email]],
       firstName: ['', Validators.required],
       lastName: ['', Validators.required],
+      poste: [''],
       isAdmin: [false]
     });
   }
@@ -167,6 +168,7 @@ export class UserManagementComponent implements OnInit {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      poste: user.poste,
       isAdmin: user.isAdmin
     });
     this.showEditModal = true;
@@ -230,6 +232,7 @@ export class UserManagementComponent implements OnInit {
       email: this.editForm.value.email,
       firstName: this.editForm.value.firstName,
       lastName: this.editForm.value.lastName,
+      poste: this.editForm.value.poste,
       isAdmin: this.editForm.value.isAdmin
     };
 

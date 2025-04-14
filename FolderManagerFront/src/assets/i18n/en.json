@@ -75,7 +75,10 @@
     "SUCCESS_MESSAGE": "User has been registered successfully!",
     "INVALID_DATA": "Invalid registration data. Please check your input.",
     "USER_EXISTS": "Username or email already exists.",
-    "REGISTRATION_FAILED": "Registration failed. Please try again later."
+    "REGISTRATION_FAILED": "Registration failed. Please try again later.",
+    "TITLE": "Create New User",
+    "POSTE": "Position",
+    "POSTE_PLACEHOLDER": "Enter position or job title"
   },
   "DASHBOARD": {
     "ROOT_FOLDERS": "Root Folders",
@@ -181,6 +184,7 @@
     "USERNAME": "Username",
     "EMAIL": "Email",
     "FULL_NAME": "Full Name",
+    "POSTE": "Position",
     "ROLE": "Role",
     "STATUS": "Status",
     "ACTIONS": "Actions",
@@ -216,11 +220,13 @@
     "EMAIL": "Email",
     "FIRST_NAME": "First Name",
     "LAST_NAME": "Last Name",
+    "POSTE": "Position",
     "ROLE": "Role",
     "ENTER_USERNAME": "Enter username",
     "ENTER_EMAIL": "Enter email",
     "ENTER_FIRST_NAME": "Enter first name",
     "ENTER_LAST_NAME": "Enter last name",
+    "ENTER_POSTE": "Enter position",
     "CHANGE_PASSWORD": "Change Password",
     "CURRENT_PASSWORD": "Current Password",
     "NEW_PASSWORD": "New Password",

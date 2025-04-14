@@ -11,6 +11,7 @@ export interface RegisterRequest {
   password: string;
   firstName: string;
   lastName: string;
+  poste?: string;
   isAdmin: boolean;
   isDisabled: boolean;
   entityId?: number;
@@ -22,6 +23,7 @@ export interface RegisterResponse {
   email: string;
   firstName: string;
   lastName: string;
+  poste?: string;
   isAdmin: boolean;
   isDisabled: boolean;
   entityId: number;
@@ -33,6 +35,7 @@ interface AuthResponse {
   email: string;
   firstName: string;
   lastName: string;
+  poste?: string;
   entityId: number;
   isAdmin: boolean;
   isDisabled: boolean;
@@ -95,6 +98,7 @@ export class AuthService {
               email: response.email,
               firstName: response.firstName,
               lastName: response.lastName,
+              poste: response.poste,
               entity: {
                 id: response.entityId,
                 name: response.entityName || 'Default Entity'
@@ -115,13 +119,14 @@ export class AuthService {
       );
   }
 
-  register(username: string, email: string, password: string, firstName: string, lastName: string, isAdmin: boolean, isDisabled: boolean): Observable<RegisterResponse> {
+  register(username: string, email: string, password: string, firstName: string, lastName: string, poste: string | null, isAdmin: boolean, isDisabled: boolean): Observable<RegisterResponse> {
     const request: RegisterRequest = {
       username,
       email,
       password,
       firstName,
       lastName,
+      poste: poste || undefined,
       isAdmin,
       isDisabled,
       entityId: 1
@@ -171,8 +176,8 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
-  updateProfile(username: string, email: string, firstName: string, lastName: string): Observable<User> {
-    return this.http.put<User>(`${this.apiUrl}/auth/profile`, { username, email, firstName, lastName })
+  updateProfile(username: string, email: string, firstName: string, lastName: string, poste: string): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/auth/profile`, { username, email, firstName, lastName, poste })
       .pipe(
         tap(user => {
           // Update the stored user information

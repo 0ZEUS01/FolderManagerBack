@@ -50,6 +50,7 @@ export class RegisterComponent implements OnInit {
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', [Validators.required]],
+      poste: [''],
       isAdmin: [false],
       isDisabled: [false]
     }, {
@@ -131,9 +132,9 @@ export class RegisterComponent implements OnInit {
       this.error = null;
       this.fieldErrors = {};
       
-      const { username, firstName, lastName, email, password, isAdmin, isDisabled } = this.registerForm.value;
+      const { username, firstName, lastName, email, password, poste, isAdmin, isDisabled } = this.registerForm.value;
       
-      this.authService.register(username, email, password, firstName, lastName, isAdmin, isDisabled).subscribe({
+      this.authService.register(username, email, password, firstName, lastName, poste, isAdmin, isDisabled).subscribe({
         next: (response) => {
           this.showSuccessModal('REGISTER.SUCCESS_MESSAGE');
           // Reset form after successful registration
@@ -144,6 +145,7 @@ export class RegisterComponent implements OnInit {
             email: '',
             password: '',
             confirmPassword: '',
+            poste: '',
             isAdmin: false,
             isDisabled: false
           });

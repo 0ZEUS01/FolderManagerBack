@@ -18,6 +18,7 @@ public class User extends BaseEntity {
     private String password;
     private String firstName = "User";
     private String lastName = "Unknown";
+    private String poste;
     private boolean isAdmin = false;
     private boolean isDisabled = false;
 

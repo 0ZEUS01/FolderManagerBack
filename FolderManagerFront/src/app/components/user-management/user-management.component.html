@@ -69,6 +69,7 @@
               <th>{{ 'USER_MANAGEMENT.USERNAME' | translate }}</th>
               <th>{{ 'USER_MANAGEMENT.EMAIL' | translate }}</th>
               <th>{{ 'USER_MANAGEMENT.FULL_NAME' | translate }}</th>
+              <th>{{ 'USER_MANAGEMENT.POSTE' | translate }}</th>
               <th>{{ 'USER_MANAGEMENT.ROLE' | translate }}</th>
               <th>{{ 'USER_MANAGEMENT.STATUS' | translate }}</th>
               <th>{{ 'USER_MANAGEMENT.ACTIONS' | translate }}</th>
@@ -79,6 +80,7 @@
               <td>{{ user.username }}</td>
               <td>{{ user.email }}</td>
               <td>{{ user.firstName }} {{ user.lastName }}</td>
+              <td>{{ user.poste || '-' }}</td>
               <td>
                 <span class="badge" [class.admin-badge]="user.isAdmin">
                   {{ user.isAdmin ? ('USER_MANAGEMENT.ADMIN' | translate) : ('USER_MANAGEMENT.USER' | translate) }}
@@ -193,6 +195,16 @@
                 {{ 'REGISTER.LAST_NAME_REQUIRED' | translate }}
               </div>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label for="poste">{{ 'USER_MANAGEMENT.POSTE' | translate }}</label>
+            <input 
+              type="text" 
+              id="poste" 
+              formControlName="poste" 
+              class="form-control"
+            >
           </div>
 
           <div class="form-group checkbox-group">

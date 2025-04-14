@@ -51,6 +51,7 @@ public class UserController {
                     userMap.put("email", user.getEmail());
                     userMap.put("firstName", user.getFirstName());
                     userMap.put("lastName", user.getLastName());
+                    userMap.put("poste", user.getPoste());
                     userMap.put("isAdmin", user.isAdmin());
                     userMap.put("isDisabled", user.isDisabled());
                     if (user.getEntity() != null) {
@@ -85,6 +86,7 @@ public class UserController {
         userMap.put("email", user.getEmail());
         userMap.put("firstName", user.getFirstName());
         userMap.put("lastName", user.getLastName());
+        userMap.put("poste", user.getPoste());
         userMap.put("isAdmin", user.isAdmin());
         userMap.put("isDisabled", user.isDisabled());
         if (user.getEntity() != null) {
@@ -129,6 +131,10 @@ public class UserController {
             user.setLastName((String) userRequest.get("lastName"));
         }
         
+        if (userRequest.containsKey("poste")) {
+            user.setPoste((String) userRequest.get("poste"));
+        }
+        
         if (userRequest.containsKey("isAdmin")) {
             user.setAdmin((Boolean) userRequest.get("isAdmin"));
         }
@@ -153,6 +159,7 @@ public class UserController {
             userMap.put("email", updatedUser.getEmail());
             userMap.put("firstName", updatedUser.getFirstName());
             userMap.put("lastName", updatedUser.getLastName());
+            userMap.put("poste", updatedUser.getPoste());
             userMap.put("isAdmin", updatedUser.isAdmin());
             userMap.put("isDisabled", updatedUser.isDisabled());
             if (updatedUser.getEntity() != null) {
@@ -194,6 +201,7 @@ public class UserController {
             userMap.put("email", updatedUser.getEmail());
             userMap.put("firstName", updatedUser.getFirstName());
             userMap.put("lastName", updatedUser.getLastName());
+            userMap.put("poste", updatedUser.getPoste());
             userMap.put("isAdmin", updatedUser.isAdmin());
             userMap.put("isDisabled", updatedUser.isDisabled());
             if (updatedUser.getEntity() != null) {
@@ -235,6 +243,7 @@ public class UserController {
             userMap.put("email", updatedUser.getEmail());
             userMap.put("firstName", updatedUser.getFirstName());
             userMap.put("lastName", updatedUser.getLastName());
+            userMap.put("poste", updatedUser.getPoste());
             userMap.put("isAdmin", updatedUser.isAdmin());
             userMap.put("isDisabled", updatedUser.isDisabled());
             if (updatedUser.getEntity() != null) {

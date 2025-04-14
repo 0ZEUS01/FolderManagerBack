@@ -5,6 +5,7 @@ export interface User {
   password?: string;
   firstName: string;
   lastName: string;
+  poste?: string;
   isAdmin: boolean;
   isDisabled: boolean;
   entity?: Entity;

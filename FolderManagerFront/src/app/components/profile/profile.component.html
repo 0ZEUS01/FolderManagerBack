@@ -60,6 +60,10 @@
                 <p>{{ user?.lastName }}</p>
               </div>
             </div>
+            <div class="info-group full-width">
+              <label>{{ 'PROFILE.POSTE' | translate }}</label>
+              <p>{{ user?.poste || '-' }}</p>
+            </div>
             <div class="info-group role-group">
               <div class="role-label-container">
                 <label>{{ 'PROFILE.ROLE' | translate }}</label>
@@ -88,6 +92,10 @@
                 <label for="lastName">{{ 'PROFILE.LAST_NAME' | translate }}</label>
                 <input type="text" id="lastName" [(ngModel)]="editForm.lastName" placeholder="{{ 'PROFILE.ENTER_LAST_NAME' | translate }}" class="form-control">
               </div>
+            </div>
+            <div class="form-group full-width">
+              <label for="poste">{{ 'PROFILE.POSTE' | translate }}</label>
+              <input type="text" id="poste" [(ngModel)]="editForm.poste" placeholder="{{ 'PROFILE.ENTER_POSTE' | translate }}" class="form-control">
             </div>
             <div class="form-actions">
               <button class="cancel-button" (click)="cancelEditing()">{{ 'COMMON.CANCEL' | translate }}</button>
