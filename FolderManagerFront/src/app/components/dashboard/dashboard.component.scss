@@ -231,8 +231,8 @@
         list-style: none;
         padding: 0 15px 15px 15px;
         margin: 0;
-        overflow-y: auto; /* Add vertical scrolling to the folder list only */
-        flex: 1; /* Allow the list to take remaining space */
+        overflow-y: auto;
+        flex: 1;
 
         &::-webkit-scrollbar {
           width: 6px;
@@ -245,19 +245,17 @@
         &::-webkit-scrollbar-thumb {
           background: var(--scrollbar-thumb);
           border-radius: 4px;
-        }
 
-        &::-webkit-scrollbar-thumb:hover {
-          background: var(--primary);
+          &:hover {
+            background: var(--primary);
+          }
         }
 
         li {
-          display: flex;
-          align-items: center;
-          padding: 10px;
-          border-radius: 4px;
-          transition: background-color 0.3s;
           position: relative;
+          margin-bottom: 4px;
+          border-radius: 4px;
+          transition: all 0.2s ease;
 
           &:hover {
             background-color: var(--hover-bg);
@@ -267,53 +265,104 @@
             }
           }
 
+          &.drag-over {
+            background-color: var(--hover-bg);
+            border: 2px dashed var(--primary);
+          }
+
+          &.dragging {
+            opacity: 0.5;
+          }
+
           .folder-item {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            cursor: pointer;
+            padding: 8px 12px;
             width: 100%;
-            transition: background-color 0.2s;
+            cursor: pointer;
 
-            .folder-content {
-              display: flex;
-              align-items: center;
-              gap: 8px;
-              width: 100%;
-
-              i {
-                font-size: 16px;
-                color: #f1c40f;
-                flex-shrink: 0;
-              }
-
-              span {
-                flex: 1;
-                min-width: 0;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                color: var(--text-primary);
-                font-size: 14px;
-              }
+            i {
+              font-size: 16px;
+              color: #f1c40f;
+              margin-right: 10px;
             }
 
-            .menu-button {
-              background: none;
-              border: none;
-              padding: 4px;
-              cursor: pointer;
-              opacity: 0;
-              transition: opacity 0.2s;
-
-              &:hover {
-                opacity: 1;
-              }
+            span {
+              flex: 1;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              color: var(--text-primary);
+              font-size: 14px;
             }
 
-            &:hover .menu-button {
-              opacity: 1;
+            .pin-indicator {
+              margin-left: 8px;
+              color: var(--primary);
+              font-size: 12px;
             }
+          }
+
+          .menu-button {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            padding: 4px 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.2s ease;
+
+            &:hover {
+              background-color: var(--hover-bg);
+              color: var(--text-primary);
+            }
+          }
+        }
+      }
+
+      .action-menu {
+        position: absolute;
+        right: 0;
+        top: 100%;
+        background-color: var(--bg-secondary);
+        border-radius: 4px;
+        box-shadow: 0 2px 8px var(--shadow-color);
+        min-width: 180px;
+        z-index: 1000;
+        margin-top: 4px;
+        padding: 4px;
+
+        button {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          width: 100%;
+          padding: 8px 12px;
+          border: none;
+          background: none;
+          color: var(--text-primary);
+          cursor: pointer;
+          border-radius: 4px;
+          transition: background-color 0.2s;
+          font-size: 14px;
+
+          i {
+            width: 16px;
+            text-align: center;
+            font-size: 14px;
+          }
+
+          &:hover:not(.disabled) {
+            background-color: var(--hover-bg);
+          }
+
+          &.disabled {
+            color: var(--text-disabled);
+            cursor: not-allowed;
           }
         }
       }
