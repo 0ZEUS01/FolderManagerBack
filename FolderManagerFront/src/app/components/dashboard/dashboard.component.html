@@ -322,7 +322,10 @@
                   <i class="fas" [ngClass]="getFileIcon(file)"></i>
                   <span [title]="file.name">{{ file.name }}</span>
                 </div>
-                <button class="menu-button" (click)="toggleFileMenu(file, $event)">
+                <button class="menu-button" 
+                        (click)="toggleFileMenu(file, $event)"
+                        (mousedown)="$event.stopPropagation()"
+                        (mouseup)="$event.stopPropagation()">
                   <i class="fas fa-ellipsis-v"></i>
                 </button>
                 <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
@@ -368,7 +371,10 @@
                       </span>
                     </span>
                   </div>
-                  <button class="menu-button" (click)="toggleFileMenu(file, $event)">
+                  <button class="menu-button" 
+                          (click)="toggleFileMenu(file, $event)"
+                          (mousedown)="$event.stopPropagation()"
+                          (mouseup)="$event.stopPropagation()">
                     <i class="fas fa-ellipsis-v"></i>
                   </button>
                 </div>
