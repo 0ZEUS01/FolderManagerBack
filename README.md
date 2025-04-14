@@ -98,7 +98,18 @@ Folder Manager is a comprehensive web application designed to help users manage 
 
 ## 🖼️ Screenshots
 
-*[Insert screenshots of your application here]*
+### Dashboard
+![Dashboard View](screenshots/1.png)
+
+### User Management
+![User Management Interface](screenshots/user-management/2.png)
+
+
+### User Profile
+![Profile View](screenshots/profile/3.png)
+
+
+*Screenshots are stored in their respective directories: `screenshots/`*
 
 ## 🔧 Technology Stack
 
