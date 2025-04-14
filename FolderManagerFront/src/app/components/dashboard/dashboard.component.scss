@@ -1052,6 +1052,8 @@ button.disabled:hover {
   overflow-x: auto;
   border-radius: 8px;
   box-shadow: 0 2px 5px var(--shadow-color);
+  max-height: 400px;
+  overflow-y: auto;
 }
 
 .user-checkbox-label {
@@ -1239,6 +1241,16 @@ button.disabled:hover {
   min-width: 750px;
   max-width: 900px;
   max-height: 95vh;
+}
+
+.permissions-modal .modal-body {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.permissions-modal .table-container {
+  max-height: none;
+  margin-bottom: 15px;
 }
 
 .modal-content {
