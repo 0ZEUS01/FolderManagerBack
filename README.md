@@ -457,9 +457,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 For any inquiries or support requests, please contact:
 
-- **Project Maintainer**: [Your Name]
-- **Email**: [your.email@example.com]
-- **GitHub**: [github.com/yourusername](https://github.com/yourusername)
+- **Project Maintainer**: [Zini Yahya]
+- **Email**: [zini.yahya22@gmail.com]
+- **GitHub**: [github.com/0ZEUS01](https://github.com/0ZEUS01)
 
 ---
 
