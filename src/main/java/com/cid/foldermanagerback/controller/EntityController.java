@@ -10,6 +10,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Tag(name = "Entity Management", description = "Entity creation and management APIs")
 @RestController
 @RequestMapping("/entities")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -53,8 +59,14 @@ public class EntityController {
         return ResponseEntity.ok(entities);
     }
 
+    @Operation(summary = "Get entity by ID", description = "Retrieve an entity by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Entity found"),
+        @ApiResponse(responseCode = "404", description = "Entity not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<?> getEntity(@PathVariable Long id) {
+    public ResponseEntity<?> getEntity(@Parameter(description = "Entity ID") @PathVariable Long id) {
         return entityRepository.findById(id)
                 .map(entity -> {
                     Map<String, Object> response = new HashMap<>();
@@ -66,9 +78,15 @@ public class EntityController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @Operation(summary = "Create entity", description = "Create a new entity")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Entity created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createEntity(@RequestBody Entity entity) {
+    public ResponseEntity<?> createEntity(@Parameter(description = "Entity details") @RequestBody Entity entity) {
         // Only admins should be able to create entities
         Entity savedEntity = entityRepository.save(entity);
         
@@ -80,9 +98,16 @@ public class EntityController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Update entity", description = "Update an existing entity")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Entity updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "404", description = "Entity not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateEntity(@PathVariable Long id, @RequestBody Entity entity) {
+    public ResponseEntity<?> updateEntity(@Parameter(description = "Entity ID") @PathVariable Long id, @Parameter(description = "Updated entity details") @RequestBody Entity entity) {
         // Only admins should be able to update entities
         return entityRepository.findById(id)
                 .map(existingEntity -> {
@@ -101,9 +126,15 @@ public class EntityController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @Operation(summary = "Delete entity", description = "Delete an entity by ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Entity deleted successfully"),
+        @ApiResponse(responseCode = "404", description = "Entity not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deleteEntity(@PathVariable Long id) {
+    public ResponseEntity<?> deleteEntity(@Parameter(description = "Entity ID") @PathVariable Long id) {
         // Only admins should be able to delete entities
         return entityRepository.findById(id)
                 .map(entity -> {

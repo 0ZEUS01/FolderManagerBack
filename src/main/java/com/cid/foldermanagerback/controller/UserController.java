@@ -7,6 +7,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 import java.util.Map;
@@ -14,6 +19,7 @@ import java.util.HashMap;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Tag(name = "User Management", description = "User management APIs")
 @RestController
 @RequestMapping("/api/users")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -34,6 +40,11 @@ public class UserController {
                 .orElseThrow(() -> new SecurityException("User not found"));
     }
 
+    @Operation(summary = "Get all users", description = "Retrieve a list of all users")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Users retrieved successfully"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getAllUsers() {
         User currentUser = getCurrentUser();
@@ -65,8 +76,14 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
     
+    @Operation(summary = "Get user by ID", description = "Retrieve a single user by their ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User found"),
+        @ApiResponse(responseCode = "404", description = "User not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<?> getUserById(@PathVariable Long id) {
+    public ResponseEntity<?> getUserById(@Parameter(description = "User ID") @PathVariable Long id) {
         User currentUser = getCurrentUser();
         
         // Only admin can see user details
@@ -97,8 +114,15 @@ public class UserController {
         return ResponseEntity.ok(userMap);
     }
     
+    @Operation(summary = "Update user", description = "Update an existing user")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "404", description = "User not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody Map<String, Object> userRequest) {
+    public ResponseEntity<?> updateUser(@Parameter(description = "User ID") @PathVariable Long id, @RequestBody Map<String, Object> userRequest) {
         User currentUser = getCurrentUser();
         
         // Only admin can update users

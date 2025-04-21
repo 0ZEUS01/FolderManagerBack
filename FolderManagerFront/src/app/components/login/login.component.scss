@@ -120,3 +120,36 @@
     to { transform: rotate(360deg); }
   }
 }
+
+.password-input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .form-control {
+    padding-right: 40px;
+    width: 100%;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: 10px;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.3s ease;
+
+    &:hover {
+      color: var(--text-primary);
+    }
+
+    i {
+      font-size: 16px;
+    }
+  }
+}

@@ -22,12 +22,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Tag(name = "File Management", description = "File upload, download and management APIs")
 @RestController
 @RequestMapping("/api/files")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -52,10 +58,16 @@ public class FileController {
                 .orElseThrow(() -> new SecurityException("User not found"));
     }
 
+    @Operation(summary = "Upload file", description = "Upload a new file to the system")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "File uploaded successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid file or request"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @PostMapping("/upload")
     public ResponseEntity<FileDTO> uploadFile(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "folderId", required = false) Long folderId) {
+            @Parameter(description = "File to upload") @RequestParam("file") MultipartFile file,
+            @Parameter(description = "Folder ID") @RequestParam(value = "folderId", required = false) Long folderId) {
         User currentUser = getCurrentUser();
         
         // Create a dummy folder object with just the ID for the service
@@ -83,6 +95,12 @@ public class FileController {
         }
     }
 
+    @Operation(summary = "Download file", description = "Download a file by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "File downloaded successfully"),
+        @ApiResponse(responseCode = "404", description = "File not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/{id}")
     public ResponseEntity<Resource> getFile(@PathVariable Long id) {
         User currentUser = getCurrentUser();
@@ -128,6 +146,12 @@ public class FileController {
         }
     }
 
+    @Operation(summary = "Get file metadata", description = "Get file metadata by ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "File metadata retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "File not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/metadata/{id}")
     public ResponseEntity<FileDTO> getFileMetadata(@PathVariable Long id) {
         User currentUser = getCurrentUser();
@@ -173,6 +197,12 @@ public class FileController {
         return ResponseEntity.ok(fileDTOs);
     }
 
+    @Operation(summary = "Delete file", description = "Delete a file by its ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "File deleted successfully"),
+        @ApiResponse(responseCode = "404", description = "File not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFile(@PathVariable Long id) {
         System.out.println("Received delete request for file ID: " + id);

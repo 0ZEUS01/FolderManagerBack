@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 public class FolderManagerBackApplication {
 
     public static void main(String[] args) {
+        // Set system property to enable Swagger UI
+        System.setProperty("springdoc.swagger-ui.enabled", "true");
         SpringApplication.run(FolderManagerBackApplication.class, args);
     }
 

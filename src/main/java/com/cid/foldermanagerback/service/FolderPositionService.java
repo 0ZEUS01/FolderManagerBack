@@ -39,4 +39,13 @@ public interface FolderPositionService {
      * @param parentId The parent folder ID
      */
     void deleteAllByParent(Long parentId);
+
+    /**
+     * Move a folder to a new parent folder
+     * 
+     * @param folderId The ID of the folder to move
+     * @param newParentId The ID of the new parent folder
+     * @param userId The ID of the user performing the move
+     */
+    void moveFolder(Long folderId, Long newParentId, Long userId);
 } 

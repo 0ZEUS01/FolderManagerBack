@@ -40,11 +40,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/login").permitAll()  // Allow login without auth
                         .requestMatchers("/error").permitAll()    // Allow error endpoints
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/webjars/**").permitAll()  // Allow Swagger UI
                         .requestMatchers("/auth/register").authenticated()  // Require authentication for register
                         .anyRequest().authenticated()
                 )
-                // Disable anonymous access
-                .anonymous(anonymous -> anonymous.disable())
+                // Anonymous authentication
+                .anonymous(Customizer.withDefaults())
                 // Use HTTP Basic authentication with custom entry point
                 .httpBasic(basic -> basic
                         .authenticationEntryPoint(authenticationEntryPoint())

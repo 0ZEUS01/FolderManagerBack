@@ -27,6 +27,7 @@ export class LoginComponent implements OnInit {
   error: string | null = null;
   isSubmitting = false;
   showDisabledModal = false;
+  showPassword = false;
 
   constructor(
     private fb: FormBuilder,
@@ -95,5 +96,9 @@ export class LoginComponent implements OnInit {
 
   closeDisabledModal(): void {
     this.showDisabledModal = false;
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
   }
 }

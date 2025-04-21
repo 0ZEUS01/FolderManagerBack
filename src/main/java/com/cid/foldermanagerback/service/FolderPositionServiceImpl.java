@@ -61,4 +61,9 @@ public class FolderPositionServiceImpl implements FolderPositionService {
     public void deleteAllByParent(Long parentId) {
         folderPositionRepository.deleteByParentId(parentId);
     }
+
+    @Override
+    public void moveFolder(Long folderId, Long newParentId, Long userId) {
+
+    }
 } 

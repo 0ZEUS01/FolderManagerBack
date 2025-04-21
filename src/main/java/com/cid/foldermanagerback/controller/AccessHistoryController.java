@@ -9,6 +9,11 @@ import com.cid.foldermanagerback.repository.FileRepository;
 import com.cid.foldermanagerback.repository.FolderRepository;
 import com.cid.foldermanagerback.repository.UserRepository;
 import com.cid.foldermanagerback.service.AccessHistoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Tag(name = "Access History", description = "File and folder access history tracking APIs")
 @RestController
 @RequestMapping("/api/access-history")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -44,6 +50,42 @@ public class AccessHistoryController {
         String username = authentication.getName();
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new SecurityException("User not found"));
+    }
+
+    @Operation(summary = "Get user access history", description = "Get access history for a specific user")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Access history retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "User not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<?> getUserAccessHistory(@Parameter(description = "User ID") @PathVariable Long userId) {
+        // ... existing code ...
+        return null; // Placeholder return, actual implementation needed
+    }
+
+    @Operation(summary = "Get file access history", description = "Get access history for a specific file")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Access history retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "File not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
+    @GetMapping("/file/{fileId}")
+    public ResponseEntity<?> getFileAccessHistory(@Parameter(description = "File ID") @PathVariable Long fileId) {
+        // ... existing code ...
+        return null; // Placeholder return, actual implementation needed
+    }
+
+    @Operation(summary = "Get folder access history", description = "Get access history for a specific folder")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Access history retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
+    @GetMapping("/folder/{folderId}")
+    public ResponseEntity<?> getFolderAccessHistory(@Parameter(description = "Folder ID") @PathVariable Long folderId) {
+        // ... existing code ...
+        return null; // Placeholder return, actual implementation needed
     }
 
     @GetMapping("/recent")

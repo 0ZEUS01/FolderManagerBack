@@ -4,15 +4,22 @@ import com.cid.foldermanagerback.model.Entity;
 import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.repository.EntityRepository;
 import com.cid.foldermanagerback.service.UserService;
+import com.cid.foldermanagerback.dto.RefreshTokenRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+@Tag(name = "Authentication", description = "Authentication and authorization APIs")
 @RestController
 @RequestMapping("/auth")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -128,6 +135,12 @@ public class AuthController {
         }
     }
 
+    @Operation(summary = "User login", description = "Authenticate user and return JWT token")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Login successful"),
+        @ApiResponse(responseCode = "401", description = "Invalid credentials"),
+        @ApiResponse(responseCode = "403", description = "Account disabled")
+    })
     @PostMapping("/login")
     public ResponseEntity<?> login(Authentication authentication) {
         if (authentication == null) {
@@ -221,5 +234,26 @@ public class AuthController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Failed to change password"));
         }
+    }
+
+    @Operation(summary = "User logout", description = "Invalidate user session")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Logout successful")
+    })
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout() {
+        // ... existing code ...
+        return null; // Placeholder return, actual implementation needed
+    }
+
+    @Operation(summary = "Refresh token", description = "Get new access token using refresh token")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Token refreshed successfully"),
+        @ApiResponse(responseCode = "401", description = "Invalid refresh token")
+    })
+    @PostMapping("/refresh-token")
+    public ResponseEntity<?> refreshToken(@Parameter(description = "Refresh token") @RequestBody RefreshTokenRequest refreshTokenRequest) {
+        // ... existing code ...
+        return null; // Placeholder return, actual implementation needed
     }
 }

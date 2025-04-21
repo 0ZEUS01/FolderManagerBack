@@ -25,13 +25,18 @@
 
       <div class="form-group">
         <label for="password">{{ 'LOGIN.PASSWORD' | translate }}</label>
-        <input
-          type="password"
-          id="password"
-          formControlName="password"
-          class="form-control"
-          placeholder="{{ 'LOGIN.PASSWORD_PLACEHOLDER' | translate }}"
-        />
+        <div class="password-input-container">
+          <input
+            type="{{ showPassword ? 'text' : 'password' }}"
+            id="password"
+            formControlName="password"
+            class="form-control"
+            placeholder="{{ 'LOGIN.PASSWORD_PLACEHOLDER' | translate }}"
+          />
+          <button type="button" class="password-toggle" (click)="togglePasswordVisibility()">
+            <i class="fas" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+          </button>
+        </div>
         <div class="error-message" *ngIf="loginForm.get('password')?.errors?.['required'] && loginForm.get('password')?.touched">
           {{ 'LOGIN.PASSWORD_REQUIRED' | translate }}
         </div>

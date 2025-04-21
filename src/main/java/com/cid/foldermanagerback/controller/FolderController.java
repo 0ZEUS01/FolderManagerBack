@@ -17,6 +17,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 import java.util.Map;
@@ -24,6 +29,7 @@ import java.util.HashMap;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Tag(name = "Folder Management", description = "Folder creation, management and organization APIs")
 @RestController
 @RequestMapping("/api/folders")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -57,8 +63,14 @@ public class FolderController {
                 .orElseThrow(() -> new SecurityException("User not found"));
     }
 
+    @Operation(summary = "Create folder", description = "Create a new folder")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Folder created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @PostMapping
-    public ResponseEntity<FolderDTO> createFolder(@RequestBody FolderDTO folderDTO) {
+    public ResponseEntity<FolderDTO> createFolder(@Parameter(description = "Folder details") @RequestBody FolderDTO folderDTO) {
         User currentUser = getCurrentUser();
         
         // Convert DTO to entity
@@ -83,8 +95,14 @@ public class FolderController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    @Operation(summary = "Get folder by ID", description = "Retrieve a folder and its contents by ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Folder found"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<FolderDTO> getFolder(@PathVariable Long id) {
+    public ResponseEntity<FolderDTO> getFolder(@Parameter(description = "Folder ID") @PathVariable Long id) {
         User currentUser = getCurrentUser();
         
         return folderService.getFolder(id, currentUser)
@@ -128,8 +146,17 @@ public class FolderController {
         return ResponseEntity.ok(folderDTOs);
     }
 
+    @Operation(summary = "Update folder", description = "Update folder details")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Folder updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @PutMapping("/{id}")
-    public ResponseEntity<FolderDTO> updateFolder(@PathVariable Long id, @RequestBody FolderDTO folderDTO) {
+    public ResponseEntity<FolderDTO> updateFolder(
+            @Parameter(description = "Folder ID") @PathVariable Long id,
+            @Parameter(description = "Updated folder details") @RequestBody FolderDTO folderDTO) {
         User currentUser = getCurrentUser();
         
         // Set ID from path
@@ -157,8 +184,14 @@ public class FolderController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    @Operation(summary = "Delete folder", description = "Delete a folder by ID")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Folder deleted successfully"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFolder(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteFolder(@Parameter(description = "Folder ID") @PathVariable Long id) {
         User currentUser = getCurrentUser();
         
         boolean deleted = folderService.deleteFolder(id, currentUser);
@@ -166,8 +199,14 @@ public class FolderController {
         return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
+    @Operation(summary = "Get folder contents", description = "Get all files and subfolders in a folder")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Contents retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/{id}/contents")
-    public ResponseEntity<FolderContentsDTO> getFolderContents(@PathVariable Long id) {
+    public ResponseEntity<FolderContentsDTO> getFolderContents(@Parameter(description = "Folder ID") @PathVariable Long id) {
         User currentUser = getCurrentUser();
         
         Optional<Folder> folderOpt = folderService.getFolder(id, currentUser);

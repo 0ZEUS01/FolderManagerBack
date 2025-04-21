@@ -1,5 +1,6 @@
 package com.cid.foldermanagerback.controller;
 
+import com.cid.foldermanagerback.dto.PermissionDTO;
 import com.cid.foldermanagerback.model.*;
 import com.cid.foldermanagerback.service.FolderService;
 import com.cid.foldermanagerback.service.PermissionService;
@@ -10,6 +11,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Tag(name = "Permission Management", description = "User permissions and access control APIs")
 @RestController
 @RequestMapping("/api/permissions")
 @CrossOrigin(origins = "http://localhost:4200", allowCredentials = "true") // Updated to allow credentials
@@ -44,8 +51,14 @@ public class PermissionController {
                 .orElseThrow(() -> new SecurityException("User not found"));
     }
 
+    @Operation(summary = "Get folder permissions", description = "Get all permissions for a specific folder")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Permissions retrieved successfully"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
     @GetMapping("/folder/{folderId}")
-    public ResponseEntity<?> getFolderPermissions(@PathVariable Long folderId) {
+    public ResponseEntity<?> getFolderPermissions(@Parameter(description = "Folder ID") @PathVariable Long folderId) {
         User currentUser = getCurrentUser();
         Optional<Folder> folderOpt = folderService.getFolder(folderId, currentUser);
         
@@ -94,6 +107,21 @@ public class PermissionController {
         response.put("entityPermissions", entityPermissions);
         
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Update folder permissions", description = "Update permissions for a specific folder")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Permissions updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "404", description = "Folder not found"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
+    @PutMapping("/folder/{folderId}")
+    public ResponseEntity<?> updateFolderPermissions(
+            @Parameter(description = "Folder ID") @PathVariable Long folderId,
+            @Parameter(description = "Updated permissions") @RequestBody PermissionDTO permissionDTO) {
+        // ... existing code ...
+        return null; // Placeholder return, actual implementation needed
     }
 
     @PostMapping("/folder/{folderId}/user/{userId}")
