@@ -5,13 +5,13 @@ import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-root',
+  templateUrl: './app.component.html',
   standalone: true,
   imports: [
     RouterModule,
     CommonModule,
     TranslateModule
-  ],
-  template: `<router-outlet></router-outlet>`
+  ]
 })
 export class AppComponent {
   title = 'FolderManagerFront';

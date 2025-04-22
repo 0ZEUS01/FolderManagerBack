@@ -20,20 +20,19 @@ export const authInterceptor: HttpInterceptorFn = (
   const token = authService.getToken();
   
   if (token) {
-    request = request.clone({
-      setHeaders: {
-        Authorization: `Basic ${token}`
-      }
+    const clonedRequest = request.clone({
+      headers: request.headers.set('Authorization', `Basic ${token}`)
     });
+    return next(clonedRequest).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401) {
+          // If we get a 401, clear auth state and redirect to login
+          authService.logout();
+        }
+        return throwError(() => error);
+      })
+    );
   }
 
-  return next(request).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        // If we get a 401, clear auth state and redirect to login
-        authService.logout();
-      }
-      return throwError(() => error);
-    })
-  );
+  return next(request);
 }; 

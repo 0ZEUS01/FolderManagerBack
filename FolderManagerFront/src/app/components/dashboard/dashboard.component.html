@@ -62,17 +62,16 @@
             <div class="folder-content">
               <i class="fas fa-folder"></i>
               <span [title]="folder.name" *ngIf="!sidebarCollapsed">{{ folder.name }}</span>
-              <span class="pin-indicator" *ngIf="folder.pinned && !sidebarCollapsed" title="Pinned folder">
-                <i class="fas fa-thumbtack"></i>
-              </span>
             </div>
-            <button class="menu-button" 
-                    *ngIf="!sidebarCollapsed"
-                    (click)="toggleFolderMenu(folder, $event)" 
-                    (mousedown)="$event.stopPropagation()"
-                    (mouseup)="$event.stopPropagation()">
-              <i class="fas fa-ellipsis-v"></i>
-            </button>
+            <div class="folder-actions" *ngIf="!sidebarCollapsed">
+              <i class="fas fa-thumbtack pin-icon" *ngIf="folder.pinned" title="Pinned folder"></i>
+              <button class="menu-button" 
+                      (click)="toggleFolderMenu(folder, $event)" 
+                      (mousedown)="$event.stopPropagation()"
+                      (mouseup)="$event.stopPropagation()">
+                <i class="fas fa-ellipsis-v"></i>
+              </button>
+            </div>
           </div>
           <div class="action-menu" *ngIf="activeFolderMenu === folder.id && !sidebarCollapsed" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
             <button (click)="showEditFolderDialog(folder, $event)"
@@ -213,16 +212,16 @@
                      (mousemove)="onFolderMouseMove($event)">
                   <i class="fas fa-folder"></i>
                   <span class="folder-name" [title]="folder.name">{{ folder.name }}</span>
-                  <span class="pin-indicator" *ngIf="folder.pinned" title="Pinned folder">
-                    <i class="fas fa-thumbtack"></i>
-                  </span>
+                  <div class="folder-actions">
+                    <i class="fas fa-thumbtack pin-icon" *ngIf="folder.pinned" title="Pinned folder"></i>
+                    <button class="menu-button" 
+                            (click)="toggleFolderMenu(folder, $event)"
+                            (mousedown)="$event.stopPropagation()"
+                            (mouseup)="$event.stopPropagation()">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                  </div>
                 </div>
-                <button class="menu-button" 
-                        (click)="toggleFolderMenu(folder, $event)" 
-                        (mousedown)="$event.stopPropagation()"
-                        (mouseup)="$event.stopPropagation()">
-                  <i class="fas fa-ellipsis-v"></i>
-                </button>
                 <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="showEditFolderDialog(folder, $event)"
                           [disabled]="!isAdmin && !(folder.permissions?.canUpdate)"
@@ -279,12 +278,15 @@
                       </span>
                     </span>
                   </div>
-                  <button class="menu-button" 
-                          (click)="toggleFolderMenu(folder, $event)" 
-                          (mousedown)="$event.stopPropagation()"
-                          (mouseup)="$event.stopPropagation()">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </button>
+                  <div class="folder-actions">
+                    <i class="fas fa-thumbtack pin-icon" *ngIf="folder.pinned" title="Pinned folder"></i>
+                    <button class="menu-button" 
+                            (click)="toggleFolderMenu(folder, $event)"
+                            (mousedown)="$event.stopPropagation()"
+                            (mouseup)="$event.stopPropagation()">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                  </div>
                 </div>
                 <div class="action-menu" *ngIf="activeFolderMenu === folder.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="showEditFolderDialog(folder, $event)"
