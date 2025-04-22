@@ -552,8 +552,14 @@
 </div>
 
 <!-- Loading Spinner -->
-<div class="loading-spinner" *ngIf="loading">
-  <i class="fas fa-spinner fa-spin"></i>
+<div class="loading-spinner" *ngIf="loading || isUploading">
+  <div class="spinner-content">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p *ngIf="isUploading" class="upload-progress">
+      {{ 'MODALS.UPLOADING_FILES' | translate }}
+      <span *ngIf="uploadProgress > 0">({{ uploadProgress }}%)</span>
+    </p>
+  </div>
 </div>
 
 <!-- Manage Permissions Modal -->

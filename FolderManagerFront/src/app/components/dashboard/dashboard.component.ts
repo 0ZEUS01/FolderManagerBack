@@ -19,6 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { HttpEventType } from '@angular/common/http';
 
 // Define BreadcrumbItem interface
 interface BreadcrumbItem {
@@ -122,6 +123,9 @@ export class DashboardComponent implements OnInit {
 
   // Add new property for sidebar collapse state
   sidebarCollapsed: boolean = false;
+
+  isUploading: boolean = false;
+  uploadProgress: number = 0;
 
   constructor(
     private folderService: FolderService,
@@ -676,70 +680,74 @@ export class DashboardComponent implements OnInit {
     this.isDragging = false;
   }
 
-  onDrop(event: DragEvent): void {
+  onDrop(event: DragEvent) {
     event.preventDefault();
-    event.stopPropagation();
     this.isDragging = false;
+    
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      this.isUploading = true;
+      this.uploadProgress = 0;
+      
+      const files = Array.from(event.dataTransfer.files);
+      let completedUploads = 0;
+      const totalFiles = files.length;
 
-    const files = event.dataTransfer?.files;
-    if (files && files.length > 0) {
-      this.uploadFiles(Array.from(files));
+      files.forEach((file, index) => {
+        this.fileService.uploadFile(file, this.currentFolder?.id || null).subscribe({
+          next: (response) => {
+            completedUploads++;
+            this.uploadProgress = Math.round((completedUploads / totalFiles) * 100);
+            
+            if (completedUploads === totalFiles) {
+              this.isUploading = false;
+              this.uploadProgress = 0;
+              this.loadFolderContents(this.currentFolder);
+              this.showFileUploadModal = false;
+            }
+          },
+          error: (error: any) => {
+            this.isUploading = false;
+            this.uploadProgress = 0;
+            console.error('Upload error:', error);
+            // Handle error appropriately
+          }
+        });
+      });
     }
   }
 
-  onFileInputChange(event: Event): void {
+  onFileInputChange(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.uploadFiles(Array.from(input.files));
-      input.value = ''; // Reset input after upload
-    }
-  }
+      this.isUploading = true;
+      this.uploadProgress = 0;
+      
+      const files = Array.from(input.files);
+      let completedUploads = 0;
+      const totalFiles = files.length;
 
-  uploadFiles(files: File[]): void {
-    if (!files || files.length === 0) {
-      return;
-    }
-    
-    const folderId = this.currentFolder ? this.currentFolder.id : null;
-    const formData = new FormData();
-    
-    // Add all files to the form data
-    for (let i = 0; i < files.length; i++) {
-      formData.append('files', files[i]);
-    }
-    
-    // Add the folder ID if it exists
-    if (folderId !== null) {
-      formData.append('folderId', folderId.toString());
-    }
-    
-    // Upload all files at once
-    const uploadPromises: Promise<any>[] = [];
-    
-    files.forEach((file) => {
-      const uploadPromise = this.fileService.uploadFile(file, folderId).toPromise();
-      uploadPromises.push(uploadPromise);
-    });
-
-    Promise.all(uploadPromises)
-      .then(() => {
-        this.showFileUploadModal = false; // Close modal after successful upload
-        // Refresh both root folders and current folder contents
-        if (this.currentFolder) {
-          this.loadFolderContents(this.currentFolder);
-        } else {
-          this.loadInitialContents();
-        }
-        this.loadRootFolders(); // Refresh sidebar
-        this.loadRecentAccess(); // Refresh recent items
-      })
-      .catch((error) => {
-        if (error.status === 401) {
-          this.authService.logout();
-        } else {
-          // Show error message to user
-        }
+      files.forEach((file, index) => {
+        this.fileService.uploadFile(file, this.currentFolder?.id || null).subscribe({
+          next: (response) => {
+            completedUploads++;
+            this.uploadProgress = Math.round((completedUploads / totalFiles) * 100);
+            
+            if (completedUploads === totalFiles) {
+              this.isUploading = false;
+              this.uploadProgress = 0;
+              this.loadFolderContents(this.currentFolder);
+              this.showFileUploadModal = false;
+            }
+          },
+          error: (error: any) => {
+            this.isUploading = false;
+            this.uploadProgress = 0;
+            console.error('Upload error:', error);
+            // Handle error appropriately
+          }
+        });
       });
+    }
   }
 
   toggleFileMenu(file: FileDTO, event?: Event): void {
