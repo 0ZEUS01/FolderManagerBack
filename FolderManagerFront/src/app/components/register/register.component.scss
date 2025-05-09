@@ -202,6 +202,38 @@
                 }
               }
 
+              .password-input-container {
+                position: relative;
+                
+                input {
+                  padding-right: 40px; // Make room for the toggle button
+                }
+                
+                .password-toggle {
+                  position: absolute;
+                  right: 10px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  background: none;
+                  border: none;
+                  color: var(--text-secondary);
+                  cursor: pointer;
+                  padding: 5px;
+                  font-size: 1rem;
+                  opacity: 0.7;
+                  transition: opacity 0.2s;
+                  
+                  &:hover {
+                    opacity: 1;
+                    color: var(--primary);
+                  }
+                  
+                  &:focus {
+                    outline: none;
+                  }
+                }
+              }
+
               .invalid-feedback {
                 color: var(--error);
                 font-size: 0.85rem;

@@ -161,14 +161,19 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="password">{{ 'REGISTER.PASSWORD' | translate }}</label>
-                <input
-                  type="password"
-                  id="password"
-                  formControlName="password"
-                  class="form-control"
-                  [class.is-invalid]="registerForm.get('password')?.invalid && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched) || fieldErrors['password']"
-                  placeholder="{{ 'REGISTER.PASSWORD_PLACEHOLDER' | translate }}"
-                />
+                <div class="password-input-container">
+                  <input
+                    type="{{ showPassword ? 'text' : 'password' }}"
+                    id="password"
+                    formControlName="password"
+                    class="form-control"
+                    [class.is-invalid]="registerForm.get('password')?.invalid && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched) || fieldErrors['password']"
+                    placeholder="{{ 'REGISTER.PASSWORD_PLACEHOLDER' | translate }}"
+                  />
+                  <button type="button" class="password-toggle" (click)="togglePasswordVisibility()">
+                    <i class="fas" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+                  </button>
+                </div>
                 <div class="invalid-feedback" *ngIf="registerForm.get('password')?.errors?.['required'] && (registerForm.get('password')?.dirty || registerForm.get('password')?.touched)">
                   {{ 'REGISTER.PASSWORD_REQUIRED' | translate }}
                 </div>
@@ -182,14 +187,19 @@
 
               <div class="form-group">
                 <label for="confirmPassword">{{ 'REGISTER.CONFIRM_PASSWORD' | translate }}</label>
-                <input
-                  type="password"
-                  id="confirmPassword"
-                  formControlName="confirmPassword"
-                  class="form-control"
-                  [class.is-invalid]="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched"
-                  placeholder="{{ 'REGISTER.CONFIRM_PASSWORD_PLACEHOLDER' | translate }}"
-                />
+                <div class="password-input-container">
+                  <input
+                    type="{{ showConfirmPassword ? 'text' : 'password' }}"
+                    id="confirmPassword"
+                    formControlName="confirmPassword"
+                    class="form-control"
+                    [class.is-invalid]="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched"
+                    placeholder="{{ 'REGISTER.CONFIRM_PASSWORD_PLACEHOLDER' | translate }}"
+                  />
+                  <button type="button" class="password-toggle" (click)="toggleConfirmPasswordVisibility()">
+                    <i class="fas" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i>
+                  </button>
+                </div>
                 <div class="invalid-feedback" *ngIf="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched">
                   {{ 'REGISTER.PASSWORDS_MISMATCH' | translate }}
                 </div>

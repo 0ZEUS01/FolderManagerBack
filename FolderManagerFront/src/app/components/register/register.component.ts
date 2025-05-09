@@ -32,6 +32,10 @@ export class RegisterComponent implements OnInit {
   showUserMenu = false;
   isAdmin: boolean = false;
   
+  // Password visibility
+  showPassword = false;
+  showConfirmPassword = false;
+  
   // Modal state
   showModal = false;
   modalMessage = '';
@@ -94,6 +98,14 @@ export class RegisterComponent implements OnInit {
   logout(): void {
     this.showUserMenu = false;
     this.authService.logout();
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
+  }
+  
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword = !this.showConfirmPassword;
   }
 
   showSuccessModal(message: string): void {
