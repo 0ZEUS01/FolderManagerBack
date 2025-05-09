@@ -29,7 +29,38 @@ public class UserServiceImpl implements UserService {
         // Encode the password before saving
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         
-        return userRepository.save(user);
+        // Set ID to null to ensure the database generates a new ID
+        // This prevents conflicts with existing IDs
+        user.setId(null);
+        
+        try {
+            return userRepository.save(user);
+        } catch (Exception e) {
+            // If we get a primary key conflict, reset the sequence and try again
+            if (e.getMessage() != null && e.getMessage().contains("duplicate key value violates unique constraint")) {
+                // Reset sequence to max ID + 1
+                resetUserIdSequence();
+                
+                // Try saving again
+                return userRepository.save(user);
+            }
+            // Otherwise rethrow the exception
+            throw e;
+        }
+    }
+
+    /**
+     * Resets the users_id_seq to the maximum ID in the users table + 1
+     * Used when a conflict is detected (likely due to manual inserts)
+     */
+    private void resetUserIdSequence() {
+        try {
+            // Using native query to reset the sequence
+            userRepository.resetUserIdSequence();
+        } catch (Exception ex) {
+            // Log the error but continue (we'll let the next save operation fail naturally if needed)
+            System.err.println("Failed to reset user ID sequence: " + ex.getMessage());
+        }
     }
 
     @Override
