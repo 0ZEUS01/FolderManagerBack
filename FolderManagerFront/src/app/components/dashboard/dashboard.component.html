@@ -318,18 +318,19 @@
             
             <!-- Grid view for files -->
             <ng-container *ngIf="viewMode === 'grid'">
-              <div class="grid-item" *ngFor="let file of currentFolderContents.files"
-                   (click)="onFileClick(file)">
-                <div class="item-content">
+              <div class="grid-item" *ngFor="let file of currentFolderContents.files">
+                <div class="item-content" (click)="onFileClick(file)">
                   <i class="fas" [ngClass]="getFileIcon(file)"></i>
                   <span [title]="file.name">{{ file.name }}</span>
                 </div>
-                <button class="menu-button" 
-                        (click)="toggleFileMenu(file, $event)"
-                        (mousedown)="$event.stopPropagation()"
-                        (mouseup)="$event.stopPropagation()">
-                  <i class="fas fa-ellipsis-v"></i>
-                </button>
+                <div class="menu-button-container">
+                  <button class="menu-button" 
+                          (click)="toggleFileMenu(file, $event)"
+                          (mousedown)="$event.stopPropagation()"
+                          (mouseup)="$event.stopPropagation()">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                </div>
                 <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
                   <button (click)="previewFile(file, $event)"
                           *ngIf="canPreviewFile(file)"
@@ -358,9 +359,8 @@
             
             <!-- List view for files with additional details -->
             <ng-container *ngIf="viewMode === 'list'">
-              <div class="list-item" *ngFor="let file of currentFolderContents.files"
-                   (click)="onFileClick(file)">
-                <div class="item-content extended">
+              <div class="list-item" *ngFor="let file of currentFolderContents.files">
+                <div class="item-content extended" (click)="onFileClick(file)">
                   <i class="fas" [ngClass]="getFileIcon(file)"></i>
                   <div class="item-details">
                     <span class="item-name" [title]="file.name">{{ file.name }}</span>
@@ -371,16 +371,21 @@
                       <span class="meta-item">
                         <i class="fas fa-file-alt"></i> {{ 'DASHBOARD.FILE_TYPE' | translate }}: {{ getFileExtension(file.name) || 'Unknown' }}
                       </span>
+                      <span class="meta-item" *ngIf="file.size">
+                        <i class="fas fa-weight"></i> {{ 'DASHBOARD.SIZE' | translate }}: {{ formatFileSize(file.size) }}
+                      </span>
                     </span>
                   </div>
-                  <button class="menu-button" 
-                          (click)="toggleFileMenu(file, $event)"
-                          (mousedown)="$event.stopPropagation()"
-                          (mouseup)="$event.stopPropagation()">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </button>
+                  <div class="file-actions">
+                    <button class="menu-button" 
+                            (click)="toggleFileMenu(file, $event)"
+                            (mousedown)="$event.stopPropagation()"
+                            (mouseup)="$event.stopPropagation()">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                  </div>
                 </div>
-                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; z-index: 1000;">
+                <div class="action-menu" *ngIf="activeFileMenu === file.id" clickOutside (clickOutside)="closeMenus()" style="position: absolute; right: 8px; top: 36px; z-index: 1000;">
                   <button (click)="previewFile(file, $event)"
                           *ngIf="canPreviewFile(file)"
                           [disabled]="!isAdmin && !(file.permissions?.canRead)"
