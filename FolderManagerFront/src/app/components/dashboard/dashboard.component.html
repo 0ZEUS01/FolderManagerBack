@@ -638,11 +638,36 @@
             <table class="permissions-table" *ngIf="filteredUsers.length > 0; else noUsersTemplate">
               <thead>
                 <tr>
-                  <th class="user-col">{{ 'PERMISSIONS.USER' | translate }}</th>
-                  <th class="perm-col">{{ 'PERMISSIONS.READ' | translate }}</th>
-                  <th class="perm-col">{{ 'PERMISSIONS.CREATE' | translate }}</th>
-                  <th class="perm-col">{{ 'PERMISSIONS.UPDATE' | translate }}</th>
-                  <th class="perm-col">{{ 'PERMISSIONS.DELETE' | translate }}</th>
+                  <th class="user-col">
+                    <div class="header-content">
+                      <span>{{ 'PERMISSIONS.USER' | translate }}</span>
+                      <input type="checkbox" [checked]="areAllUsersSelected()" (change)="toggleAllUsers()"/>
+                    </div>
+                  </th>
+                  <th class="perm-col">
+                    <div class="header-content">
+                      <span>{{ 'PERMISSIONS.READ' | translate }}</span>
+                      <input type="checkbox" [checked]="areAllPermissionsSelected('canRead')" (change)="toggleAllPermissions('canRead')"/>
+                    </div>
+                  </th>
+                  <th class="perm-col">
+                    <div class="header-content">
+                      <span>{{ 'PERMISSIONS.CREATE' | translate }}</span>
+                      <input type="checkbox" [checked]="areAllPermissionsSelected('canCreate')" (change)="toggleAllPermissions('canCreate')"/>
+                    </div>
+                  </th>
+                  <th class="perm-col">
+                    <div class="header-content">
+                      <span>{{ 'PERMISSIONS.UPDATE' | translate }}</span>
+                      <input type="checkbox" [checked]="areAllPermissionsSelected('canUpdate')" (change)="toggleAllPermissions('canUpdate')"/>
+                    </div>
+                  </th>
+                  <th class="perm-col">
+                    <div class="header-content">
+                      <span>{{ 'PERMISSIONS.DELETE' | translate }}</span>
+                      <input type="checkbox" [checked]="areAllPermissionsSelected('canDelete')" (change)="toggleAllPermissions('canDelete')"/>
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody>

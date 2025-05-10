@@ -1176,12 +1176,53 @@ button.disabled:hover {
 .permissions-table th {
   font-weight: 600;
   background-color: var(--bg-tertiary);
-  padding: 14px 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--border-color);
   color: var(--text-primary);
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  position: relative;
+  text-align: center;
+}
+
+/* Create proper header layout */
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.user-col .header-content {
+  justify-content: space-between;
+}
+
+/* Checkbox styling */
+.permissions-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  vertical-align: middle;
+  accent-color: var(--primary);
+  margin: 0;
+}
+
+.perm-col {
+  width: 120px;
+  text-align: center;
+}
+
+.user-col {
+  text-align: left;
+  width: 30%;
+  padding-left: 15px;
+  padding-right: 15px;
+  vertical-align: middle;
+  font-weight: 500;
+  position: relative;
+  color: var(--text-primary);
 }
 
 .permissions-table td {
@@ -1199,31 +1240,6 @@ button.disabled:hover {
 
 .permissions-table tr:hover {
   background-color: var(--hover-bg);
-}
-
-.perm-col {
-  width: 110px;
-  text-align: center;
-}
-
-.user-col {
-  text-align: left;
-  width: 30%;
-  padding-left: 15px;
-  padding-right: 35px;
-  vertical-align: middle;
-  font-weight: 500;
-  position: relative;
-  color: var(--text-primary);
-}
-
-/* Checkbox styling */
-.permissions-table input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-  vertical-align: middle;
-  accent-color: var(--primary);
 }
 
 .fa-check {

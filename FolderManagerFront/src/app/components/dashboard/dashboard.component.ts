@@ -646,6 +646,76 @@ export class DashboardComponent implements OnInit {
     return this.selectedUsers.some(u => u.userId === userId);
   }
 
+  // Check if all users are selected
+  areAllUsersSelected(): boolean {
+    // Return true only if all filteredUsers are in selectedUsers
+    return this.filteredUsers.length > 0 && 
+      this.filteredUsers.every(user => this.isUserSelected(user.id || 0));
+  }
+
+  // Toggle selection of all users
+  toggleAllUsers(): void {
+    if (this.areAllUsersSelected()) {
+      // If all users are selected, deselect all
+      this.selectedUsers = this.selectedUsers.filter(selected => 
+        !this.filteredUsers.some(user => user.id === selected.userId));
+    } else {
+      // Otherwise, select all users who aren't already selected
+      this.filteredUsers.forEach(user => {
+        if (!this.isUserSelected(user.id || 0)) {
+          this.selectedUsers.push({
+            userId: user.id || 0,
+            canRead: true,
+            canCreate: true,
+            canUpdate: true,
+            canDelete: true
+          });
+        }
+      });
+    }
+  }
+
+  // Check if all selected users have a specific permission
+  areAllPermissionsSelected(permission: 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete'): boolean {
+    // Only check users that are currently visible and selected
+    const visibleSelectedUsers = this.selectedUsers.filter(selected => 
+      this.filteredUsers.some(user => user.id === selected.userId));
+    
+    return visibleSelectedUsers.length > 0 && 
+      visibleSelectedUsers.every(user => user[permission]);
+  }
+
+  // Toggle a specific permission for all selected users
+  toggleAllPermissions(permission: 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete'): void {
+    // Determine if we're setting or unsetting based on current state
+    const shouldSet = !this.areAllPermissionsSelected(permission);
+    
+    // Get IDs of all visible and selected users
+    const selectedUserIds = this.selectedUsers
+      .filter(selected => this.filteredUsers.some(user => user.id === selected.userId))
+      .map(u => u.userId);
+    
+    // Set or unset the permission for each selected user
+    selectedUserIds.forEach(userId => {
+      const userPermission = this.selectedUsers.find(u => u.userId === userId);
+      if (userPermission) {
+        userPermission[permission] = shouldSet;
+        
+        // If we're unsetting "read", unset all other permissions too
+        if (permission === 'canRead' && !shouldSet) {
+          userPermission.canCreate = false;
+          userPermission.canUpdate = false;
+          userPermission.canDelete = false;
+        }
+        
+        // If we're setting any other permission, ensure read is set
+        if (permission !== 'canRead' && shouldSet) {
+          userPermission.canRead = true;
+        }
+      }
+    });
+  }
+
   // Toggle a specific permission for a user
   togglePermission(userId: number, permission: 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete'): void {
     const userPermission = this.selectedUsers.find(u => u.userId === userId);
