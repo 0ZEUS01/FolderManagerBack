@@ -9,12 +9,52 @@
   --absolute-highest-z-index: 2147483647; /* Maximum possible z-index value */
 }
 
+/* Root element styling */
+.file-conflict-dialog-root {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  
+  &.dark-theme {
+    background-color: #303134 !important;
+    color: #ffffff !important;
+    
+    .dialog-title, p, h2, span, mat-label, button {
+      color: #ffffff !important;
+    }
+    
+    .rename-section {
+      background-color: #3c4043 !important;
+      border-color: #5f6368 !important;
+    }
+    
+    .mat-form-field-flex {
+      background-color: transparent !important;
+    }
+    
+    input.mat-input-element {
+      color: #ffffff !important;
+      padding-left: 10px !important;
+    }
+    
+    button.mat-button {
+      color: #ffffff !important;
+      
+      &[color="primary"] {
+        color: #8ab4f8 !important;
+      }
+    }
+  }
+}
+
 /* This will take precedence over any other styles */
 .standalone-conflict-dialog {
   z-index: var(--absolute-highest-z-index) !important;
   animation: fadeIn 0.2s ease-in-out;
   transform: translateZ(0); /* Force GPU acceleration */
   will-change: transform; /* Hint for browsers to optimize */
+  
+  /* Force background color with !important */
+  background-color: var(--bg-secondary) !important;
   
   /* Ensure all children have proper pointer events */
   * {
@@ -179,6 +219,12 @@
   z-index: 20;
 }
 
+/* Force dark theme styles for the Material Dialog container */
+::ng-deep .mat-dialog-container {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+}
+
 /* Make sure the dialog looks good in both light and dark modes */
 ::ng-deep {
   .standalone-conflict-dialog {
@@ -256,6 +302,26 @@
       .mat-input-element {
         color: var(--text-primary) !important;
         background-color: var(--bg-secondary) !important;
+        padding-left: 10px !important;
+      }
+      
+      /* Add specific input styles for proper visibility in dark mode */
+      input.mat-input-element {
+        padding-left: 10px !important;
+        margin-left: 5px !important;
+        min-height: 36px !important;
+        
+        /* Ensure the input text is visible in all themes */
+        &:focus {
+          caret-color: var(--primary) !important;
+        }
+      }
+    }
+    
+    /* Add specific styles for the rename text field */
+    .rename-field {
+      .mat-form-field-infix {
+        padding: 10px 0 !important;
       }
     }
   }
@@ -264,6 +330,17 @@
   .file-conflict-backdrop {
     z-index: 9999 !important;
     background-color: var(--modal-overlay) !important;
+  }
+  
+  /* Additional force for all dialog containers */
+  .mat-dialog-container {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+  }
+  
+  /* Highest-level override for mat-dialog-container in the cdk-overlay */
+  .cdk-overlay-container .cdk-overlay-pane .mat-dialog-container {
+    background-color: var(--bg-secondary) !important;
   }
 }
 
@@ -297,4 +374,65 @@
       color: var(--text-secondary) !important;
     }
   }
+}
+
+/* Specific dark mode overrides - these will apply regardless of host context */
+body.dark-theme {
+  .mat-dialog-container {
+    background-color: #303134 !important;
+    color: #e8eaed !important;
+  }
+  
+  .cdk-overlay-container .cdk-overlay-pane .mat-dialog-container {
+    background-color: #303134 !important;
+  }
+  
+  /* Target all input elements in the dialog */
+  .mat-dialog-container input.mat-input-element {
+    color: #ffffff !important;
+    background-color: #202124 !important;
+    padding-left: 10px !important;
+    
+    /* Add a noticeable border in dark mode */
+    border: 1px solid #5f6368 !important;
+    border-radius: 4px !important;
+  }
+}
+
+/* Add padding to all input fields */
+.mat-input-element {
+  padding-left: 10px !important;
+}
+
+/* Add very specific styling for the dark mode input */
+:host ::ng-deep .dark-mode-input {
+  &.mat-input-element {
+    color: #ffffff !important;
+    padding-left: 10px !important;
+  }
+}
+
+/* Very specific selector for the input in dark mode */
+.dark-theme .rename-section .mat-form-field .mat-form-field-flex .mat-form-field-infix input.mat-input-element {
+  color: #ffffff !important;
+  padding-left: 10px !important;
+}
+
+/* Force dark mode input style via deep selector */
+::ng-deep .dark-theme-dialog input.mat-input-element,
+::ng-deep .dark-theme input.mat-input-element,
+::ng-deep .dark-theme-dialog .mat-form-field-infix input,
+::ng-deep .file-conflict-dialog-root.dark-theme input {
+  color: #ffffff !important;
+  padding-left: 10px !important; 
+}
+
+/* Direct styling with tag selector in case classes aren't being applied */
+input.mat-input-element {
+  padding-left: 10px !important;
+}
+
+/* Force override for Angular Material's autocomplete styling */
+::ng-deep .cdk-overlay-pane .rename-section input.mat-input-element {
+  padding-left: 10px !important;
 } 

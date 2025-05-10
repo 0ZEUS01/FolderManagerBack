@@ -46,7 +46,8 @@ export class FileConflictDialogComponent implements OnInit, OnDestroy {
   
   // Track event listeners for cleanup
   private eventListeners: (() => void)[] = [];
-  private isDarkMode = false;
+  // Make isDarkMode public for template access
+  public isDarkMode = false;
 
   constructor(
     public dialogRef: MatDialogRef<FileConflictDialogComponent, FileConflictDialogResult>,
@@ -68,6 +69,21 @@ export class FileConflictDialogComponent implements OnInit, OnDestroy {
     
     // Apply the correct class to the dialog
     this.dialogRef.addPanelClass('standalone-conflict-dialog');
+    
+    // Also apply a class if we're in dark mode
+    if (this.isDarkMode) {
+      this.dialogRef.addPanelClass('dark-theme-dialog');
+    }
+    
+    // Apply specific panel class overrides for the modal
+    setTimeout(() => {
+      // Find the dialog container and add background styling
+      const dialogContainer = document.querySelector('.cdk-overlay-pane:last-child .mat-dialog-container');
+      if (dialogContainer && dialogContainer instanceof HTMLElement) {
+        dialogContainer.style.backgroundColor = this.isDarkMode ? '#303134' : '#ffffff';
+        dialogContainer.style.color = this.isDarkMode ? '#e8eaed' : '#3c4043';
+      }
+    }, 50);
   }
   
   ngOnInit(): void {
@@ -77,6 +93,7 @@ export class FileConflictDialogComponent implements OnInit, OnDestroy {
     // Wait for the dialog to be fully rendered in the DOM
     setTimeout(() => {
       this.attachDirectEventListeners();
+      this.forceDialogThemeStyles();
     }, 100);
   }
   
@@ -118,7 +135,46 @@ export class FileConflictDialogComponent implements OnInit, OnDestroy {
       
       // Add listeners to all buttons (using their class names from the template)
       addButtonListener('.replace-button', () => this.onReplace());
-      addButtonListener('.rename-toggle-button', () => this.toggleRename());
+      addButtonListener('.rename-toggle-button', () => {
+        if (!this.showRename) {
+          this.ngZone.run(() => {
+            this.showRename = true;
+            this.newFileName = this.getInitialNewFileName();
+            this.checkNameExists();
+            
+            // Focus the input field after a short delay
+            setTimeout(() => {
+              const input = this.elementRef.nativeElement.querySelector('input') || 
+                          document.querySelector('.standalone-conflict-dialog input') ||
+                          document.querySelector('.dark-theme-dialog input') ||
+                          document.querySelector('.rename-section input');
+              
+              if (input) {
+                input.focus();
+                input.select();
+                
+                // Apply styles directly to ensure they're applied
+                if (this.isDarkMode) {
+                  input.style.color = '#ffffff';
+                  input.style.paddingLeft = '10px';
+                  
+                  // Try to find the parent field and apply styles
+                  const parentField = input.closest('.mat-form-field');
+                  if (parentField) {
+                    const fieldFlex = parentField.querySelector('.mat-form-field-flex');
+                    if (fieldFlex instanceof HTMLElement) {
+                      // Keep the field background transparent
+                      fieldFlex.style.backgroundColor = 'transparent';
+                    }
+                  }
+                } else {
+                  input.style.paddingLeft = '10px';
+                }
+              }
+            }, 100);
+          });
+        }
+      });
       addButtonListener('.save-button', () => this.onRename());
       addButtonListener('.cancel-button', () => this.toggleRename());
       addButtonListener('.skip-button', () => this.onSkip());
@@ -176,15 +232,30 @@ export class FileConflictDialogComponent implements OnInit, OnDestroy {
         if (input) {
           input.focus();
           input.select();
+          
+          // Apply styles directly to the input element
+          this.applyInputStyles(input);
         }
       }, 100);
     }
   }
   
   /**
+   * Apply styles directly to the input element
+   */
+  private applyInputStyles(input: HTMLElement): void {
+    if (this.isDarkMode) {
+      input.style.color = '#ffffff';
+      input.style.paddingLeft = '10px';
+    } else {
+      input.style.paddingLeft = '10px';
+    }
+  }
+
+  /**
    * Generate a unique filename based on the original
    */
-  private getInitialNewFileName(): string {
+  public getInitialNewFileName(): string {
     // Get filename without extension
     const lastDotIndex = this.data.fileName.lastIndexOf('.');
     const extension = lastDotIndex !== -1 ? this.data.fileName.substring(lastDotIndex) : '';
@@ -224,6 +295,65 @@ export class FileConflictDialogComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error('Error checking if file name exists:', error);
       this.nameExists = false; // Default to false if we can't check
+    }
+  }
+
+  /**
+   * Apply theme styles directly to the dialog container
+   */
+  private forceDialogThemeStyles(): void {
+    // Try various selectors to find the dialog container
+    const selectors = [
+      '.mat-dialog-container',
+      '.cdk-overlay-pane .mat-dialog-container',
+      '.cdk-overlay-pane:last-child .mat-dialog-container',
+      '.standalone-conflict-dialog .mat-dialog-container'
+    ];
+    
+    for (const selector of selectors) {
+      const dialogContainer = document.querySelector(selector);
+      if (dialogContainer && dialogContainer instanceof HTMLElement) {
+        // Apply background color based on theme
+        if (this.isDarkMode) {
+          dialogContainer.style.backgroundColor = '#303134';
+          dialogContainer.style.color = '#e8eaed';
+          
+          // Also force parent background if found
+          const parent = dialogContainer.parentElement;
+          if (parent && parent instanceof HTMLElement) {
+            parent.style.backgroundColor = '#303134';
+          }
+          
+          // Find and style all input elements
+          const inputs = dialogContainer.querySelectorAll('input');
+          inputs.forEach(input => {
+            if (input instanceof HTMLElement) {
+              input.style.color = '#ffffff';
+              input.style.paddingLeft = '10px';
+            }
+          });
+        } else {
+          dialogContainer.style.backgroundColor = '#ffffff';
+        }
+      }
+    }
+    
+    // Also try to add style directly to container overlay
+    const overlay = document.querySelector('.cdk-overlay-container');
+    if (overlay) {
+      const style = document.createElement('style');
+      style.textContent = `
+        .mat-dialog-container {
+          background-color: ${this.isDarkMode ? '#303134' : '#ffffff'} !important;
+          color: ${this.isDarkMode ? '#e8eaed' : '#3c4043'} !important;
+        }
+        
+        .mat-dialog-container input.mat-input-element {
+          color: ${this.isDarkMode ? '#ffffff' : '#3c4043'} !important;
+          padding-left: 10px !important;
+        }
+      `;
+      overlay.appendChild(style);
     }
   }
 } 
