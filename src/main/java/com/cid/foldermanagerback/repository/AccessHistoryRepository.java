@@ -3,14 +3,15 @@ package com.cid.foldermanagerback.repository;
 import com.cid.foldermanagerback.model.AccessHistory;
 import com.cid.foldermanagerback.model.User;
 import com.cid.foldermanagerback.model.Folder;
+import com.cid.foldermanagerback.model.File;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.io.File;
 
 @Repository
 public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Long> {
@@ -88,7 +89,7 @@ public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Lo
 
     @Modifying
     @Query("DELETE FROM AccessHistory ah WHERE ah.file = :file")
-    void deleteByFile(@Param("file") com.cid.foldermanagerback.model.File file);
+    void deleteByFile(@Param("file") File file);
 
     @Modifying
     @Query("DELETE FROM AccessHistory ah WHERE ah.folder = :folder")
@@ -106,4 +107,9 @@ public interface AccessHistoryRepository extends JpaRepository<AccessHistory, Lo
     default List<AccessHistory> findRecentFileAccessByUserObject(User user) {
         return findRecentFileAccessByUser(user.getId());
     }
+    
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM AccessHistory a WHERE a.file.id = :fileId")
+    void deleteByFileId(Long fileId);
 } 

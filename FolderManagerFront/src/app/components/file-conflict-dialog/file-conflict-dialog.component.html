@@ -1,0 +1,39 @@
+<h2 mat-dialog-title class="dialog-title">File Already Exists</h2>
+<div mat-dialog-content class="dialog-content">
+  <p>A file named "{{ data.fileName }}" already exists in this folder.</p>
+  <p>What would you like to do?</p>
+  
+  <div class="actions">
+    <button mat-button color="primary" class="action-button replace-button" (click)="onReplace()" cdkFocusInitial>
+      Replace Existing File
+    </button>
+    
+    <button mat-button color="primary" class="action-button rename-toggle-button" (click)="toggleRename()" *ngIf="!showRename">
+      Rename File
+    </button>
+    
+    <div class="rename-section" *ngIf="showRename">
+      <mat-form-field appearance="outline" class="rename-field">
+        <mat-label>New File Name</mat-label>
+        <input matInput [(ngModel)]="newFileName" placeholder="Enter new file name" (keyup.enter)="onRename()">
+        <mat-error *ngIf="nameExists">A file with this name already exists. Please choose a different name.</mat-error>
+      </mat-form-field>
+      <div class="rename-actions">
+        <button mat-button color="primary" class="action-button save-button" (click)="onRename()" [disabled]="!newFileName || nameExists">
+          Save
+        </button>
+        <button mat-button class="action-button cancel-button" (click)="toggleRename()">
+          Cancel Rename
+        </button>
+      </div>
+    </div>
+    
+    <button mat-button class="action-button skip-button" (click)="onSkip()" *ngIf="data.isMultipleFiles">
+      Skip This File
+    </button>
+    
+    <button mat-button class="action-button cancel-button" (click)="onCancel()">
+      Cancel Upload
+    </button>
+  </div>
+</div> 

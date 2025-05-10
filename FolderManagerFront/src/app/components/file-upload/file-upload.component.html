@@ -1,59 +1,38 @@
-<div class="file-upload">
-  <div class="drop-zone"
-       [class.dragging]="isDragging"
-       (dragover)="onDragOver($event)"
-       (dragleave)="onDragLeave($event)"
-       (drop)="onDrop($event)">
-    
-    <!-- Empty State -->
-    <div class="upload-area" *ngIf="files.length === 0">
-      <i class="fas fa-cloud-upload-alt"></i>
-      <p>Drag and drop files here</p>
-      <p>or</p>
-      <label class="select-files-btn">
-        <input type="file" multiple (change)="onFileSelected($event)" [disabled]="isUploading">
-        Browse Files
-      </label>
-    </div>
+<div class="file-upload"
+     [class.dragging]="isDragging"
+     (dragover)="onDragOver($event)"
+     (dragleave)="onDragLeave($event)"
+     (drop)="onDrop($event)">
+  
+  <div class="upload-content">
+    <i class="fas fa-cloud-upload-alt"></i>
+    <p>Drag and drop files here or</p>
+    <label class="upload-button">
+      <span>Choose Files</span>
+      <input type="file" 
+             multiple 
+             (change)="onFileSelected($event)"
+             style="display: none;">
+    </label>
+  </div>
 
-    <!-- File List -->
-    <div class="file-list" *ngIf="files.length > 0">
-      <div class="file-item" *ngFor="let file of files; let i = index">
-        <div class="file-info">
-          <i class="fas fa-file"></i>
-          <div class="file-details">
-            <span class="file-name">{{ file.file.name }}</span>
-            <span class="file-size">{{ file.file.size | fileSize }}</span>
-          </div>
+  <div class="upload-list" *ngIf="files.length > 0">
+    <div class="file-item" *ngFor="let file of files">
+      <div class="file-info">
+        <i class="fas fa-file"></i>
+        <span class="file-name">{{ file.newName || file.file.name }}</span>
+        <span class="file-size">{{ file.file.size | fileSize }}</span>
+      </div>
+      <div class="file-progress">
+        <div class="progress-bar">
+          <div class="progress" [style.width]="getProgressWidth(file)"></div>
         </div>
-
-        <div class="file-progress">
-          <div class="progress-bar">
-            <div class="progress" [style.width]="getProgressWidth(file)"></div>
-          </div>
-          <span class="error-message" *ngIf="file.error">{{ file.error }}</span>
-        </div>
-
-        <button class="remove-button" (click)="removeFile(i)" [disabled]="isUploading">
-          <i class="fas fa-times"></i>
-        </button>
+        <span class="progress-text">{{ file.progress }}%</span>
       </div>
     </div>
   </div>
 
-  <!-- Error Message -->
   <div class="error-message" *ngIf="error">
     {{ error }}
-  </div>
-
-  <!-- Upload Button -->
-  <div class="actions">
-    <button class="upload-button" 
-            (click)="uploadFiles()" 
-            [disabled]="files.length === 0 || isUploading">
-      <i class="fas fa-upload" *ngIf="!isUploading"></i>
-      <i class="fas fa-spinner fa-spin" *ngIf="isUploading"></i>
-      {{ isUploading ? 'Uploading...' : 'Upload Files' }}
-    </button>
   </div>
 </div>

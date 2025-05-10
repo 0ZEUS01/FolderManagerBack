@@ -1,0 +1,300 @@
+/* Create a new style rule that will be inserted directly into the document head */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Overlay any other possible overlays */
+:root {
+  --absolute-highest-z-index: 2147483647; /* Maximum possible z-index value */
+}
+
+/* This will take precedence over any other styles */
+.standalone-conflict-dialog {
+  z-index: var(--absolute-highest-z-index) !important;
+  animation: fadeIn 0.2s ease-in-out;
+  transform: translateZ(0); /* Force GPU acceleration */
+  will-change: transform; /* Hint for browsers to optimize */
+  
+  /* Ensure all children have proper pointer events */
+  * {
+    pointer-events: auto !important;
+  }
+  
+  /* Force the dialog to appear above all other elements */
+  .mat-dialog-container, 
+  .mat-dialog-content, 
+  .dialog-content, 
+  .actions, 
+  button {
+    z-index: var(--absolute-highest-z-index) !important;
+    position: relative !important;
+    pointer-events: auto !important;
+  }
+  
+  /* Base styling using theme variables */
+  .mat-dialog-container {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    box-shadow: 0 11px 15px -7px rgba(0,0,0,.2), 
+                0 24px 38px 3px rgba(0,0,0,.14), 
+                0 9px 46px 8px rgba(0,0,0,.12) !important;
+  }
+  
+  .rename-section {
+    background-color: var(--bg-tertiary) !important;
+    border-color: var(--border-color) !important;
+  }
+  
+  .mat-form-field-flex {
+    background-color: var(--bg-secondary) !important;
+  }
+  
+  .mat-form-field-outline {
+    color: var(--border-color) !important;
+  }
+  
+  input.mat-input-element {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+  }
+  
+  .mat-form-field-label {
+    color: var(--text-secondary) !important;
+  }
+  
+  button.mat-button {
+    color: var(--primary) !important;
+    
+    &.cancel-button {
+      color: var(--text-primary) !important;
+    }
+    
+    &:hover:not([disabled]) {
+      background-color: var(--hover-bg) !important;
+    }
+  }
+  
+  /* Make buttons extra clickable */
+  button {
+    cursor: pointer !important;
+    /* Create a larger invisible hit area */
+    &::after {
+      content: '';
+      position: absolute;
+      top: -15px;
+      left: -15px;
+      right: -15px;
+      bottom: -15px;
+      z-index: -1;
+    }
+  }
+}
+
+/* Add custom styling directly to the document when this component loads */
+:host {
+  &::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+/* Apply styles to the dialog container element */
+.file-conflict-dialog-component {
+  display: block;
+  width: 100%;
+}
+
+/* Actions container */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  isolation: isolate; /* Create a stacking context */
+}
+
+/* Each action button should be fully clickable */
+.action-button {
+  position: relative !important;
+  z-index: 100 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  
+  /* Ensure button text is visible in all themes */
+  &.mat-button {
+    font-weight: 500 !important;
+  }
+  
+  /* Add visible hover effect */
+  &:hover:not([disabled]) {
+    background-color: var(--hover-bg) !important;
+  }
+}
+
+/* Rename section */
+.rename-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 1.25rem 1rem;
+  background-color: var(--bg-tertiary);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  position: relative;
+  z-index: 10;
+}
+
+/* Rename field and actions */
+.rename-field {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  
+  .mat-form-field-flex {
+    background-color: var(--bg-secondary) !important;
+  }
+  
+  .mat-form-field-outline {
+    color: var(--border-color) !important;
+  }
+  
+  input.mat-input-element {
+    color: var(--text-primary) !important;
+  }
+}
+
+.rename-actions {
+  display: flex;
+  gap: 0.75rem;
+  position: relative;
+  z-index: 20;
+}
+
+/* Make sure the dialog looks good in both light and dark modes */
+::ng-deep {
+  .standalone-conflict-dialog {
+    /* Force highest z-index */
+    z-index: 10000 !important;
+    
+    /* Ensure dialog is visible */
+    .mat-dialog-container {
+      background-color: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+      box-shadow: 0 11px 15px -7px rgba(0,0,0,.2), 
+                  0 24px 38px 3px rgba(0,0,0,.14), 
+                  0 9px 46px 8px rgba(0,0,0,.12) !important;
+      border-radius: 8px !important;
+      overflow: visible !important;
+      padding: 24px !important;
+    }
+    
+    /* Ensure dialog content is visible */
+    .mat-dialog-content {
+      position: relative !important;
+      z-index: 5 !important;
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    
+    /* Style the dialog title */
+    .dialog-title {
+      margin: 0 0 16px 0 !important;
+      color: var(--text-primary) !important;
+      font-weight: 500 !important;
+    }
+    
+    /* Style all buttons for better visibility */
+    button.mat-button {
+      position: relative !important;
+      z-index: 100 !important;
+      pointer-events: auto !important;
+      
+      /* Increase clickable area */
+      &::after {
+        content: '';
+        position: absolute;
+        top: -10px;
+        left: -10px;
+        right: -10px;
+        bottom: -10px;
+        z-index: -1;
+      }
+    }
+    
+    /* Style form fields for better visibility */
+    .mat-form-field {
+      width: 100% !important;
+      
+      .mat-form-field-wrapper {
+        padding-bottom: 0 !important;
+      }
+      
+      .mat-form-field-flex {
+        background-color: var(--bg-secondary) !important;
+      }
+      
+      .mat-form-field-label {
+        color: var(--text-secondary) !important;
+      }
+      
+      .mat-form-field-underline {
+        background-color: var(--border-color) !important;
+      }
+      
+      .mat-input-element {
+        color: var(--text-primary) !important;
+        background-color: var(--bg-secondary) !important;
+      }
+    }
+  }
+  
+  /* Ensure backdrop is properly styled */
+  .file-conflict-backdrop {
+    z-index: 9999 !important;
+    background-color: var(--modal-overlay) !important;
+  }
+}
+
+/* Dark theme specific styles */
+:host-context(.dark-theme) {
+  .standalone-conflict-dialog {
+    .mat-dialog-container {
+      background-color: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+    }
+    
+    .rename-section {
+      background-color: var(--bg-tertiary) !important;
+      border-color: var(--border-color) !important;
+    }
+    
+    .mat-form-field-flex {
+      background-color: var(--bg-secondary) !important;
+    }
+    
+    .mat-form-field-outline {
+      color: var(--border-color) !important;
+    }
+    
+    input.mat-input-element {
+      background-color: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+    }
+    
+    .mat-form-field-label {
+      color: var(--text-secondary) !important;
+    }
+  }
+} 

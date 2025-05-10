@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { FileDTO } from '../models/file.dto';
 import { environment } from '../../environments/environment';
@@ -48,13 +48,24 @@ export class FileService {
 
   constructor(private http: HttpClient, private toastService: ToastService) {}
 
-  uploadFile(file: File, folderId: number | null): Observable<FileDTO> {
+  uploadFile(file: File, folderId: number | null, newName?: string): Observable<FileDTO> {
     const formData = new FormData();
     formData.append('file', file);
     if (folderId !== null) {
       formData.append('folderId', folderId.toString());
     }
-    return this.http.post<FileDTO>(`${this.apiUrl}/upload`, formData);
+    if (newName) {
+      formData.append('newName', newName);
+    }
+    return this.http.post<FileDTO>(`${this.apiUrl}/upload`, formData).pipe(
+      catchError(error => {
+        // If we get a 409 Conflict status, it means the file already exists
+        if (error.status === 409) {
+          throw new Error('FILE_EXISTS');
+        }
+        return throwError(() => error);
+      })
+    );
   }
 
   getFiles(folderId: number | null): Observable<FileDTO[]> {
@@ -321,5 +332,20 @@ export class FileService {
         return throwError(() => error);
       })
     );
+  }
+
+  /**
+   * Check if a file with the given name exists in a folder
+   * @param fileName The file name to check
+   * @param folderId The folder ID to check in (null for root)
+   * @returns Observable that resolves to true if file exists, false otherwise
+   */
+  checkFileExists(fileName: string, folderId: number | null): Observable<boolean> {
+    let params = new HttpParams().set('fileName', fileName);
+    if (folderId !== null) {
+      params = params.set('folderId', folderId.toString());
+    }
+    return this.http.get<{exists: boolean}>(`${this.apiUrl}/exists`, { params })
+      .pipe(map(response => response.exists));
   }
 }

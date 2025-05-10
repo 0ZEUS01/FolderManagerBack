@@ -88,7 +88,8 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public File uploadFile(MultipartFile multipartFile, Folder folder, User user) {
+    @Transactional
+    public File uploadFile(MultipartFile multipartFile, Folder folder, User user, String newName) {
         Folder parentFolder = null;
         
         // If folder is specified, verify it exists and check permissions
@@ -107,9 +108,70 @@ public class FileServiceImpl implements FileService {
             }
         }
         
+        // Use the new name if provided, otherwise use the original filename
+        String fileName = newName != null ? newName : multipartFile.getOriginalFilename();
+        
+        // Check for existing files with the same name, but don't auto-delete
+        List<File> existingFiles = Collections.emptyList();
+        if (fileName != null) {
+            if (parentFolder != null) {
+                existingFiles = fileRepository.findByParentFolder(parentFolder).stream()
+                    .filter(f -> f.getName().equals(fileName))
+                    .collect(Collectors.toList());
+            } else {
+                existingFiles = fileRepository.findByParentFolderIsNull().stream()
+                    .filter(f -> f.getName().equals(fileName))
+                    .collect(Collectors.toList());
+            }
+            
+            // If there are existing files and we don't have a newName parameter (which explicitly indicates intention to replace)
+            // throw an exception to let the client know about the conflict
+            if (!existingFiles.isEmpty() && newName == null) {
+                throw new IllegalStateException("File already exists: " + fileName);
+            }
+            
+            // Only delete existing files if newName is provided (explicitly indicating replace intention)
+            if (!existingFiles.isEmpty() && newName != null) {
+                // Delete any existing files with the same name
+                for (File existingFile : existingFiles) {
+                    // For shapefiles, delete all related components
+                    if (isShapefileComponent(existingFile)) {
+                        String baseName = getShapefileBaseName(existingFile.getName());
+                        Long folderId = parentFolder != null ? parentFolder.getId() : null;
+                        
+                        // Find and delete all related shapefile components
+                        List<File> components = findRelatedShapefileComponents(folderId, baseName);
+                        for (File component : components) {
+                            try {
+                                // Delete the physical file if it exists
+                                fileStorageService.deleteFile(component.getPath());
+                                // Delete access history
+                                accessHistoryRepository.deleteByFileId(component.getId());
+                                // Delete the file record
+                                fileRepository.delete(component);
+                            } catch (Exception e) {
+                                System.err.println("Error deleting component: " + e.getMessage());
+                            }
+                        }
+                    } else {
+                        try {
+                            // Delete the physical file if it exists
+                            fileStorageService.deleteFile(existingFile.getPath());
+                            // Delete access history
+                            accessHistoryRepository.deleteByFileId(existingFile.getId());
+                            // Delete the file record
+                            fileRepository.delete(existingFile);
+                        } catch (Exception e) {
+                            System.err.println("Error deleting file: " + e.getMessage());
+                        }
+                    }
+                }
+            }
+        }
+        
         // Create the file database record first to get the ID
         File file = new File();
-        file.setName(multipartFile.getOriginalFilename());
+        file.setName(fileName);
         file.setParentFolder(parentFolder); // Will be null for root files
         file.setSize(multipartFile.getSize()); // Set the file size
         
@@ -232,17 +294,26 @@ public class FileServiceImpl implements FileService {
         
         List<File> result = new ArrayList<>();
         Map<String, List<File>> shapefileGroups = new HashMap<>();
+        Map<String, File> regularFiles = new HashMap<>(); // To deduplicate regular files by name
         
         // First pass: identify shapefile components and group them by base name
+        // Also deduplicate regular files by name (keeping only the latest version)
         for (File file : files) {
             if (isShapefileComponent(file)) {
                 String baseName = getShapefileBaseName(file.getName());
                 shapefileGroups.computeIfAbsent(baseName, k -> new ArrayList<>()).add(file);
             } else {
-                // Non-shapefile files are added directly to the result
-                result.add(file);
+                // For regular files, keep only one instance per filename (the latest one with highest ID)
+                String fileName = file.getName();
+                if (!regularFiles.containsKey(fileName) || 
+                    file.getId() > regularFiles.get(fileName).getId()) {
+                    regularFiles.put(fileName, file);
+                }
             }
         }
+        
+        // Add deduplicated regular files to the result
+        result.addAll(regularFiles.values());
         
         // Second pass: for each shapefile group, select a representative file (prioritize .shp)
         for (List<File> components : shapefileGroups.values()) {
@@ -282,7 +353,7 @@ public class FileServiceImpl implements FileService {
         System.out.println("Found file: " + file.getName() + " with path: " + file.getPath());
         
         // Check folder permissions first
-        if (!permissionService.hasPermission(user, file.getParentFolder(), PermissionType.DELETE)) {
+        if (!user.isAdmin() && !permissionService.hasPermission(user, file.getParentFolder(), PermissionType.DELETE)) {
             System.out.println("User does not have delete permission");
             throw new SecurityException("You don't have permission to delete this file");
         }
@@ -299,43 +370,39 @@ public class FileServiceImpl implements FileService {
                 
                 // Find all related components
                 List<File> components = findRelatedShapefileComponents(folderId, baseName);
+                System.out.println("Found " + components.size() + " shapefile components to delete for " + baseName);
                 
                 // Delete each component
                 for (File component : components) {
-                    deleteFileInternal(component);
+                    // Delete access history first
+                    accessHistoryRepository.deleteByFileId(component.getId());
+                    
+                    // Delete the physical file
+                    fileStorageService.deleteFile(component.getPath());
+                    
+                    // Delete the database record
+                    fileRepository.delete(component);
                 }
                 
                 return true;
             } else {
                 // Regular file deletion
-            deleteFileInternal(file);
-            return true;
+                // Delete access history first
+                accessHistoryRepository.deleteByFileId(file.getId());
+                
+                // Delete the physical file
+                fileStorageService.deleteFile(file.getPath());
+                
+                // Delete the database record
+                fileRepository.delete(file);
+                
+                return true;
             }
         } catch (Exception e) {
             System.err.println("Error during file deletion: " + e.getMessage());
             e.printStackTrace();
             return false;
         }
-    }
-
-    private void deleteFileInternal(File file) {
-            // Delete access history records first
-            System.out.println("Deleting access history records");
-            accessHistoryRepository.deleteByFile(file);
-            
-            // Try to delete the physical file if it exists
-            System.out.println("Attempting to delete physical file at: " + file.getPath());
-            boolean physicalFileDeleted = fileStorageService.deleteFile(file.getPath());
-            
-            if (!physicalFileDeleted) {
-                System.out.println("Physical file not found or could not be deleted, proceeding with database cleanup");
-            } else {
-                System.out.println("Physical file deleted successfully");
-            }
-            
-            // Delete the database record regardless of physical file status
-            fileRepository.delete(file);
-            System.out.println("Database record deleted successfully");
     }
 
     @Override
@@ -946,5 +1013,39 @@ public class FileServiceImpl implements FileService {
             .findFirst();
         
         return result;
+    }
+    
+    @Override
+    public boolean fileExistsInFolder(String fileName, Long folderId, User user) {
+        // If no filename provided, return false
+        if (fileName == null || fileName.trim().isEmpty()) {
+            return false;
+        }
+        
+        // Check permissions and get folder
+        Folder folder = null;
+        if (folderId != null) {
+            Optional<Folder> folderOpt = folderRepository.findById(folderId);
+            if (folderOpt.isEmpty()) {
+                return false; // Folder does not exist
+            }
+            
+            folder = folderOpt.get();
+            
+            // Check if user has read permission in the folder
+            if (!permissionService.hasPermission(user, folder, PermissionType.READ)) {
+                return false; // No permission to read, so we return false
+            }
+        }
+        
+        // Check if file exists
+        Optional<File> existingFile;
+        if (folder != null) {
+            existingFile = fileRepository.findByNameAndParentFolder(fileName, folder);
+        } else {
+            existingFile = fileRepository.findByNameAndParentFolderIsNull(fileName);
+        }
+        
+        return existingFile.isPresent();
     }
 }

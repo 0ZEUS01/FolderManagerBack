@@ -20,6 +20,7 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpEventType } from '@angular/common/http';
+import { FileUploadComponent } from '../file-upload/file-upload.component';
 
 // Define BreadcrumbItem interface
 interface BreadcrumbItem {
@@ -41,7 +42,8 @@ interface BreadcrumbItem {
     LanguageSelectorComponent,
     FilePreviewComponent,
     MatIconModule,
-    ThemeToggleComponent
+    ThemeToggleComponent,
+    FileUploadComponent
   ]
 })
 export class DashboardComponent implements OnInit {
@@ -126,6 +128,9 @@ export class DashboardComponent implements OnInit {
 
   isUploading: boolean = false;
   uploadProgress: number = 0;
+
+  // New handler for conflict dialog
+  private _uploadModalWasOpen = false;
 
   constructor(
     private folderService: FolderService,
@@ -474,6 +479,9 @@ export class DashboardComponent implements OnInit {
   }
 
   onFileUploaded(): void {
+    // Close the upload modal when files are uploaded successfully
+    this.showFileUploadModal = false;
+    
     if (this.selectedFolderId !== null) {
       this.loadFolderContentsById(this.selectedFolderId);
     } else {
@@ -755,68 +763,24 @@ export class DashboardComponent implements OnInit {
     this.isDragging = false;
     
     if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
-      this.isUploading = true;
-      this.uploadProgress = 0;
+      // Instead of directly uploading, we'll show the file upload modal
+      // which has the proper conflict resolution logic
+      this.showFileUploadModal = true;
       
-      const files = Array.from(event.dataTransfer.files);
-      let completedUploads = 0;
-      const totalFiles = files.length;
-
-      files.forEach((file, index) => {
-        this.fileService.uploadFile(file, this.currentFolder?.id || null).subscribe({
-          next: (response) => {
-            completedUploads++;
-            this.uploadProgress = Math.round((completedUploads / totalFiles) * 100);
-            
-            if (completedUploads === totalFiles) {
-              this.isUploading = false;
-              this.uploadProgress = 0;
-              this.loadFolderContents(this.currentFolder);
-              this.showFileUploadModal = false;
-            }
-          },
-          error: (error: any) => {
-            this.isUploading = false;
-            this.uploadProgress = 0;
-            console.error('Upload error:', error);
-            // Handle error appropriately
-          }
-        });
-      });
+      // We'll need to add these files to the file upload component
+      // This will be handled through a ViewChild reference to the FileUploadComponent
     }
   }
 
   onFileInputChange(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.isUploading = true;
-      this.uploadProgress = 0;
+      // Instead of directly uploading, we'll show the file upload modal
+      // which has the proper conflict resolution logic
+      this.showFileUploadModal = true;
       
-      const files = Array.from(input.files);
-      let completedUploads = 0;
-      const totalFiles = files.length;
-
-      files.forEach((file, index) => {
-        this.fileService.uploadFile(file, this.currentFolder?.id || null).subscribe({
-          next: (response) => {
-            completedUploads++;
-            this.uploadProgress = Math.round((completedUploads / totalFiles) * 100);
-            
-            if (completedUploads === totalFiles) {
-              this.isUploading = false;
-              this.uploadProgress = 0;
-              this.loadFolderContents(this.currentFolder);
-              this.showFileUploadModal = false;
-            }
-          },
-          error: (error: any) => {
-            this.isUploading = false;
-            this.uploadProgress = 0;
-            console.error('Upload error:', error);
-            // Handle error appropriately
-          }
-        });
-      });
+      // We'll need to add these files to the file upload component
+      // This will be handled through a ViewChild reference to the FileUploadComponent
     }
   }
 
@@ -1921,6 +1885,23 @@ export class DashboardComponent implements OnInit {
   // Add method to toggle sidebar
   toggleSidebar(): void {
     this.sidebarCollapsed = !this.sidebarCollapsed;
+  }
+
+  // New handler for conflict dialog
+  handleConflictDialog(showing: boolean): void {
+    // If a conflict dialog is being shown, temporarily hide the upload modal
+    if (showing) {
+      // Store the current state in a variable
+      this._uploadModalWasOpen = this.showFileUploadModal;
+      // Hide the modal
+      this.showFileUploadModal = false;
+    } else if (this._uploadModalWasOpen) {
+      // Restore the upload modal if it was previously open
+      setTimeout(() => {
+        this.showFileUploadModal = true;
+        this._uploadModalWasOpen = false;
+      }, 500); // Add a delay to ensure the conflict dialog is fully closed
+    }
   }
 }
 

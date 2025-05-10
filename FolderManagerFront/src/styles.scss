@@ -28,6 +28,13 @@
   --scrollbar-track: #f1f1f1;          /* Scrollbar track */
   --scrollbar-thumb: #c1c1c1;          /* Scrollbar thumb */
   --modal-overlay: rgba(0, 0, 0, 0.5);  /* Modal overlay */
+  
+  /* Z-index layers */
+  --z-modal: 1050;             /* Standard modal */
+  --z-modal-backdrop: 1040;    /* Standard modal backdrop */
+  --z-conflict-dialog: 1060;   /* File conflict dialog - must be above modals */
+  --z-conflict-backdrop: 1055; /* File conflict backdrop */
+  --z-toast: 1070;             /* Toasts and notifications */
 }
 
 /* Dark Theme Variables */
@@ -167,4 +174,251 @@ a:hover {
 /* Icons */
 .fas, .far, .fab, .fa {
   color: inherit;
+}
+
+/* Modal and Dialog Z-index management */
+.modal {
+  z-index: var(--z-modal);
+}
+
+.modal-backdrop {
+  z-index: var(--z-modal-backdrop);
+}
+
+.cdk-overlay-container {
+  z-index: 9000 !important;
+}
+
+.cdk-overlay-backdrop {
+  z-index: 9001 !important;
+}
+
+.cdk-global-overlay-wrapper {
+  z-index: 9002 !important;
+}
+
+.mat-dialog-container {
+  z-index: 9003 !important;
+  overflow: visible !important;
+}
+
+.file-conflict-dialog {
+  z-index: 99999 !important;
+  
+  .mat-dialog-container {
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 99999 !important;
+  }
+  
+  .action-button {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    position: relative !important;
+    z-index: 100000 !important;
+  }
+}
+
+.file-conflict-backdrop {
+  z-index: 99998 !important;
+}
+
+/* File upload area dark mode support */
+.file-upload {
+  background-color: var(--bg-secondary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  
+  .upload-content {
+    i, p {
+      color: var(--text-secondary);
+    }
+  }
+}
+
+.dark-theme {
+  .file-upload {
+    background-color: var(--bg-secondary);
+    
+    &.dragging {
+      background-color: rgba(63, 81, 181, 0.1);
+    }
+    
+    .upload-list .file-item {
+      background-color: var(--bg-tertiary);
+      
+      .file-name {
+        color: var(--text-primary);
+      }
+      
+      .file-size, .progress-text {
+        color: var(--text-secondary);
+      }
+      
+      .progress-bar {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
+  
+  /* Styling for Material dialogs in dark mode */
+  .mat-dialog-container,
+  .mat-dialog-content,
+  .mat-dialog-actions,
+  .mat-dialog-title {
+    color: var(--text-primary) !important;
+    background-color: var(--bg-secondary) !important;
+  }
+  
+  .mat-button, 
+  .mat-raised-button, 
+  .mat-stroked-button, 
+  .mat-flat-button {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    position: relative !important;
+    z-index: 9999 !important;
+    
+    &:hover:not([disabled]) {
+      background-color: var(--hover-bg) !important;
+    }
+    
+    &.mat-primary {
+      color: var(--primary-light) !important;
+    }
+  }
+  
+  /* Fix input styling in dark mode */
+  .mat-form-field-appearance-outline {
+    .mat-form-field-outline {
+      color: var(--border-color) !important;
+    }
+    
+    .mat-form-field-outline-thick {
+      color: var(--primary) !important;
+    }
+    
+    .mat-form-field-label {
+      color: var(--text-secondary) !important;
+    }
+    
+    &.mat-focused .mat-form-field-label {
+      color: var(--primary) !important;
+    }
+  }
+  
+  input.mat-input-element {
+    color: var(--text-primary) !important;
+  }
+  
+  .mat-select-value {
+    color: var(--text-primary) !important;
+  }
+  
+  .mat-select-arrow {
+    color: var(--text-secondary) !important;
+  }
+  
+  /* Material dialog backdrop */
+  .cdk-overlay-dark-backdrop {
+    background: var(--modal-overlay);
+  }
+}
+
+/* Special styling for the standalone conflict dialog */
+.standalone-conflict-dialog {
+  /* Use a high z-index but not so high it causes browser issues */
+  z-index: 10000 !important;
+
+  .mat-dialog-container {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border-radius: 8px !important;
+    padding: 24px !important;
+    box-shadow: 0 11px 15px -7px rgba(0,0,0,.2),
+                0 24px 38px 3px rgba(0,0,0,.14),
+                0 9px 46px 8px rgba(0,0,0,.12) !important;
+  }
+
+  /* Ensure content is visible and properly styled */
+  .mat-dialog-content {
+    color: var(--text-primary) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Ensure all buttons are clickable */
+  button {
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 1 !important;
+    
+    &.mat-button {
+      &:not([disabled]) {
+        color: var(--text-primary) !important;
+        
+        &.mat-primary {
+          color: var(--primary) !important;
+        }
+      }
+      
+      &:hover:not([disabled]) {
+        background-color: var(--hover-bg) !important;
+      }
+    }
+  }
+}
+
+/* Specific dark mode styles for the dialog */
+.dark-theme {
+  .standalone-conflict-dialog {
+    .mat-dialog-container {
+      background-color: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+    }
+    
+    .mat-dialog-title {
+      color: var(--text-primary) !important;
+    }
+    
+    .mat-dialog-content {
+      color: var(--text-primary) !important;
+    }
+    
+    .rename-section {
+      background-color: var(--bg-tertiary) !important;
+    }
+    
+    /* Style form fields for dark mode */
+    .mat-form-field {
+      .mat-form-field-label {
+        color: var(--text-secondary) !important;
+      }
+      
+      .mat-form-field-outline {
+        color: var(--border-color) !important;
+      }
+      
+      .mat-input-element {
+        color: var(--text-primary) !important;
+      }
+    }
+    
+    /* Style buttons for dark mode */
+    button.mat-button {
+      &:not([disabled]) {
+        color: var(--text-primary) !important;
+        
+        &.mat-primary {
+          color: var(--primary-light) !important;
+        }
+      }
+      
+      &:hover:not([disabled]) {
+        background-color: rgba(255, 255, 255, 0.08) !important;
+      }
+    }
+  }
 }

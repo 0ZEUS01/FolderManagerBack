@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.HashMap;
 
 @Tag(name = "File Management", description = "File upload, download and management APIs")
 @RestController
@@ -62,12 +63,14 @@ public class FileController {
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "File uploaded successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid file or request"),
-        @ApiResponse(responseCode = "403", description = "Access denied")
+        @ApiResponse(responseCode = "403", description = "Access denied"),
+        @ApiResponse(responseCode = "409", description = "File already exists")
     })
     @PostMapping("/upload")
     public ResponseEntity<FileDTO> uploadFile(
             @Parameter(description = "File to upload") @RequestParam("file") MultipartFile file,
-            @Parameter(description = "Folder ID") @RequestParam(value = "folderId", required = false) Long folderId) {
+            @Parameter(description = "Folder ID") @RequestParam(value = "folderId", required = false) Long folderId,
+            @Parameter(description = "New file name (optional)") @RequestParam(value = "newName", required = false) String newName) {
         User currentUser = getCurrentUser();
         
         // Create a dummy folder object with just the ID for the service
@@ -79,7 +82,7 @@ public class FileController {
         
         try {
             // Upload the file
-            File savedFile = fileService.uploadFile(file, folder, currentUser);
+            File savedFile = fileService.uploadFile(file, folder, currentUser, newName);
             
             // Get permissions and convert to DTO
             PermissionResult permissions = permissionService.getUserPermissions(currentUser, savedFile.getParentFolder());
@@ -88,6 +91,15 @@ public class FileController {
             return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(fileDTO);
+        } catch (IllegalStateException e) {
+            // This exception is thrown when a file with the same name already exists
+            if (e.getMessage().startsWith("File already exists:")) {
+                // Return 409 Conflict status
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(null);
+            }
+            return ResponseEntity.badRequest()
+                .body(null);
         } catch (Exception e) {
             e.printStackTrace(); // Log the error
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -423,5 +435,24 @@ public class FileController {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    @GetMapping("/exists")
+    @Operation(summary = "Check if file exists", description = "Check if a file with the given name exists in the specified folder")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Success"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
+    public ResponseEntity<Map<String, Boolean>> fileExists(
+            @Parameter(description = "File name to check") @RequestParam("fileName") String fileName,
+            @Parameter(description = "Folder ID (optional, root if not provided)") @RequestParam(value = "folderId", required = false) Long folderId) {
+        
+        User currentUser = getCurrentUser();
+        boolean exists = fileService.fileExistsInFolder(fileName, folderId, currentUser);
+        
+        Map<String, Boolean> response = new HashMap<>();
+        response.put("exists", exists);
+        
+        return ResponseEntity.ok(response);
     }
 }

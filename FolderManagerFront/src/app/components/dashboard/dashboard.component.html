@@ -178,7 +178,7 @@
           <i class="fas fa-folder-plus"></i>
           {{ 'DASHBOARD.CREATE_SUBFOLDER' | translate }}
         </button>
-        <button class="action-button" (click)="showFileUploadDialog()"
+        <button class="action-button" (click)="showFileUploadModal = true"
                 [disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)"
                 [class.disabled]="!isAdmin && !(currentFolder.permissions?.canCreate)">
           <i class="fas fa-file-upload"></i>
@@ -492,27 +492,18 @@
 <div class="modal" *ngIf="showFileUploadModal">
   <div class="modal-content">
     <div class="modal-header">
-      <h3>{{ 'MODALS.IMPORT_FILES' | translate }}</h3>
+      <h3>{{ 'MODALS.UPLOAD_FILES' | translate }}</h3>
       <button class="close-button" (click)="showFileUploadModal = false">
         <i class="fas fa-times"></i>
       </button>
     </div>
     <div class="modal-body">
-      <div class="upload-area"
-           [class.dragging]="isDragging"
-           (dragover)="onDragOver($event)"
-           (dragleave)="onDragLeave($event)"
-           (drop)="onDrop($event)">
-        <i class="fas fa-cloud-upload-alt"></i>
-        <p>{{ 'MODALS.DRAG_DROP_FILES' | translate }}</p>
-        <label class="upload-button">
-          <span>{{ 'MODALS.CHOOSE_FILES' | translate }}</span>
-          <input type="file" 
-                 multiple 
-                 (change)="onFileInputChange($event)"
-                 style="display: none;">
-        </label>
-      </div>
+      <!-- Use the file-upload component that handles conflicts properly -->
+      <app-file-upload 
+        [currentFolderId]="currentFolder?.id || null"
+        (fileUploaded)="onFileUploaded()"
+        (showingConflictDialog)="handleConflictDialog($event)">
+      </app-file-upload>
     </div>
     <div class="modal-footer">
       <button class="cancel-button" (click)="showFileUploadModal = false">{{ 'COMMON.CLOSE' | translate }}</button>

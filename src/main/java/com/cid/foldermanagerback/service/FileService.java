@@ -19,9 +19,10 @@ public interface FileService {
      * @param file The multipart file to upload
      * @param folder The folder to upload to
      * @param user The user performing the operation
+     * @param newName Optional new name for the file
      * @return The created file entity
      */
-    File uploadFile(MultipartFile file, Folder folder, User user);
+    File uploadFile(MultipartFile file, Folder folder, User user, String newName);
     
     /**
      * Get a file resource for download
@@ -182,4 +183,14 @@ public interface FileService {
      * @return Optional containing the matching file if found
      */
     Optional<File> findShapefileComponentByExtension(File file, String extension, User user);
+
+    /**
+     * Check if a file with the given name already exists in the specified folder
+     * 
+     * @param fileName The file name to check
+     * @param folderId The folder ID to check in (null for root)
+     * @param user The user performing the operation
+     * @return true if a file with the same name exists, false otherwise
+     */
+    boolean fileExistsInFolder(String fileName, Long folderId, User user);
 }
