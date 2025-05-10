@@ -424,7 +424,7 @@ export class DashboardComponent implements OnInit {
     if (!fileName) return false;
     
     const extension = this.getFileExtension(fileName).toLowerCase();
-    return ['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension);
+    return ['shp', 'shx', 'dbf', 'prj', 'cpg', 'qix', 'qmd'].includes(extension);
   }
   
   // Get file extension - making this public as it's used in templates
@@ -1831,7 +1831,7 @@ export class DashboardComponent implements OnInit {
       mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
     } else if (extension === 'pdf') {
       mimeType = 'application/pdf';
-    } else if (['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension)) {
+    } else if (['shp', 'shx', 'dbf', 'prj', 'cpg', 'qix', 'qmd'].includes(extension)) {
       // For any shapefile component, use shapefile mime type
       mimeType = 'application/x-esri-shape';
     } else if (extension === 'txt') {
@@ -1896,7 +1896,8 @@ export class DashboardComponent implements OnInit {
       mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
     } else if (extension === 'pdf') {
       mimeType = 'application/pdf';
-    } else if (['shp', 'shx', 'dbf', 'prj', 'cpg'].includes(extension)) {
+    } else if (['shp', 'shx', 'dbf', 'prj', 'cpg', 'qix', 'qmd'].includes(extension)) {
+      // For any shapefile component, use shapefile mime type
       mimeType = 'application/x-esri-shape';
     } else if (extension === 'txt') {
       mimeType = 'text/plain';

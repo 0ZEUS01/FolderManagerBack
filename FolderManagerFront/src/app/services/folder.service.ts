@@ -77,12 +77,91 @@ export class FolderService {
       contents: this.http.get<{ folders: FolderDTO[], files: FileDTO[] }>(`${this.apiUrl}/api/folders/${folderId}/contents`),
       folder: this.getFolder(folderId)
     }).pipe(
-      map(result => ({
-        folders: result.contents.folders,
-        files: result.contents.files,
-        currentFolder: result.folder
-      }))
+      map(result => {
+        // Group shapefile components to show only the main .shp file
+        const files = this.filterShapefileComponents(result.contents.files);
+        
+        return {
+          folders: result.contents.folders,
+          files: files,
+          currentFolder: result.folder
+        };
+      })
     );
+  }
+
+  /**
+   * Groups shapefile components and filters out accessory files (.shx, .dbf, .prj, .cpg, .qix, .qmd), 
+   * keeping only the main .shp file in the result list.
+   * 
+   * @param files List of files
+   * @returns Filtered list with only the main component of each shapefile
+   */
+  private filterShapefileComponents(files: FileDTO[]): FileDTO[] {
+    if (!files || files.length === 0) {
+      return [];
+    }
+    
+    const result: FileDTO[] = [];
+    const shapefileGroups = new Map<string, FileDTO[]>();
+    
+    // First pass: identify shapefile components and group them by base name
+    for (const file of files) {
+      if (this.isShapefileComponent(file.name)) {
+        const baseName = this.getShapefileBaseName(file.name);
+        if (!shapefileGroups.has(baseName)) {
+          shapefileGroups.set(baseName, []);
+        }
+        shapefileGroups.get(baseName)?.push(file);
+      } else {
+        // Non-shapefile files are added directly to the result
+        result.push(file);
+      }
+    }
+    
+    // Second pass: for each shapefile group, select a representative file (prioritize .shp)
+    for (const [_, components] of shapefileGroups.entries()) {
+      if (components.length === 0) continue;
+      
+      // Try to find the .shp file first, as it's the main file
+      const shpFile = components.find(f => f.name.toLowerCase().endsWith('.shp'));
+      
+      if (shpFile) {
+        result.push(shpFile);
+      } else {
+        // If no .shp file, use the first component
+        result.push(components[0]);
+      }
+    }
+    
+    return result;
+  }
+
+  /**
+   * Check if a file is a shapefile component
+   */
+  private isShapefileComponent(fileName: string): boolean {
+    if (!fileName) return false;
+    
+    const extension = this.getFileExtension(fileName).toLowerCase();
+    return ['shp', 'shx', 'dbf', 'prj', 'cpg', 'qix', 'qmd'].includes(extension);
+  }
+
+  /**
+   * Get file extension
+   */
+  private getFileExtension(fileName: string): string {
+    const lastDotIndex = fileName.lastIndexOf('.');
+    if (lastDotIndex === -1) return '';
+    return fileName.substring(lastDotIndex + 1);
+  }
+
+  /**
+   * Get file base name (without extension)
+   */
+  private getShapefileBaseName(fileName: string): string {
+    const lastDotIndex = fileName.lastIndexOf('.');
+    return lastDotIndex > 0 ? fileName.substring(0, lastDotIndex) : fileName;
   }
 
   moveFolder(folderId: number, newParentId: number | null): Observable<FolderDTO> {
@@ -126,7 +205,9 @@ export class FolderService {
 
   // Get root files
   getRootFiles(): Observable<FileDTO[]> {
-    return this.http.get<FileDTO[]>(`${this.apiUrl}/api/files/root`);
+    return this.http.get<FileDTO[]>(`${this.apiUrl}/api/files/root`).pipe(
+      map(files => this.filterShapefileComponents(files))
+    );
   }
 
   // Get folder by ID

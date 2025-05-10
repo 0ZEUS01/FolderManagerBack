@@ -278,7 +278,7 @@ export class FileService {
       if (extension === 'pdf') {
         return 'pdf';
       }
-      if (extension === 'shp' || extension === 'geojson') {
+      if (['shp', 'shx', 'dbf', 'prj', 'cpg', 'qix', 'qmd', 'geojson'].includes(extension)) {
         return 'map';
       }
     }

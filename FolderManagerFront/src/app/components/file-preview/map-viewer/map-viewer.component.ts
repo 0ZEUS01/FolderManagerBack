@@ -129,6 +129,22 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy {
         };
         this.isNonShpComponent = true;
         break;
+      case 'qix':
+        this.componentInfo = {
+          title: 'Spatial Index',
+          description: 'An alternative spatial index format used by some GIS applications for faster spatial queries.',
+          icon: 'search'
+        };
+        this.isNonShpComponent = true;
+        break;
+      case 'qmd':
+        this.componentInfo = {
+          title: 'Metadata File',
+          description: 'Contains metadata information about the shapefile, including quality and description data.',
+          icon: 'info-circle'
+        };
+        this.isNonShpComponent = true;
+        break;
       default:
         this.componentInfo = {
           title: 'Shapefile Component',

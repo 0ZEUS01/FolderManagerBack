@@ -72,7 +72,7 @@ public class FileServiceImpl implements FileService {
     
     // Shapefile related extensions
     private static final Set<String> SHAPEFILE_EXTENSIONS = new HashSet<>(Arrays.asList(
-        "shp", "shx", "dbf", "prj", "cpg"
+        "shp", "shx", "dbf", "prj", "cpg", "qix", "qmd"
     ));
 
     public FileServiceImpl(FileRepository fileRepository, 
